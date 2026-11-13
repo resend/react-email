@@ -17,6 +17,7 @@ import {
   mergeCssJs,
   transformToCssJs,
 } from './css-transforms';
+import { getWebFontUrls } from './fonts';
 import {
   inferThemeFromPanelStyles,
   normalizeThemePanelStyles,
@@ -158,7 +159,26 @@ export function getMergedCssJs(
     }
   }
 
+  // Outlook does not inherit the <body> font into tables, so repeat it on the container table.
+  if (merged.body?.fontFamily && !merged.container?.fontFamily) {
+    merged.container = {
+      ...merged.container,
+      fontFamily: merged.body.fontFamily,
+    };
+  }
+
   return merged;
+}
+
+/** Every `font-family` the email uses: the body font and any `fontFamily` mark attribute. */
+function getUsedFontFamilies(editor: Editor, bodyFont: unknown): Set<unknown> {
+  const fonts = new Set<unknown>([bodyFont]);
+  editor.state.doc.descendants((node) => {
+    for (const mark of node.marks) {
+      fonts.add(mark.attrs.fontFamily);
+    }
+  });
+  return fonts;
 }
 
 /**
@@ -350,6 +370,9 @@ export const EmailTheming = Extension.create<{
           const { css: globalCss, styles, theme } = getEmailTheming(editor);
           const mergedStyles = getMergedCssJs(theme, styles);
           const mobileCss = getMobileFontSizeCss(mergedStyles.body?.fontSize);
+          const webFontUrls = getWebFontUrls(
+            getUsedFontFamilies(editor, mergedStyles.body?.fontFamily),
+          );
 
           return (
             <Html>
@@ -362,6 +385,9 @@ export const EmailTheming = Extension.create<{
                   name="format-detection"
                 />
 
+                {webFontUrls.map((href) => (
+                  <link href={href} key={href} rel="stylesheet" />
+                ))}
                 {!previewMode && <style>{DARK_MODE_CSS}</style>}
                 {mobileCss && <style>{mobileCss}</style>}
                 {globalCss && <style>{globalCss}</style>}
