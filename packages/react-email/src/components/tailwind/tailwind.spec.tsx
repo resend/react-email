@@ -197,6 +197,45 @@ describe('Tailwind component', () => {
       expect(await styleFor(className)).toBe(expected);
     });
 
+    it.each([
+      [
+        '[&_p]:underline',
+        '__p_underline',
+        '.__p_underline p{text-decoration-line:underline!important}',
+      ],
+      [
+        '[&>p]:underline',
+        '_gtp_underline',
+        '._gtp_underline>p{text-decoration-line:underline!important}',
+      ],
+      [
+        'aria-hidden:hidden',
+        'aria-hidden_hidden',
+        '.aria-hidden_hidden[aria-hidden="true"]{display:none!important}',
+      ],
+      [
+        '[&.active]:underline',
+        '__active_underline',
+        '.__active_underline.active{text-decoration-line:underline!important}',
+      ],
+    ])('keeps %s conditional instead of inlining it', async (className, sanitizedClassName, expectedStyle) => {
+      const html = await render(
+        <Tailwind>
+          <Html>
+            <Head />
+            <Body>
+              <div className={className}>content</div>
+            </Body>
+          </Html>
+        </Tailwind>,
+      );
+
+      expect(html).toContain(
+        `<div class="${sanitizedClassName}">content</div>`,
+      );
+      expect(html.match(/<style>(.*?)<\/style>/)?.[1]).toBe(expectedStyle);
+    });
+
     it('inlines the declarations of a custom utility and flattens its nested rules', async () => {
       const html = await render(
         <Tailwind utility=".link-swap { color: #f00; &:hover { color: #00f; } }">
