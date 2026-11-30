@@ -347,12 +347,39 @@ describe('Tailwind component', () => {
       "<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
       <!--$-->
       <div
-        style="box-shadow:0 0 rgb(0,0,0,0),0 0 rgb(0,0,0,0),0 0 rgb(0,0,0,0),0 0 rgb(0,0,0,0),0 1px 3px 0 rgb(85,85,85,100%),0 1px 2px -1px rgb(85,85,85,100%)">
+        style="box-shadow:0 0 rgb(0,0,0,0),0 0 rgb(0,0,0,0),0 0 rgb(0,0,0,0),0 0 rgb(0,0,0,0),0 1px 3px 0 rgb(85,85,85),0 1px 2px -1px rgb(85,85,85)">
         shadow around here
       </div>
       <!--/$-->
       "
     `);
+  });
+
+  it('inlines colors with an alpha or an opacity as a plain rgb()', async () => {
+    const html = await render(
+      <Tailwind>
+        <div className="shadow-lg shadow-[#ff000080]">alpha color</div>
+        <div className="shadow-lg/50 shadow-red-500/40">opacity modifier</div>
+        <div className="bg-[#ff000080]/50">background</div>
+        <div className="shadow-lg/20">default color</div>
+      </Tailwind>,
+    );
+    const document = new DOMParser().parseFromString(html, 'text/html');
+    const [alphaColor, opacityModifier, background, defaultColor] =
+      document.querySelectorAll('div');
+
+    expect(html).not.toContain('color-mix');
+    expect(html).not.toContain('oklab');
+    expect(alphaColor?.getAttribute('style')).toContain(
+      'rgb(255,0,0,0.5019607843137255)',
+    );
+    expect(opacityModifier?.getAttribute('style')).toContain(
+      'rgb(251,44,54,0.2)',
+    );
+    expect(background?.getAttribute('style')).toBe(
+      'background-color:rgb(255,0,0,0.25098039215686274)',
+    );
+    expect(defaultColor?.getAttribute('style')).toContain('rgb(0,0,0,0.2)');
   });
 
   it('resolves variables nested inside the definitions of other variables', async () => {

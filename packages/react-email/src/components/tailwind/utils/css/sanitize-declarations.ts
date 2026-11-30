@@ -160,6 +160,74 @@ function separteShorthandDeclaration(
   };
 }
 
+export function resolveDerivedColors(node: CssNode) {
+  walk(node, {
+    visit: 'Function',
+    leave(func, parentListItem) {
+      if (func.name === 'color-mix') {
+        const children = func.children.toArray();
+        // We're expecting the children here to be something like:
+        // Identifier (in)
+        // Identifier (oklab)
+        // Operator (,)
+        // FunctionNode (rgb(...))
+        // Node (opacity)
+        // Operator (,)
+        // Identifier (transparent)
+        const color: CssNode | undefined = children[3];
+        const opacity: CssNode | undefined = children[4];
+        if (
+          func.children.last?.type === 'Identifier' &&
+          func.children.last.name === 'transparent' &&
+          color?.type === 'Function' &&
+          color?.name === 'rgb' &&
+          opacity?.type === 'Percentage'
+        ) {
+          const [r, g, b, alpha = 1] = color.children
+            .toArray()
+            .filter((child) => child.type === 'Number')
+            .map((child) => Number.parseFloat(child.value));
+          parentListItem.data = rgbNode(
+            r!,
+            g!,
+            b!,
+            (alpha * Number.parseFloat(opacity.value)) / 100,
+          );
+        }
+      }
+      if (func.name === 'oklab') {
+        const [from, color, l, a, b, slash, alpha] = func.children.toArray();
+        if (
+          from?.type === 'Identifier' &&
+          from.name === 'from' &&
+          color?.type === 'Function' &&
+          color.name === 'rgb' &&
+          l?.type === 'Identifier' &&
+          l.name === 'l' &&
+          a?.type === 'Identifier' &&
+          a.name === 'a' &&
+          b?.type === 'Identifier' &&
+          b.name === 'b' &&
+          slash?.type === 'Operator' &&
+          slash.value === '/' &&
+          alpha?.type === 'Percentage'
+        ) {
+          const [red, green, blue] = color.children
+            .toArray()
+            .filter((child) => child.type === 'Number')
+            .map((child) => Number.parseFloat(child.value));
+          parentListItem.data = rgbNode(
+            red!,
+            green!,
+            blue!,
+            Number.parseFloat(alpha.value) / 100,
+          );
+        }
+      }
+    },
+  });
+}
+
 /**
  * Meant to do all the things necessary, in a per-declaration basis, to have the best email client
  * support possible.
@@ -362,52 +430,7 @@ export function sanitizeDeclarations(nodeContainingDeclarations: CssNode) {
         },
       });
 
-      walk(declaration, {
-        visit: 'Function',
-        enter(func, parentListItem) {
-          if (func.name === 'color-mix') {
-            const children = func.children.toArray();
-            // We're expecting the children here to be something like:
-            // Identifier (in)
-            // Identifier (oklab)
-            // Operator (,)
-            // FunctionNode (rgb(...))
-            // Node (opacity)
-            // Operator (,)
-            // Identifier (transparent)
-            const color: CssNode | undefined = children[3];
-            const opacity: CssNode | undefined = children[4];
-            if (
-              func.children.last?.type === 'Identifier' &&
-              func.children.last.name === 'transparent' &&
-              color?.type === 'Function' &&
-              color?.name === 'rgb' &&
-              opacity
-            ) {
-              if (opacity.type === 'Percentage') {
-                const alpha = Number.parseFloat(opacity.value) / 100;
-                if (alpha < 1) {
-                  color.children.appendData({
-                    type: 'Operator',
-                    value: ',',
-                  });
-                  color.children.appendData({
-                    type: 'Number',
-                    value: alpha.toString(),
-                  });
-                }
-              } else {
-                color.children.appendData({
-                  type: 'Operator',
-                  value: ',',
-                });
-                color.children.appendData(opacity);
-              }
-              parentListItem.data = color;
-            }
-          }
-        },
-      });
+      resolveDerivedColors(declaration);
 
       if (declaration.property === 'padding-inline') {
         const paddingRight = separteShorthandDeclaration(declaration, [
