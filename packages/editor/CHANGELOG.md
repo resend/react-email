@@ -1,5 +1,13 @@
 # @react-email/editor
 
+## 1.8.13
+
+### Patch Changes
+
+- e77461c: Fix theme font sizes rendering larger or smaller than the size typed. They are still emitted in `em`, now relative to the parent size instead of a fixed 14px.
+- Updated dependencies [f468f95]
+  - react-email@6.11.18
+
 ## 1.8.12
 
 ### Patch Changes
