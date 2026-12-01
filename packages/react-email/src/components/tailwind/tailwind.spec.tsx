@@ -58,6 +58,23 @@ describe('Tailwind component', () => {
     expect(styleContent).not.toContain('}}');
   });
 
+  it('writes the default color of variant shadows in the <style> as rgb() with commas so Gmail keeps every rule', async () => {
+    const actualOutput = await render(
+      <Tailwind>
+        <Html>
+          <Head />
+          <Body>
+            <div className="md:shadow-md md:inset-shadow-sm">box</div>
+          </Body>
+        </Html>
+      </Tailwind>,
+    );
+    const styleContent = actualOutput.match(/<style>(.*?)<\/style>/)?.[1];
+
+    expect(styleContent).toContain('rgb(0,0,0,0.1)');
+    expect(styleContent).not.toContain('rgb(0 0 0');
+  });
+
   describe('variants that Tailwind writes as nested CSS', () => {
     async function styleFor(className: string) {
       const html = await render(
