@@ -103,6 +103,7 @@
     "react-dom": "^18.0 || ^19.0 || ^19.0.0-rc"
   },
   "dependencies": {
+    "@floating-ui/dom": "^1.8.0",
     "@floating-ui/react-dom": "^2.1.8",
     "react-email": "workspace:*",
     "@radix-ui/react-popover": "^1.0.0",
@@ -118,6 +119,7 @@
     "@tiptap/extension-horizontal-rule": "^3.32.2",
     "@tiptap/extension-italic": "^3.32.2",
     "@tiptap/extension-link": "^3.32.2",
+    "@tiptap/extension-list": "^3.32.2",
     "@tiptap/extension-list-item": "^3.32.2",
     "@tiptap/extension-mention": "^3.32.2",
     "@tiptap/extension-ordered-list": "^3.32.2",
@@ -133,6 +135,7 @@
     "@tiptap/react": "^3.32.2",
     "@tiptap/starter-kit": "^3.32.2",
     "@tiptap/suggestion": "^3.32.2",
+    "happy-dom": "^21.0.4",
     "hast-util-from-html": "^2.0.3",
     "prismjs": "^1.30.0"
   },
