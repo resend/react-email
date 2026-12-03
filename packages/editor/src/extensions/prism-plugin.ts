@@ -32,8 +32,7 @@ function flattenTokens(
   ]);
 }
 
-// Returns undefined, leaving the code unhighlighted, until the language's
-// grammar has loaded. `Prism.tokenize` alone skips the hooks `Prism.highlight`
+// Returns undefined until the language's grammar has loaded. `Prism.tokenize` alone skips the hooks `Prism.highlight`
 // runs, which templating grammars (php, handlebars, ...) rely on to tokenize
 // the surrounding markup separately from the embedded template code.
 function tokenize(code: string, language: string) {
@@ -122,7 +121,9 @@ function getDecorations({
       // Without a DOM there is no theme stylesheet to load; tokens still apply.
     }
 
-    const tokens = tokenize(block.node.textContent, language);
+    const tokens =
+      tokenize(block.node.textContent, language) ??
+      tokenize(block.node.textContent, 'javascript');
 
     if (!tokens) {
       return;

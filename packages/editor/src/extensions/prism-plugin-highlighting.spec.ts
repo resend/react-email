@@ -43,7 +43,7 @@ describe('PrismPlugin', () => {
     expect(tokensIn(1, '.token.keyword')).toBe(1);
   });
 
-  it('leaves code in a language Prism does not have unhighlighted', () => {
+  it('highlights code in a language Prism does not have as JavaScript', () => {
     const element = document.createElement('div');
     document.body.append(element);
     editor = new Editor({
@@ -61,7 +61,7 @@ describe('PrismPlugin', () => {
       },
     });
 
-    expect(element.querySelectorAll('pre .token')).toHaveLength(0);
+    expect(element.querySelectorAll('pre .token.keyword')).toHaveLength(1);
   });
 
   it.each([
