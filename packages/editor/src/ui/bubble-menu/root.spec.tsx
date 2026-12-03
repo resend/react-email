@@ -4,10 +4,15 @@ import { EditorContext, EditorProvider } from '@tiptap/react';
 import { StarterKit } from '../../extensions';
 import { BubbleMenuRoot } from './root';
 
+const menuProps = vi.hoisted(() => ({
+  current: {} as { appendTo?: unknown; options?: Record<string, unknown> },
+}));
+
 vi.mock('@tiptap/react/menus', () => ({
   BubbleMenu: ({
     children,
     options,
+    appendTo,
     ref,
     editor: _editor,
     pluginKey: _pluginKey,
@@ -16,21 +21,25 @@ vi.mock('@tiptap/react/menus', () => ({
   }: React.HTMLAttributes<HTMLDivElement> & {
     children: React.ReactNode;
     options?: { placement?: string; offset?: number; onHide?: () => void };
+    appendTo?: unknown;
     ref?: React.Ref<HTMLDivElement>;
     editor?: unknown;
     pluginKey?: unknown;
     shouldShow?: unknown;
-  }) => (
-    <div
-      {...rest}
-      ref={ref}
-      data-testid="bubble-menu-root"
-      data-placement={options?.placement}
-      data-offset={options?.offset}
-    >
-      {children}
-    </div>
-  ),
+  }) => {
+    menuProps.current = { appendTo, options };
+    return (
+      <div
+        {...rest}
+        ref={ref}
+        data-testid="bubble-menu-root"
+        data-placement={options?.placement}
+        data-offset={options?.offset}
+      >
+        {children}
+      </div>
+    );
+  },
 }));
 
 const extensions = [StarterKit];
@@ -111,6 +120,34 @@ describe('BubbleMenuRoot', () => {
       expect(screen.getByText('custom child')).toBeDefined();
       expect(screen.queryByLabelText('bold')).toBeNull();
       expect(screen.queryByLabelText('Add link')).toBeNull();
+    });
+
+    it('forwards appendTo and floating options to the TipTap menu', () => {
+      const appendTo = document.createElement('div');
+      const scrollTarget = document.createElement('div');
+      const onHide = vi.fn();
+      const optionsOnHide = vi.fn();
+
+      renderWithEditor(
+        <BubbleMenuRoot
+          placement="top"
+          onHide={onHide}
+          appendTo={appendTo}
+          options={{ offset: 12, scrollTarget, onHide: optionsOnHide }}
+        >
+          <span>custom child</span>
+        </BubbleMenuRoot>,
+      );
+
+      expect(menuProps.current.appendTo).toBe(appendTo);
+      expect(menuProps.current.options).toMatchObject({
+        placement: 'top',
+        offset: 12,
+        scrollTarget,
+      });
+      (menuProps.current.options?.onHide as () => void)();
+      expect(onHide).toHaveBeenCalledOnce();
+      expect(optionsOnHide).toHaveBeenCalledOnce();
     });
 
     it('keeps the editor focused when focus moves into the bubble menu', async () => {

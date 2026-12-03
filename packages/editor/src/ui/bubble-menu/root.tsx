@@ -1,6 +1,6 @@
 import { PluginKey } from '@tiptap/pm/state';
 import { useCurrentEditor, useEditorState } from '@tiptap/react';
-import { BubbleMenu } from '@tiptap/react/menus';
+import { BubbleMenu, type BubbleMenuProps } from '@tiptap/react/menus';
 import * as React from 'react';
 import { EditorFocusScope } from '../editor-focus-scope';
 import { BubbleMenuAlignCenter } from './align-center';
@@ -29,6 +29,8 @@ export interface BubbleMenuRootProps
   placement?: 'top' | 'bottom';
   offset?: number;
   onHide?: () => void;
+  appendTo?: BubbleMenuProps['appendTo'];
+  options?: BubbleMenuProps['options'];
 }
 
 function Root({
@@ -39,6 +41,8 @@ function Root({
   placement = 'bottom',
   offset = 8,
   onHide,
+  appendTo,
+  options,
   className,
   children,
   ...rest
@@ -60,11 +64,14 @@ function Root({
         editor={editor}
         pluginKey={pluginKey}
         shouldShow={resolvedTrigger}
+        appendTo={appendTo}
         options={{
           placement,
           offset,
+          ...options,
           onHide: () => {
             setIsEditing(false);
+            options?.onHide?.();
             onHide?.();
           },
         }}
