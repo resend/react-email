@@ -171,6 +171,7 @@ export function BorderPicker({ styleObject, onChange }: BorderPickerProps) {
             <div key={side} className="flex flex-col items-center gap-1">
               <div className="flex gap-1 w-full">
                 <BorderWidthInput
+                  aria-label={`Border ${side.toLowerCase()} width`}
                   icon={icon}
                   value={getSideValue(styleObject, side, 'Width')}
                   onChange={(v) => onChange(`border${side}Width`, v)}
@@ -178,6 +179,7 @@ export function BorderPicker({ styleObject, onChange }: BorderPickerProps) {
                 />
 
                 <ColorInput
+                  aria-label={`Border ${side.toLowerCase()} color`}
                   value={String(
                     getSideValue(styleObject, side, 'Color') ??
                       SUPPORTED_CSS_PROPERTIES.borderColor.defaultValue,
@@ -189,6 +191,7 @@ export function BorderPicker({ styleObject, onChange }: BorderPickerProps) {
 
               <div className="flex gap-1 w-full">
                 <Select.Root
+                  aria-label={`Border ${side.toLowerCase()} style`}
                   className="w-full"
                   value={String(
                     getSideValue(styleObject, side, 'Style') ??
@@ -255,11 +258,13 @@ export function BorderPicker({ styleObject, onChange }: BorderPickerProps) {
 }
 
 function BorderWidthInput({
+  'aria-label': ariaLabel,
   icon,
   value,
   onChange,
   className,
 }: {
+  'aria-label'?: string;
   icon?: React.ReactNode;
   value: string | number | undefined;
   onChange: (value: number | '') => void;
@@ -286,6 +291,7 @@ function BorderWidthInput({
         </span>
       )}
       <TextField
+        aria-label={ariaLabel}
         type="text"
         inputMode="numeric"
         data-type="number"
