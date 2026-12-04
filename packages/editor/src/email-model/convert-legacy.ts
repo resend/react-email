@@ -42,6 +42,7 @@ const KEPT_MARKS = new Set([
   'textStyle',
   'superscript',
   'sup',
+  'highlight',
 ]);
 
 const num = (value: unknown): number | null => {
@@ -187,6 +188,12 @@ function convertMarks(marks: JSONContent['marks']) {
           },
         };
       }
+      if (mark.type === 'highlight') {
+        return {
+          type: 'highlight',
+          attrs: { color: mark.attrs?.color ?? null },
+        };
+      }
       if (mark.type === 'textStyle') {
         return {
           type: 'textStyle',
@@ -215,9 +222,13 @@ function convertInline(content: JSONContent[] | undefined): JSONContent[] {
       if (text)
         result.push({ type: 'text', text, marks: convertMarks(node.marks) });
     } else if (node.type === 'variable' || node.type === 'mention') {
-      const text = String(node.attrs?.id ?? node.attrs?.label ?? '');
-      if (text)
-        result.push({ type: 'text', text, marks: convertMarks(node.marks) });
+      const id = String(node.attrs?.id ?? node.attrs?.label ?? '');
+      if (id)
+        result.push({
+          type: 'variable',
+          attrs: { id, fallback: String(node.attrs?.fallback ?? '') },
+          marks: convertMarks(node.marks),
+        });
     } else if (node.content) {
       result.push(...convertInline(node.content));
     }
@@ -330,6 +341,8 @@ function convertBlock(
           content: (node.content ?? []).filter((t) => t.type === 'text'),
         },
       ];
+    case 'youtube':
+    case 'twitter':
     case 'plot':
     case 'image': {
       const style = parseStyle(node);
@@ -337,13 +350,14 @@ function convertBlock(
         {
           type: 'emailImage',
           attrs: {
+            embed: embedOf(node),
             src: node.attrs?.src ?? node.attrs?.internal_imageSource ?? '',
             alt: node.attrs?.alt ?? '',
             width: imageWidth(node.attrs?.width),
             height: imageWidth(node.attrs?.width)
               ? num(node.attrs?.height)
               : null,
-            href: node.attrs?.href || null,
+            href: node.attrs?.href || node.attrs?.internal_linkHref || null,
             align:
               alignOf(node.attrs?.alignment ?? node.attrs?.align) ?? 'left',
             borderRadius: toPx(style.borderRadius, parentPx),
@@ -405,6 +419,47 @@ function convertBlock(
         },
       ];
     }
+    case 'htmlContent':
+      return [
+        {
+          type: 'emailHtml',
+          attrs: { html: String(node.attrs?.content ?? '') },
+        },
+      ];
+    case 'socialLinks': {
+      const links: Record<string, string> = {};
+      for (const [network, href] of Object.entries(
+        (node.attrs?.links ?? {}) as Record<string, unknown>,
+      )) {
+        if (typeof href === 'string' && href) links[network] = href;
+      }
+      return [{ type: 'emailSocialLinks', attrs: { links } }];
+    }
+    case 'dataTable':
+      return [convertDataTable(node, parentPx)];
+    case 'ogLinkPreview': {
+      const href = String(node.attrs?.internal_linkHref ?? '');
+      return href
+        ? [
+            {
+              type: 'paragraph',
+              attrs: textAttrs({}, 'paragraph', parentPx),
+              content: [
+                {
+                  type: 'text',
+                  text: href,
+                  marks: [
+                    {
+                      type: 'link',
+                      attrs: { href, target: '_blank', rel: null },
+                    },
+                  ],
+                },
+              ],
+            },
+          ]
+        : [];
+    }
     case 'footer':
       return convertBlocks(
         node.content,
@@ -417,6 +472,53 @@ function convertBlock(
       }
       return [];
   }
+}
+
+function embedOf(node: JSONContent) {
+  const attrs = node.attrs ?? {};
+  if (node.type === 'youtube' || node.type === 'twitter') {
+    return { kind: node.type, url: attrs.internal_linkHref ?? null };
+  }
+  if (node.type === 'plot') {
+    return {
+      kind: 'chart',
+      chartType: attrs.internal_chartType ?? null,
+      title: attrs.internal_title ?? null,
+      data: attrs.internal_rawData ?? null,
+      colors: attrs.internal_colors ?? null,
+      darkMode: attrs.internal_darkMode ?? null,
+    };
+  }
+  return null;
+}
+
+function convertDataTable(node: JSONContent, parentPx: number): JSONContent {
+  const attrs = node.attrs ?? {};
+  const borders = ['all', 'horizontal', 'none'].includes(String(attrs.borders))
+    ? attrs.borders
+    : 'all';
+  return {
+    type: 'emailTable',
+    attrs: {
+      headerRow: attrs.headerRow !== false,
+      headerColumn: attrs.headerColumn === true,
+      striped: attrs.striped === true,
+      borders,
+    },
+    content: (node.content ?? []).map((row) => ({
+      type: 'emailTableRow',
+      content: (row.content ?? []).map((cell) => {
+        const blocks = convertBlocks(cell.content, parentPx).filter(
+          (block) => block.type === 'paragraph' || block.type === 'emailImage',
+        );
+        return {
+          type: 'emailTableCell',
+          attrs: { align: alignOf(cell.attrs?.align) },
+          content: blocks.length ? blocks : [{ type: 'paragraph' }],
+        };
+      }),
+    })),
+  };
 }
 
 function flattenRows(block: JSONContent): JSONContent[] {

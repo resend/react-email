@@ -1,14 +1,51 @@
-import type { Editor, JSONContent } from '@tiptap/core';
+import type { AnyExtension, Editor, JSONContent } from '@tiptap/core';
 import { gitHubEmojis } from '@tiptap/extension-emoji';
-import { EditorContent, useEditor, useEditorState } from '@tiptap/react';
+import Placeholder from '@tiptap/extension-placeholder';
+import {
+  EditorContent,
+  EditorContext,
+  useEditor,
+  useEditorState,
+} from '@tiptap/react';
+import { Markdown } from 'tiptap-markdown';
+import '../src/ui/themes/default.css';
+import '../src/ui/bubble-menu/bubble-menu.css';
+import '../src/ui/slash-command/slash-command.css';
 import { useEffect, useMemo } from 'react';
 import {
   convertLegacyDocument,
   EmailModelKit,
   renderEmail,
 } from '../src/email-model';
+import { LabBubbleMenus } from './editor-ui/bubble-menus';
+import { LabDragHandle } from './editor-ui/drag-handle';
+import { LabPasteHandlers } from './editor-ui/paste';
+import { LabSlashMenu } from './editor-ui/slash-menu';
+import {
+  EmojiSuggestion,
+  SuggestionMenus,
+  VariableSuggestion,
+} from './editor-ui/suggestions';
+import { PaletteDrop, ToolPalette } from './editor-ui/tool-palette';
 import { EmailInspector } from './inspector';
 import { publish } from './lab-api';
+
+const LAB_EXTENSIONS = [
+  EmailModelKit,
+  VariableSuggestion,
+  EmojiSuggestion,
+  PaletteDrop,
+  LabPasteHandlers,
+  Markdown.configure({
+    html: false,
+    transformCopiedText: false,
+    transformPastedText: true,
+  }) as unknown as AnyExtension,
+  Placeholder.configure({
+    placeholder: "Press '/' for blocks",
+    showOnlyCurrent: true,
+  }),
+];
 
 const emojiByName = new Map(
   gitHubEmojis.flatMap((item) =>
@@ -28,74 +65,32 @@ function Toolbar({ editor }: { editor: Editor }) {
   const active = useEditorState({
     editor,
     selector: ({ editor: e }) => ({
-      bold: e.isActive('bold'),
-      italic: e.isActive('italic'),
-      underline: e.isActive('underline'),
-      strike: e.isActive('strike'),
-      link: e.isActive('link'),
       canUndo: e.can().undo(),
       canRedo: e.can().redo(),
     }),
   });
-  const b = (label: string, run: () => void, on = false, disabled = false) => (
-    <button
-      type="button"
-      className={on ? 'on' : ''}
-      disabled={disabled}
-      onMouseDown={(event) => event.preventDefault()}
-      onClick={run}
-    >
-      {label}
-    </button>
-  );
-  const chain = () => editor.chain().focus();
   return (
     <div className="lab-toolbar">
-      {b('Undo', () => chain().undo().run(), false, !active?.canUndo)}
-      {b('Redo', () => chain().redo().run(), false, !active?.canRedo)}
-      <span className="sep" />
-      {b('P', () => chain().setParagraph().run())}
-      {b('H1', () => chain().setHeading({ level: 1 }).run())}
-      {b('H2', () => chain().setHeading({ level: 2 }).run())}
-      {b('H3', () => chain().setHeading({ level: 3 }).run())}
-      {b('• List', () => chain().toggleBulletList().run())}
-      {b('1. List', () => chain().toggleOrderedList().run())}
-      {b('Quote', () => chain().toggleBlockquote().run())}
-      <span className="sep" />
-      {b('B', () => chain().toggleBold().run(), active?.bold)}
-      {b('I', () => chain().toggleItalic().run(), active?.italic)}
-      {b('U', () => chain().toggleUnderline().run(), active?.underline)}
-      {b('S', () => chain().toggleStrike().run(), active?.strike)}
-      {b(
-        'Link',
-        () => {
-          if (active?.link) {
-            chain().unsetLink().run();
-            return;
-          }
-          const href = window.prompt('Link URL', 'https://');
-          if (href) chain().setLink({ href }).run();
-        },
-        active?.link,
-      )}
-      <input
-        type="color"
-        title="Text color"
-        onChange={(event) => chain().setColor(event.target.value).run()}
-      />
-      <span className="sep" />
-      {b('+ Section', () => chain().insertEmailSection().run())}
-      {b('+ 2 cols', () => chain().insertEmailRow(2).run())}
-      {b('+ 3 cols', () => chain().insertEmailRow(3).run())}
-      {b('+ Image', () => {
-        const src = window.prompt(
-          'Image URL',
-          `${window.location.origin}/editor-lab/serum.png`,
-        );
-        if (src) chain().insertEmailImage({ src, width: 200 }).run();
-      })}
-      {b('+ Button', () => chain().insertEmailButton().run())}
-      {b('+ Divider', () => chain().insertEmailDivider().run())}
+      <button
+        type="button"
+        disabled={!active?.canUndo}
+        onMouseDown={(event) => event.preventDefault()}
+        onClick={() => editor.chain().focus().undo().run()}
+      >
+        Undo
+      </button>
+      <button
+        type="button"
+        disabled={!active?.canRedo}
+        onMouseDown={(event) => event.preventDefault()}
+        onClick={() => editor.chain().focus().redo().run()}
+      >
+        Redo
+      </button>
+      <span className="lab-toolbar-hint">
+        Type / for blocks, {'{{'} for variables, : for emoji. Select text to
+        format it. Hover a block for its handle.
+      </span>
     </div>
   );
 }
@@ -117,7 +112,7 @@ export function EmailLab({
   }, [content]);
 
   const editor = useEditor({
-    extensions: [EmailModelKit],
+    extensions: LAB_EXTENSIONS,
     content: doc,
     immediatelyRender: false,
     editorProps: { attributes: { class: 'email-canvas' } },
@@ -147,16 +142,24 @@ export function EmailLab({
     };
   }, [editor, convertMs, onHtml]);
 
+  const context = useMemo(() => ({ editor }), [editor]);
   if (!editor) return null;
   return (
-    <div className="lab-split">
-      <div className="lab-canvas">
-        <Toolbar editor={editor} />
-        <EditorContent editor={editor} />
+    <EditorContext.Provider value={context}>
+      <div className="lab-split with-palette">
+        <ToolPalette editor={editor} />
+        <div className="lab-canvas">
+          <Toolbar editor={editor} />
+          <EditorContent editor={editor} />
+          <LabDragHandle editor={editor} />
+          <LabBubbleMenus editor={editor} />
+          <LabSlashMenu />
+          <SuggestionMenus />
+        </div>
+        <aside className="lab-inspector">
+          <EmailInspector editor={editor} />
+        </aside>
       </div>
-      <aside className="lab-inspector">
-        <EmailInspector editor={editor} />
-      </aside>
-    </div>
+    </EditorContext.Provider>
   );
 }

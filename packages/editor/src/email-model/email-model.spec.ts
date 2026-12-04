@@ -119,7 +119,7 @@ describe('legacy conversion of real-template content', () => {
       { emoji: (name) => (name === 'tada' ? '🎉' : null) },
     );
 
-  it('keeps emoji, variables and mentions as text', () => {
+  it('keeps emoji as text and variables as variable nodes', () => {
     const doc = convertBody([
       {
         type: 'paragraph',
@@ -132,9 +132,13 @@ describe('legacy conversion of real-template content', () => {
       },
     ]);
     const [paragraph] = findAll(doc, 'paragraph');
-    expect(paragraph!.content!.map((node) => node.text).join('')).toBe(
-      '🎉:unknown_one: hi {{{first_name}}}',
-    );
+    expect(
+      paragraph!
+        .content!.map((node) =>
+          node.type === 'variable' ? `[${node.attrs!.id}]` : node.text,
+        )
+        .join(''),
+    ).toBe('🎉:unknown_one: hi [{{{first_name}}}]');
   });
 
   it('drops a trailing line break the current email never shows', () => {
@@ -464,5 +468,239 @@ describe('spaces', () => {
       ],
     });
     expect(html).toContain('padding-bottom:7px"> a   b</p>');
+  });
+});
+
+describe('dashboard content blocks', () => {
+  const legacy = (content: JSONContent[]): JSONContent => ({
+    type: 'doc',
+    content: [{ type: 'container', content }],
+  });
+
+  const converted = () =>
+    convertLegacyDocument(
+      legacy([
+        {
+          type: 'paragraph',
+          content: [
+            { type: 'text', text: 'Hi ' },
+            {
+              type: 'variable',
+              attrs: { id: '{{{FIRST_NAME}}}', fallback: 'there' },
+              marks: [{ type: 'bold' }],
+            },
+            {
+              type: 'text',
+              text: ' marked',
+              marks: [{ type: 'highlight', attrs: { color: '#fef08a' } }],
+            },
+          ],
+        },
+        { type: 'htmlContent', attrs: { content: '<b>raw html</b>' } },
+        {
+          type: 'socialLinks',
+          attrs: {
+            links: { github: 'https://github.com/resend', twitter: false },
+          },
+        },
+        {
+          type: 'youtube',
+          attrs: {
+            internal_linkHref: 'https://www.youtube.com/watch?v=abc',
+            internal_imageSource: 'https://example.com/thumb.png',
+          },
+        },
+        {
+          type: 'plot',
+          attrs: {
+            internal_imageSource: 'https://example.com/chart.png',
+            internal_chartType: 'bar',
+            internal_title: 'Monthly sends',
+          },
+        },
+        {
+          type: 'dataTable',
+          attrs: { headerRow: true, striped: true, borders: 'horizontal' },
+          content: [
+            {
+              type: 'dataTableRow',
+              content: [
+                {
+                  type: 'dataTableCell',
+                  content: [
+                    {
+                      type: 'paragraph',
+                      content: [{ type: 'text', text: 'Plan' }],
+                    },
+                  ],
+                },
+                {
+                  type: 'dataTableCell',
+                  attrs: { align: 'right' },
+                  content: [
+                    {
+                      type: 'paragraph',
+                      content: [{ type: 'text', text: 'Price' }],
+                    },
+                  ],
+                },
+              ],
+            },
+            {
+              type: 'dataTableRow',
+              content: [
+                {
+                  type: 'dataTableCell',
+                  content: [
+                    {
+                      type: 'paragraph',
+                      content: [{ type: 'text', text: 'Free' }],
+                    },
+                  ],
+                },
+                {
+                  type: 'dataTableCell',
+                  attrs: { align: 'right' },
+                  content: [
+                    {
+                      type: 'paragraph',
+                      content: [{ type: 'text', text: '$0' }],
+                    },
+                  ],
+                },
+              ],
+            },
+          ],
+        },
+      ]),
+    );
+
+  it('keeps variables, embeds, custom HTML, social links and data tables', () => {
+    const blocks = converted().content![0]!.content![0]!.content!;
+    expect(blocks.map((block) => block.type)).toEqual([
+      'paragraph',
+      'emailHtml',
+      'emailSocialLinks',
+      'emailImage',
+      'emailImage',
+      'emailTable',
+    ]);
+    expect(blocks[0]!.content![1]).toMatchObject({
+      type: 'variable',
+      attrs: { id: '{{{FIRST_NAME}}}', fallback: 'there' },
+      marks: [{ type: 'bold' }],
+    });
+    expect(blocks[2]!.attrs).toEqual({
+      links: { github: 'https://github.com/resend' },
+    });
+    expect(blocks[3]!.attrs).toMatchObject({
+      href: 'https://www.youtube.com/watch?v=abc',
+      embed: { kind: 'youtube', url: 'https://www.youtube.com/watch?v=abc' },
+    });
+    expect(blocks[4]!.attrs!.embed).toMatchObject({
+      kind: 'chart',
+      chartType: 'bar',
+      title: 'Monthly sends',
+    });
+    expect(blocks[5]!.attrs).toMatchObject({
+      striped: true,
+      borders: 'horizontal',
+    });
+  });
+
+  it('loads the converted blocks into the editor without schema errors', () => {
+    const editor = createEditor(converted());
+    expect(findPos(editor, 'emailTableCell', 3)).toBeGreaterThan(0);
+    expect(editor.getJSON()).toEqual(createEditor(editor.getJSON()).getJSON());
+    editor.destroy();
+  });
+
+  it('renders them into the sent email like the current editor does', async () => {
+    const { html } = await renderEmail(converted());
+    expect(html).toContain('{{{FIRST_NAME|there}}}');
+    expect(html).toMatch(/<strong>\{\{\{FIRST_NAME\|there\}\}\}<\/strong>/);
+    expect(html).toContain('background-color:#fef08a');
+    expect(html).toContain('<b>raw html</b>');
+    expect(html).toContain('https://resend.com/static/email/social-github.png');
+    expect(html).not.toContain('social-x.png');
+    expect(html).toContain('href="https://www.youtube.com/watch?v=abc"');
+    expect(html).toContain('https://example.com/chart.png');
+    expect(html).toMatch(/text-align:right[^>]*>.*\$0/);
+    expect(html).toContain('border-bottom:1px solid #e4e4e7');
+  });
+
+  it('turns typed {{{KEY|fallback}}} into a variable', () => {
+    const editor = createEditor(cartDoc());
+    editor.commands.focus('end');
+    editor.commands.insertContent('{{{COMPANY|Acme}}');
+    editor.view.someProp('handleTextInput', (handler) =>
+      handler(
+        editor.view,
+        editor.state.selection.from,
+        editor.state.selection.from,
+        '}',
+        () => editor.state.tr.insertText('}'),
+      ),
+    );
+    let found: Record<string, unknown> | null = null;
+    editor.state.doc.descendants((node) => {
+      if (node.type.name === 'variable') found = node.attrs;
+    });
+    expect(found).toEqual({ id: '{{{COMPANY}}}', fallback: 'Acme' });
+    editor.destroy();
+  });
+});
+
+describe('block commands', () => {
+  const doc = (): JSONContent => ({
+    type: 'doc',
+    content: [
+      {
+        type: 'emailBody',
+        content: [
+          {
+            type: 'emailSection',
+            content: [
+              { type: 'paragraph', content: [{ type: 'text', text: 'one' }] },
+              { type: 'paragraph', content: [{ type: 'text', text: 'two' }] },
+            ],
+          },
+        ],
+      },
+    ],
+  });
+  const texts = (editor: Editor) => {
+    const result: string[] = [];
+    editor.state.doc.descendants((node) => {
+      if (node.isTextblock) result.push(node.textContent);
+    });
+    return result;
+  };
+
+  it('moves, duplicates and aligns the block holding the caret', () => {
+    const editor = createEditor(doc());
+    editor.commands.setTextSelection(textEnd(editor, 'two'));
+    expect(editor.commands.moveEmailBlock('up')).toBe(true);
+    expect(texts(editor)).toEqual(['two', 'one']);
+    expect(editor.state.selection.$from.parent.textContent).toBe('two');
+    expect(editor.commands.moveEmailBlock('up')).toBe(false);
+    editor.commands.duplicateEmailBlock();
+    expect(texts(editor)).toEqual(['two', 'two', 'one']);
+    editor.commands.setEmailAlign('center');
+    expect(editor.state.selection.$from.parent.attrs.align).toBe('center');
+    editor.destroy();
+  });
+
+  it('replaces an empty paragraph when inserting a block', () => {
+    const editor = createEditor(doc());
+    editor.commands.setTextSelection(textEnd(editor, 'two'));
+    editor.commands.splitBlock();
+    editor.commands.insertEmailBlock({ type: 'emailDivider' });
+    const types: string[] = [];
+    editor.state.doc.firstChild!.firstChild!.forEach((node) => {
+      types.push(node.type.name);
+    });
+    expect(types).toEqual(['paragraph', 'paragraph', 'emailDivider']);
+    editor.destroy();
   });
 });

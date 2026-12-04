@@ -29,13 +29,41 @@ function navigate(next: Record<string, string>) {
 }
 
 function Preview({ html }: { html: string }) {
+  const [tab, setTab] = useState<'preview' | 'html' | 'json'>('preview');
+  const source =
+    tab === 'html'
+      ? html
+      : tab === 'json'
+        ? JSON.stringify(window.__lab?.editor.getJSON() ?? null, null, 2)
+        : '';
   return (
-    <iframe
-      title="Sent email"
-      className="lab-preview-frame"
-      srcDoc={html}
-      sandbox="allow-same-origin"
-    />
+    <>
+      <div className="lab-preview-title">
+        <span>Sent email</span>
+        <div className="lab-switch small">
+          {(['preview', 'html', 'json'] as const).map((name) => (
+            <button
+              key={name}
+              type="button"
+              className={tab === name ? 'on' : ''}
+              onClick={() => setTab(name)}
+            >
+              {name === 'preview' ? 'Preview' : name.toUpperCase()}
+            </button>
+          ))}
+        </div>
+      </div>
+      {tab === 'preview' ? (
+        <iframe
+          title="Sent email"
+          className="lab-preview-frame"
+          srcDoc={html}
+          sandbox="allow-same-origin"
+        />
+      ) : (
+        <pre className="lab-source">{source}</pre>
+      )}
+    </>
   );
 }
 
@@ -123,7 +151,6 @@ function App() {
         )}
         {showPreview ? (
           <section className="lab-preview">
-            <div className="lab-preview-title">Sent email (rendered HTML)</div>
             <Preview html={html} />
           </section>
         ) : null}

@@ -3,12 +3,15 @@ import type { Node as ProseMirrorNode } from '@tiptap/pm/model';
 import { NodeSelection } from '@tiptap/pm/state';
 import { useEditorState } from '@tiptap/react';
 import { useState } from 'react';
-import type { FontFace } from '../src/email-model';
+import type { EmbedAttrs, FontFace } from '../src/email-model';
+import { SOCIAL_NETWORKS } from '../src/email-model';
+import { tableCommands } from './editor-ui/table-commands';
 
 type Field =
   | { key: string; label: string; kind: 'number'; nullable?: boolean }
   | { key: string; label: string; kind: 'text' | 'color' | 'textarea' }
-  | { key: string; label: string; kind: 'select'; options: string[] };
+  | { key: string; label: string; kind: 'select'; options: string[] }
+  | { key: string; label: string; kind: 'boolean' };
 
 const BOX: Field[] = [
   { key: 'paddingTop', label: 'Padding top', kind: 'number' },
@@ -134,6 +137,37 @@ const FIELDS: Record<string, Field[]> = {
     { key: 'thickness', label: 'Thickness', kind: 'number' },
     ...BOX,
   ],
+  emailHtml: [{ key: 'html', label: 'HTML', kind: 'textarea' }, ...BOX],
+  emailSocialLinks: [
+    { key: 'align', label: 'Align', kind: 'select', options: ALIGN },
+    { key: 'iconSize', label: 'Icon size', kind: 'number' },
+    { key: 'gap', label: 'Gap', kind: 'number' },
+    ...BOX,
+  ],
+  emailTable: [
+    { key: 'headerRow', label: 'Header row', kind: 'boolean' },
+    { key: 'headerColumn', label: 'Header column', kind: 'boolean' },
+    { key: 'striped', label: 'Striped rows', kind: 'boolean' },
+    {
+      key: 'borders',
+      label: 'Borders',
+      kind: 'select',
+      options: ['all', 'horizontal', 'none'],
+    },
+    { key: 'borderColor', label: 'Border color', kind: 'color' },
+    { key: 'headerBackground', label: 'Header background', kind: 'color' },
+    { key: 'stripeBackground', label: 'Stripe background', kind: 'color' },
+    { key: 'cellPaddingX', label: 'Cell padding x', kind: 'number' },
+    { key: 'cellPaddingY', label: 'Cell padding y', kind: 'number' },
+    ...BOX,
+  ],
+  emailTableCell: [
+    { key: 'align', label: 'Align', kind: 'select', options: ['', ...ALIGN] },
+  ],
+  variable: [
+    { key: 'id', label: 'Variable', kind: 'text' },
+    { key: 'fallback', label: 'Fallback', kind: 'text' },
+  ],
 };
 
 const LABELS: Record<string, string> = {
@@ -144,6 +178,11 @@ const LABELS: Record<string, string> = {
   emailImage: 'Image',
   emailButton: 'Button',
   emailDivider: 'Divider',
+  emailHtml: 'HTML',
+  emailSocialLinks: 'Social links',
+  emailTable: 'Table',
+  emailTableCell: 'Cell',
+  variable: 'Variable',
   paragraph: 'Paragraph',
   heading: 'Heading',
   bulletList: 'List',
@@ -200,6 +239,15 @@ function FieldInput({
     }
     onChange(raw === '' ? null : raw);
   };
+  if (field.kind === 'boolean') {
+    return (
+      <input
+        type="checkbox"
+        checked={Boolean(value)}
+        onChange={(event) => onChange(event.target.checked)}
+      />
+    );
+  }
   if (field.kind === 'select') {
     return (
       <select value={shown} onChange={(event) => commit(event.target.value)}>
@@ -294,6 +342,81 @@ function FontList({ editor, fonts }: { editor: Editor; fonts: FontFace[] }) {
   );
 }
 
+function SocialLinksFields({
+  links,
+  onChange,
+}: {
+  links: Record<string, string>;
+  onChange: (links: Record<string, string>) => void;
+}) {
+  return (
+    <div className="lab-fonts">
+      <div className="lab-field-label">Profiles (empty hides the icon)</div>
+      {SOCIAL_NETWORKS.map((network) => (
+        <div key={network.value} className="lab-field">
+          <span className="lab-field-label">{network.label}</span>
+          <input
+            defaultValue={links[network.value] ?? ''}
+            placeholder="https://"
+            onBlur={(event) => {
+              const next = { ...links };
+              const value = event.target.value.trim();
+              if (value) next[network.value] = value;
+              else delete next[network.value];
+              onChange(next);
+            }}
+          />
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function EmbedInfo({ embed }: { embed: EmbedAttrs }) {
+  const label =
+    embed.kind === 'youtube'
+      ? 'YouTube video'
+      : embed.kind === 'twitter'
+        ? 'Post on X'
+        : `Chart${embed.title ? `: ${embed.title}` : ''}`;
+  return (
+    <div className="lab-embed-info">
+      <strong>{label}</strong>
+      {embed.url ? (
+        <a href={embed.url} target="_blank" rel="noreferrer">
+          {embed.url}
+        </a>
+      ) : null}
+      {embed.kind === 'chart' ? (
+        <span>
+          Chart data is kept with the image. Editing it needs the chart renderer
+          from the dashboard.
+        </span>
+      ) : null}
+    </div>
+  );
+}
+
+function TableActions({ editor }: { editor: Editor }) {
+  const commands = tableCommands(editor);
+  return (
+    <div className="lab-actions lab-actions-grid">
+      <button type="button" onClick={commands.addRowAfter}>
+        Add row
+      </button>
+      <button type="button" onClick={commands.addColumnAfter}>
+        Add column
+      </button>
+      <button type="button" onClick={commands.deleteRow}>
+        Delete row
+      </button>
+      <button type="button" onClick={commands.deleteColumn}>
+        Delete column
+      </button>
+    </div>
+  );
+}
+
 export function EmailInspector({ editor }: { editor: Editor }) {
   const [pinned, setPinned] = useState<string | null>(null);
   const path =
@@ -353,6 +476,18 @@ export function EmailInspector({ editor }: { editor: Editor }) {
       ))}
       {target.type === 'emailBody' ? (
         <FontList editor={editor} fonts={(attrs.fonts as FontFace[]) ?? []} />
+      ) : null}
+      {target.type === 'emailSocialLinks' ? (
+        <SocialLinksFields
+          links={(attrs.links as Record<string, string>) ?? {}}
+          onChange={(links) => set('links', links)}
+        />
+      ) : null}
+      {target.type === 'emailImage' && attrs.embed ? (
+        <EmbedInfo embed={attrs.embed as EmbedAttrs} />
+      ) : null}
+      {path.some((entry) => entry.type === 'emailTableCell') ? (
+        <TableActions editor={editor} />
       ) : null}
       {target.type === 'emailRow' ? (
         <div className="lab-actions">

@@ -1,8 +1,23 @@
-import { type CommandProps, Extension } from '@tiptap/core';
+import { type CommandProps, Extension, type JSONContent } from '@tiptap/core';
 import Superscript from '@tiptap/extension-superscript';
 import { Color, TextStyle } from '@tiptap/extension-text-style';
 import type { Node as ProseMirrorNode } from '@tiptap/pm/model';
+import {
+  type EditorState,
+  NodeSelection,
+  TextSelection,
+  type Transaction,
+} from '@tiptap/pm/state';
 import StarterKit from '@tiptap/starter-kit';
+import {
+  EmailHighlight,
+  EmailHtml,
+  EmailSocialLinks,
+  EmailTable,
+  EmailTableCell,
+  EmailTableRow,
+  EmailVariable,
+} from './extras';
 import {
   EmailBody,
   EmailButton,
@@ -18,6 +33,45 @@ import {
   EmailListAttributes,
   EmailParagraph,
 } from './text-nodes';
+
+import type { Align } from './types';
+
+const BLOCK_PARENTS = new Set([
+  'emailBody',
+  'emailSection',
+  'emailColumn',
+  'bulletList',
+  'orderedList',
+  'blockquote',
+]);
+const ALIGNABLE = new Set([
+  'paragraph',
+  'heading',
+  'emailImage',
+  'emailButton',
+  'emailSocialLinks',
+]);
+
+export function findMovableBlock(state: EditorState, pos?: number) {
+  if (pos !== undefined) {
+    const node = state.doc.nodeAt(pos);
+    return node ? { pos, node } : null;
+  }
+  const { selection } = state;
+  if (
+    selection instanceof NodeSelection &&
+    BLOCK_PARENTS.has(selection.$from.parent.type.name)
+  ) {
+    return { pos: selection.from, node: selection.node };
+  }
+  const { $from } = selection;
+  for (let depth = $from.depth; depth > 0; depth--) {
+    if (BLOCK_PARENTS.has($from.node(depth - 1).type.name)) {
+      return { pos: $from.before(depth), node: $from.node(depth) };
+    }
+  }
+  return null;
+}
 
 export interface EmailModelKitOptions {
   undoRedo: boolean;
@@ -35,6 +89,10 @@ declare module '@tiptap/core' {
       insertEmailImage: (attrs: Record<string, unknown>) => ReturnType;
       insertEmailButton: (text?: string) => ReturnType;
       insertEmailDivider: () => ReturnType;
+      insertEmailBlock: (content: JSONContent) => ReturnType;
+      duplicateEmailBlock: (pos?: number) => ReturnType;
+      moveEmailBlock: (direction: 'up' | 'down', pos?: number) => ReturnType;
+      setEmailAlign: (align: Align) => ReturnType;
     };
   }
 }
@@ -95,6 +153,20 @@ function insertBlockAfterSelection(
   return true;
 }
 
+function restoreSelection(
+  tr: Transaction,
+  target: number,
+  offset: number,
+  state: EditorState,
+) {
+  if (state.selection instanceof NodeSelection) {
+    tr.setSelection(NodeSelection.create(tr.doc, target));
+    return;
+  }
+  const pos = Math.min(target + offset, tr.doc.content.size);
+  tr.setSelection(TextSelection.near(tr.doc.resolve(pos)));
+}
+
 export const EmailModelKit = Extension.create<EmailModelKitOptions>({
   name: 'emailModelKit',
 
@@ -112,6 +184,7 @@ export const EmailModelKit = Extension.create<EmailModelKitOptions>({
         trailingNode: false,
         undoRedo: this.options.undoRedo ? {} : false,
         link: { openOnClick: false, HTMLAttributes: { class: null } },
+        dropcursor: { color: '#7c3aed', width: 3 },
       }),
       EmailDocument,
       EmailBody,
@@ -121,6 +194,13 @@ export const EmailModelKit = Extension.create<EmailModelKitOptions>({
       EmailImage,
       EmailButton,
       EmailDivider,
+      EmailHtml,
+      EmailSocialLinks,
+      EmailTable,
+      EmailTableRow,
+      EmailTableCell,
+      EmailVariable,
+      EmailHighlight,
       EmailParagraph,
       EmailHeading,
       EmailListAttributes,
@@ -186,6 +266,111 @@ export const EmailModelKit = Extension.create<EmailModelKitOptions>({
           props,
           props.state.schema.nodes.emailDivider!.create(),
         ),
+      insertEmailBlock: (content) => (props) => {
+        const node = props.state.schema.nodeFromJSON(content);
+        if (node.type.name === 'emailSection') {
+          return props.commands.command(({ tr, state, dispatch }) => {
+            const section = findAncestor(
+              { ...props, state, tr },
+              'emailSection',
+            );
+            const at = section
+              ? section.pos + section.node.nodeSize
+              : tr.doc.content.size - 1;
+            if (dispatch) dispatch(tr.insert(at, node).scrollIntoView());
+            return true;
+          });
+        }
+        const { $from } = props.state.selection;
+        const parent = $from.parent;
+        if (
+          parent.isTextblock &&
+          parent.content.size === 0 &&
+          $from.depth > 1 &&
+          $from.node($from.depth - 1).type.contentMatch.matchType(node.type) &&
+          $from.node($from.depth - 1).type.name !== 'listItem'
+        ) {
+          const from = $from.before();
+          if (props.dispatch) {
+            props.tr.replaceWith(from, from + parent.nodeSize, node);
+            props.dispatch(props.tr.scrollIntoView());
+          }
+          return true;
+        }
+        return insertBlockAfterSelection(props, node, {
+          sectionLevel: node.type.name === 'emailRow',
+        });
+      },
+      duplicateEmailBlock:
+        (pos) =>
+        ({ state, tr, dispatch }) => {
+          const block = findMovableBlock(state, pos);
+          if (!block || block.node.type.name === 'emailBody') return false;
+          if (dispatch) {
+            tr.insert(
+              block.pos + block.node.nodeSize,
+              block.node.copy(block.node.content),
+            );
+            dispatch(tr.scrollIntoView());
+          }
+          return true;
+        },
+      moveEmailBlock:
+        (direction, pos) =>
+        ({ state, tr, dispatch }) => {
+          const block = findMovableBlock(state, pos);
+          if (!block) return false;
+          const $pos = state.doc.resolve(block.pos);
+          const index = $pos.index();
+          const parent = $pos.parent;
+          const sibling = direction === 'up' ? index - 1 : index + 1;
+          if (sibling < 0 || sibling >= parent.childCount) return false;
+          if (dispatch) {
+            const end = block.pos + block.node.nodeSize;
+            const offsetInBlock = state.selection.from - block.pos;
+            if (direction === 'up') {
+              const before = parent.child(sibling);
+              const target = block.pos - before.nodeSize;
+              tr.delete(block.pos, end).insert(target, block.node);
+              restoreSelection(tr, target, offsetInBlock, state);
+            } else {
+              const after = parent.child(sibling);
+              tr.delete(block.pos, end);
+              const target = block.pos + after.nodeSize;
+              tr.insert(target, block.node);
+              restoreSelection(tr, target, offsetInBlock, state);
+            }
+            dispatch(tr.scrollIntoView());
+          }
+          return true;
+        },
+      setEmailAlign:
+        (align) =>
+        ({ state, tr, dispatch }) => {
+          const { from, to } = state.selection;
+          let changed = false;
+          state.doc.nodesBetween(from, to, (node, pos) => {
+            if (ALIGNABLE.has(node.type.name)) {
+              tr.setNodeMarkup(pos, undefined, { ...node.attrs, align });
+              changed = true;
+              return false;
+            }
+            return true;
+          });
+          if (changed && dispatch) dispatch(tr);
+          return changed;
+        },
+    };
+  },
+
+  addKeyboardShortcuts() {
+    return {
+      'Mod-d': () => this.editor.commands.duplicateEmailBlock(),
+      'Alt-ArrowUp': () => this.editor.commands.moveEmailBlock('up'),
+      'Alt-ArrowDown': () => this.editor.commands.moveEmailBlock('down'),
+      'Mod-Shift-l': () => this.editor.commands.setEmailAlign('left'),
+      'Mod-Shift-e': () => this.editor.commands.setEmailAlign('center'),
+      'Mod-Shift-r': () => this.editor.commands.setEmailAlign('right'),
     };
   },
 });

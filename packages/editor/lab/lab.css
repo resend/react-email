@@ -199,7 +199,10 @@ body {
   background: #fff;
 }
 .lab-preview-title {
-  padding: 8px 12px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 6px 12px;
   font-weight: 600;
   border-bottom: 1px solid #e4e4e7;
 }
@@ -221,10 +224,204 @@ body {
   outline: 2px solid #2563eb;
   outline-offset: -2px;
 }
-.email-canvas p.is-editor-empty:first-child::before {
+.email-canvas p.is-empty::before {
   content: attr(data-placeholder);
   float: left;
   height: 0;
   pointer-events: none;
   opacity: 0.4;
+}
+
+.lab-split.with-palette {
+  grid-template-columns: 184px minmax(0, 1fr) 280px;
+}
+.lab-switch.small button {
+  padding: 3px 8px;
+  font-size: 12px;
+}
+.lab-source {
+  flex: 1;
+  margin: 0;
+  overflow: auto;
+  padding: 12px;
+  font:
+    11px / 1.5 ui-monospace,
+    SFMono-Regular,
+    Menlo,
+    monospace;
+  white-space: pre-wrap;
+  word-break: break-all;
+  background: #fafafa;
+}
+.lab-toolbar-hint {
+  align-self: center;
+  margin-left: 8px;
+  color: #71717a;
+  font-size: 12px;
+}
+.lab-palette {
+  overflow: auto;
+  min-height: 0;
+  background: #fff;
+  border-right: 1px solid #e4e4e7;
+  padding: 8px;
+}
+.lab-palette h4 {
+  margin: 10px 4px 4px;
+  font-size: 12px;
+  font-weight: 600;
+  color: #71717a;
+}
+.lab-palette button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  border: 0;
+  background: none;
+  border-radius: 6px;
+  padding: 5px 6px;
+  font: inherit;
+  text-align: left;
+  cursor: grab;
+}
+.lab-palette button:hover {
+  background: #f4f4f5;
+}
+.lab-palette-icon {
+  display: inline-flex;
+  width: 20px;
+  justify-content: center;
+  color: #52525b;
+}
+.lab-palette-variable {
+  font-family: ui-monospace, monospace;
+  font-size: 11px;
+  color: #6d28d9;
+}
+.lab-glyph {
+  display: inline-block;
+  min-width: 18px;
+  text-align: center;
+  font-size: 13px;
+  font-weight: 600;
+}
+.lab-suggest {
+  z-index: 60;
+  min-width: 220px;
+  max-height: 280px;
+  overflow: auto;
+  padding: 4px;
+  background: #fff;
+  border: 1px solid #e4e4e7;
+  border-radius: 10px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
+}
+.lab-suggest button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  border: 0;
+  background: none;
+  border-radius: 6px;
+  padding: 6px 8px;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.lab-suggest button.on {
+  background: #f4f4f5;
+}
+.lab-suggest small {
+  margin-left: auto;
+  color: #a1a1aa;
+}
+.lab-suggest-icon {
+  font-size: 16px;
+}
+.lab-drag-handle button {
+  width: 18px;
+  height: 24px;
+  margin-right: 4px;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: #a1a1aa;
+  font-size: 10px;
+  letter-spacing: -2px;
+  cursor: grab;
+}
+.lab-drag-handle button:hover {
+  background: rgba(0, 0, 0, 0.06);
+  color: #3f3f46;
+}
+.lab-block-menu {
+  position: fixed;
+  z-index: 70;
+  width: 200px;
+  padding: 4px;
+  background: #fff;
+  border: 1px solid #e4e4e7;
+  border-radius: 10px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
+}
+.lab-block-menu button {
+  display: flex;
+  justify-content: space-between;
+  width: 100%;
+  border: 0;
+  background: none;
+  border-radius: 6px;
+  padding: 6px 8px;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.lab-block-menu button:hover:not(:disabled) {
+  background: #f4f4f5;
+}
+.lab-block-menu button:disabled {
+  opacity: 0.4;
+}
+.lab-block-menu button.danger {
+  color: #dc2626;
+}
+.lab-block-menu kbd {
+  color: #a1a1aa;
+  font: inherit;
+  font-size: 11px;
+}
+.lab-block-menu hr {
+  border: 0;
+  border-top: 1px solid #e4e4e7;
+  margin: 4px 0;
+}
+.lab-block-menu-label {
+  padding: 4px 8px;
+  color: #71717a;
+  font-size: 12px;
+}
+.lab-highlight-icon {
+  padding: 0 3px;
+  background: #fef08a;
+  border-radius: 2px;
+  font-weight: 600;
+}
+.lab-embed-info {
+  display: grid;
+  gap: 4px;
+  margin: 8px 0;
+  padding: 8px;
+  background: #f4f4f5;
+  border-radius: 6px;
+  font-size: 12px;
+  word-break: break-all;
+}
+.lab-actions-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+}
+.lab-field input[type="checkbox"] {
+  justify-self: start;
 }

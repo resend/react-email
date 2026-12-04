@@ -10,6 +10,14 @@ import {
   RowShell,
   SectionShell,
 } from './components';
+import {
+  HtmlBlock,
+  SocialLinksBlock,
+  TableBlock,
+  tableCellStyle,
+  variableText,
+} from './extra-components';
+import { extraDefaults, variableDefaults } from './extras';
 import { layoutDefaults } from './nodes';
 import {
   bodyStyle,
@@ -29,9 +37,13 @@ import type {
   ColumnAttrs,
   DividerAttrs,
   EmailTheme,
+  HtmlAttrs,
   ImageAttrs,
   RowAttrs,
   SectionAttrs,
+  SocialLinksAttrs,
+  TableAttrs,
+  TableCellAttrs,
   TextBlockAttrs,
 } from './types';
 
@@ -40,6 +52,7 @@ type Mark = NonNullable<JSONContent['marks']>[number];
 const MARK_ORDER = [
   'link',
   'textStyle',
+  'highlight',
   'bold',
   'italic',
   'underline',
@@ -110,6 +123,18 @@ class EmailRenderer {
             {child}
           </a>
         );
+      case 'highlight':
+        return (
+          <mark
+            key={key}
+            style={{
+              backgroundColor: (attrs.color as string) || undefined,
+              color: 'inherit',
+            }}
+          >
+            {child}
+          </mark>
+        );
       case 'textStyle': {
         const style: Style = {};
         if (attrs.color) style.color = attrs.color as string;
@@ -129,6 +154,16 @@ class EmailRenderer {
     const trailingBreak = content[content.length - 1]?.type === 'hardBreak';
     const nodes = content.map((node, index) => {
       if (node.type === 'hardBreak') return <br key={index} />;
+      if (node.type === 'variable') {
+        let rendered: React.ReactNode = variableText(
+          withDefaults(variableDefaults, node.attrs),
+        );
+        const marks = [...(node.marks ?? [])].sort(
+          (a, b) => MARK_ORDER.indexOf(b.type) - MARK_ORDER.indexOf(a.type),
+        );
+        for (const mark of marks) rendered = this.mark(mark, rendered, index);
+        return <React.Fragment key={index}>{rendered}</React.Fragment>;
+      }
       if (node.type !== 'text') return null;
       const marks = [...(node.marks ?? [])].sort(
         (a, b) => MARK_ORDER.indexOf(b.type) - MARK_ORDER.indexOf(a.type),
@@ -241,6 +276,57 @@ class EmailRenderer {
             )}
           />
         );
+      case 'emailHtml':
+        return (
+          <HtmlBlock
+            key={key}
+            attrs={withDefaults<HtmlAttrs>(extraDefaults.html, node.attrs)}
+          />
+        );
+      case 'emailSocialLinks':
+        return (
+          <SocialLinksBlock
+            key={key}
+            attrs={withDefaults<SocialLinksAttrs>(
+              extraDefaults.socialLinks,
+              node.attrs,
+            )}
+          />
+        );
+      case 'emailTable': {
+        const table = withDefaults<TableAttrs>(extraDefaults.table, node.attrs);
+        const rows = node.content ?? [];
+        return (
+          <TableBlock key={key} attrs={table}>
+            {rows.map((row, rowIndex) => (
+              <tr key={rowIndex}>
+                {(row.content ?? []).map((cell, cellIndex) => {
+                  const cellAttrs = withDefaults<TableCellAttrs>(
+                    extraDefaults.tableCell,
+                    cell.attrs,
+                  );
+                  return (
+                    <td
+                      key={cellIndex}
+                      style={toReactStyle(
+                        tableCellStyle(
+                          table,
+                          cellAttrs,
+                          rowIndex,
+                          cellIndex,
+                          rows.length,
+                        ),
+                      )}
+                    >
+                      {this.blocks(cell.content)}
+                    </td>
+                  );
+                })}
+              </tr>
+            ))}
+          </TableBlock>
+        );
+      }
       case 'emailRow': {
         const columns = (node.content ?? []).map((column) =>
           withDefaults<ColumnAttrs>(layoutDefaults.column, column.attrs),

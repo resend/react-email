@@ -114,6 +114,51 @@ export interface ImageAttrs extends Box {
   href: string | null;
   align: Align;
   borderRadius: number | null;
+  embed: EmbedAttrs | null;
+}
+
+export interface EmbedAttrs {
+  kind: 'youtube' | 'twitter' | 'chart';
+  url?: string | null;
+  chartType?: string | null;
+  title?: string | null;
+  data?: string | null;
+  colors?: string | null;
+  darkMode?: boolean | null;
+}
+
+export interface VariableAttrs {
+  id: string;
+  fallback: string;
+}
+
+export interface HtmlAttrs extends Box {
+  html: string;
+}
+
+export interface SocialLinksAttrs extends Box {
+  links: Record<string, string>;
+  align: Align;
+  iconSize: number;
+  gap: number;
+}
+
+export type TableBorders = 'all' | 'horizontal' | 'none';
+
+export interface TableAttrs extends Box {
+  headerRow: boolean;
+  headerColumn: boolean;
+  striped: boolean;
+  borders: TableBorders;
+  borderColor: string;
+  headerBackground: string;
+  stripeBackground: string;
+  cellPaddingX: number;
+  cellPaddingY: number;
+}
+
+export interface TableCellAttrs {
+  align: Align | null;
 }
 
 export interface ButtonAttrs extends Box {

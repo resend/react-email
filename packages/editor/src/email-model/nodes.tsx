@@ -12,6 +12,7 @@ import {
   RowShell,
   SectionShell,
 } from './components';
+import { extraCanvasCss } from './extra-components';
 import { patchShell, renderShell, type Shell, SLOT_ATTRIBUTE } from './shell';
 import {
   bodyStyle,
@@ -31,9 +32,11 @@ import type {
   SectionAttrs,
 } from './types';
 
-const Slot = () => <template {...{ [SLOT_ATTRIBUTE]: '' }} />;
+export const Slot = () => <template {...{ [SLOT_ATTRIBUTE]: '' }} />;
 
-function attrs(defaults: Record<string, unknown>): Record<string, Attribute> {
+export function attrs(
+  defaults: Record<string, unknown>,
+): Record<string, Attribute> {
   const result: Record<string, Attribute> = {};
   for (const [key, value] of Object.entries(defaults)) {
     result[key] = { default: value, rendered: false };
@@ -41,7 +44,7 @@ function attrs(defaults: Record<string, unknown>): Record<string, Attribute> {
   return result;
 }
 
-function serializedNode(name: string, leaf = false) {
+export function serializedNode(name: string, leaf = false) {
   return {
     parseHTML() {
       return [
@@ -72,7 +75,7 @@ type ShellFor = (node: ProseMirrorNode) => {
   render: () => React.ReactElement;
 };
 
-class ShellView implements NodeView {
+export class ShellView implements NodeView {
   dom: HTMLElement;
   contentDOM: HTMLElement | null;
   private shell: Shell;
@@ -131,7 +134,7 @@ function withMarkers(render: () => React.ReactElement) {
   );
 }
 
-const keyOf = (name: string, value: unknown) =>
+export const keyOf = (name: string, value: unknown) =>
   `${name}:${JSON.stringify(value)}`;
 
 let bodyCounter = 0;
@@ -150,6 +153,7 @@ function applyCanvasTheme(id: string, theme: EmailTheme) {
     fontFaceCss(theme),
     custom.global,
     canvasThemeCss(theme, scope),
+    extraCanvasCss(scope),
     custom.scoped ? `@scope (${scope}) {\n${custom.scoped}\n}` : '',
   ].join('\n');
   if (style.textContent !== css) style.textContent = css;
@@ -332,6 +336,7 @@ const imageDefaults: ImageAttrs = {
   href: null,
   align: 'left',
   borderRadius: null,
+  embed: null,
 };
 
 export const EmailImage = Node.create({
