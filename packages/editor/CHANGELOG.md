@@ -1,5 +1,13 @@
 # @react-email/editor
 
+## 1.8.15
+
+### Patch Changes
+
+- 2781ba8: Remove the `hast-util-from-html` dependency.
+- Updated dependencies [5281e8b]
+  - react-email@6.11.19
+
 ## 1.8.14
 
 ### Patch Changes
