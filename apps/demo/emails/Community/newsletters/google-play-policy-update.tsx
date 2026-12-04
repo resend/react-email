@@ -124,9 +124,11 @@ export const GooglePlayPolicyUpdateEmail = () => (
 
           <Section className="bg-[#f0fcff] w-[90%] rounded-[5px] overflow-hidden pl-5">
             <Row>
-              <Text className="text-sm leading-[22px] text-[#3c4043]">
-                Connect with us
-              </Text>
+              <Column>
+                <Text className="text-sm leading-[22px] text-[#3c4043]">
+                  Connect with us
+                </Text>
+              </Column>
             </Row>
             <Row align="left" className="w-[84px] float-left">
               <Column className="pr-1">
@@ -158,12 +160,14 @@ export const GooglePlayPolicyUpdateEmail = () => (
               </Column>
             </Row>
             <Row>
-              <Img
-                className="max-w-full"
-                width="540"
-                height="48"
-                src={`${baseUrl}/static/google-play-footer.png`}
-              />
+              <Column>
+                <Img
+                  className="max-w-full"
+                  width="540"
+                  height="48"
+                  src={`${baseUrl}/static/google-play-footer.png`}
+                />
+              </Column>
             </Row>
           </Section>
 

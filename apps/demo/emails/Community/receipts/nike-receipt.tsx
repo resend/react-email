@@ -132,9 +132,11 @@ export const NikeReceiptEmail = () => (
           <Hr className="border-[#E5E5E5] m-0" />
           <Section className="py-[22px]">
             <Row>
-              <Text className="text-[32px] leading-[1.3] font-bold text-center tracking-[-1px]">
-                Top Picks For You
-              </Text>
+              <Column>
+                <Text className="text-[32px] leading-[1.3] font-bold text-center tracking-[-1px]">
+                  Top Picks For You
+                </Text>
+              </Column>
             </Row>
             <Row className="py-5">
               <Column
@@ -206,7 +208,9 @@ export const NikeReceiptEmail = () => (
           <Hr className="border-[#E5E5E5] m-0" />
           <Section className="px-5 pt-5 bg-[#F7F7F7]">
             <Row>
-              <Text className="px-5 font-bold">Get Help</Text>
+              <Column>
+                <Text className="px-5 font-bold">Get Help</Text>
+              </Column>
             </Row>
             <Row className="py-[22px] px-5">
               <Column className="w-1/3" colSpan={1}>
@@ -282,9 +286,11 @@ export const NikeReceiptEmail = () => (
           <Hr className="border-[#E5E5E5] m-0" />
           <Section className="py-[22px]">
             <Row>
-              <Text className="text-[32px] leading-[1.3] font-bold text-center -tracking-[1px]">
-                Nike.com
-              </Text>
+              <Column>
+                <Text className="text-[32px] leading-[1.3] font-bold text-center -tracking-[1px]">
+                  Nike.com
+                </Text>
+              </Column>
             </Row>
             <Row className="w-[370px] mx-auto pt-3">
               <Column align="center">
@@ -336,20 +342,26 @@ export const NikeReceiptEmail = () => (
               </Column>
             </Row>
             <Row>
-              <Text className="m-0 text-[#AFAFAF] text-[13px] text-center py-[30px]">
-                Please contact us if you have any questions. (If you reply to
-                this email, we won't be able to see it.)
-              </Text>
+              <Column>
+                <Text className="m-0 text-[#AFAFAF] text-[13px] text-center py-[30px]">
+                  Please contact us if you have any questions. (If you reply to
+                  this email, we won't be able to see it.)
+                </Text>
+              </Column>
             </Row>
             <Row>
-              <Text className="m-0 text-[#AFAFAF] text-[13px] text-center">
-                © 2022 Nike, Inc. All Rights Reserved.
-              </Text>
+              <Column>
+                <Text className="m-0 text-[#AFAFAF] text-[13px] text-center">
+                  © 2022 Nike, Inc. All Rights Reserved.
+                </Text>
+              </Column>
             </Row>
             <Row>
-              <Text className="m-0 text-[#AFAFAF] text-[13px] text-center">
-                NIKE, INC. One Bowerman Drive, Beaverton, Oregon 97005, USA.
-              </Text>
+              <Column>
+                <Text className="m-0 text-[#AFAFAF] text-[13px] text-center">
+                  NIKE, INC. One Bowerman Drive, Beaverton, Oregon 97005, USA.
+                </Text>
+              </Column>
             </Row>
           </Section>
         </Container>

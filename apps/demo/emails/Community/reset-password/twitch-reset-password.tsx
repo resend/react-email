@@ -109,10 +109,12 @@ export const TwitchResetPasswordEmail = ({
               </Column>
             </Row>
             <Row>
-              <Text className="text-center text-[#706a7b]">
-                © 2022 Twitch, All Rights Reserved <br />
-                350 Bush Street, 2nd Floor, San Francisco, CA, 94104 - USA
-              </Text>
+              <Column>
+                <Text className="text-center text-[#706a7b]">
+                  © 2022 Twitch, All Rights Reserved <br />
+                  350 Bush Street, 2nd Floor, San Francisco, CA, 94104 - USA
+                </Text>
+              </Column>
             </Row>
           </Section>
         </Body>

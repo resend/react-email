@@ -1,21 +1,18 @@
-import { Editor, getSchema } from '@tiptap/core';
-import { prosemirrorJSONToYDoc, yDocToProsemirrorJSON } from 'y-prosemirror';
+import { Editor, Extension, getSchema } from '@tiptap/core';
+import { NodeSelection } from '@tiptap/pm/state';
+import { createElement } from 'react';
+import { Button, render } from 'react-email';
+import {
+  prosemirrorJSONToYDoc,
+  yDocToProsemirrorJSON,
+  ySyncPlugin,
+} from 'y-prosemirror';
 import { applyUpdate, Doc, encodeStateAsUpdate } from 'yjs';
+import { composeReactEmail } from '../core/serializer/compose-react-email';
+import { StarterKit } from '../extensions';
 import { renderTemplate, templateNames } from './baseline';
 import { EmailEngine } from './extensions';
 import { htmlToJson, jsonToHtml } from './html';
-
-// These templates put content straight into <Row> (<tr><img/></tr>), which
-// every HTML parser moves in front of the table, so only the parsed DOM can match.
-const INVALID_MARKUP = [
-  'Community/newsletters/google-play-policy-update.tsx',
-  'Community/notifications/yelp-recent-login.tsx',
-  'Community/receipts/nike-receipt.tsx',
-  'Community/reset-password/twitch-reset-password.tsx',
-  'Community/reviews/airbnb-review.tsx',
-  'Community/reviews/amazon-review.tsx',
-  'Community/welcome/netlify-welcome.tsx',
-];
 
 const parse = (html: string) => {
   const dom = new DOMParser().parseFromString(html, 'text/html');
@@ -46,14 +43,10 @@ describe('baseline: react-email templates', () => {
 
     expect(output).toBe(jsonToHtml(json));
     expect(jsonToHtml(htmlToJson(output))).toBe(output);
-    if (INVALID_MARKUP.includes(name)) {
-      expect(output).not.toBe(html);
-      expect(
-        parse(output).documentElement.isEqualNode(parse(html).documentElement),
-      ).toBe(true);
-    } else {
-      expect(output).toBe(html);
-    }
+    expect(output).toBe(html);
+    expect(
+      parse(output).documentElement.isEqualNode(parse(html).documentElement),
+    ).toBe(true);
   });
 });
 
@@ -71,6 +64,137 @@ describe('collaboration: yjs document, as synced by Liveblocks', () => {
     expect(jsonToHtml(yDocToProsemirrorJSON(remote, 'default'))).toBe(
       jsonToHtml(json),
     );
+  });
+});
+
+describe('collaboration: two live editors', () => {
+  const connect = () => {
+    const doc = new Doc();
+    const sync = Extension.create({
+      name: 'collaboration',
+      addProseMirrorPlugins: () => [ySyncPlugin(doc.getXmlFragment('default'))],
+    });
+    const instance = new Editor({
+      extensions: [EmailEngine.configure({ undoRedo: false }), sync],
+    });
+    return { doc, instance };
+  };
+
+  it('converge on the same email after edits from both sides', async () => {
+    const one = connect();
+    const two = connect();
+    one.doc.on('update', (update, origin) => {
+      if (origin !== two) applyUpdate(two.doc, update, one);
+    });
+    two.doc.on('update', (update, origin) => {
+      if (origin !== one) applyUpdate(one.doc, update, two);
+    });
+    const html = await renderTemplate('01-Barebone/welcome.tsx');
+    const output = (side: { instance: Editor }) =>
+      jsonToHtml(side.instance.getJSON());
+
+    one.instance.commands.setContent(htmlToJson(html));
+    expect(output(two)).toBe(html);
+
+    let heading = 0;
+    let image = 0;
+    two.instance.state.doc.descendants((node, position) => {
+      if (!heading && node.type.name === 'heading') heading = position;
+      if (!image && node.attrs.tag === 'img') image = position;
+    });
+    two.instance
+      .chain()
+      .setTextSelection({ from: heading + 1, to: heading + 4 })
+      .toggleBold()
+      .run();
+    one.instance
+      .chain()
+      .setNodeSelection(image)
+      .setLink({ href: 'https://react.email' })
+      .run();
+
+    expect(output(one)).not.toBe(html);
+    expect(output(one)).toContain('<a href="https://react.email"><img');
+    expect(output(one)).toMatch(/<h1[^>]*><strong>/);
+    expect(output(two)).toBe(output(one));
+    one.instance.destroy();
+    two.instance.destroy();
+  });
+});
+
+describe('what exists today', () => {
+  it('opens a document from the current engine and writes the same email', async () => {
+    const current = new Editor({
+      extensions: [StarterKit],
+      content: {
+        type: 'doc',
+        content: [
+          {
+            type: 'heading',
+            attrs: { level: 1 },
+            content: [{ type: 'text', text: 'Hello' }],
+          },
+          {
+            type: 'paragraph',
+            content: [
+              { type: 'text', text: 'Some ' },
+              { type: 'text', text: 'bold', marks: [{ type: 'bold' }] },
+              { type: 'text', text: ' and a ' },
+              {
+                type: 'text',
+                text: 'link',
+                marks: [
+                  { type: 'link', attrs: { href: 'https://react.email' } },
+                ],
+              },
+            ],
+          },
+          {
+            type: 'button',
+            attrs: { href: 'https://react.email' },
+            content: [{ type: 'text', text: 'Click' }],
+          },
+          {
+            type: 'bulletList',
+            content: [
+              {
+                type: 'listItem',
+                content: [
+                  {
+                    type: 'paragraph',
+                    content: [{ type: 'text', text: 'One' }],
+                  },
+                ],
+              },
+            ],
+          },
+          { type: 'horizontalRule' },
+        ],
+      },
+    });
+    const { unformattedHtml } = await composeReactEmail({
+      editor: current,
+      pretty: false,
+    });
+    current.destroy();
+
+    expect(unformattedHtml).toContain('Click');
+    expect(jsonToHtml(edit(unformattedHtml).getJSON())).toBe(unformattedHtml);
+  });
+
+  it('inserts any React Email component as the markup it renders', async () => {
+    const rendered = await render(
+      createElement(Button, { href: 'https://react.email' }, 'Go'),
+    );
+    const markup = rendered.replace(/^<!DOCTYPE[^>]*>|<!--\/?\$-->/g, '');
+    const instance = edit('<p>before</p>');
+    instance.commands.insertContentAt(
+      instance.state.doc.content.size,
+      htmlToJson(markup).content ?? [],
+    );
+
+    expect(markup).toMatch(/^<a /);
+    expect(jsonToHtml(instance.getJSON())).toBe(`<p>before</p>${markup}`);
   });
 });
 
@@ -236,6 +360,81 @@ describe('editing', () => {
     instance.commands.keyboardShortcut('Enter');
     expect(jsonToHtml(instance.getJSON())).toBe(
       '<table><tbody><tr><td>cel<br/>l</td></tr></tbody></table><p style="margin:0">one</p><p style="margin:0">two</p>',
+    );
+  });
+
+  it('links and unlinks a selected image', () => {
+    const instance = edit('<p><img src="/a.png"/></p>');
+    instance.chain().setNodeSelection(1).setLink({ href: '/x' }).run();
+    expect(jsonToHtml(instance.getJSON())).toBe(
+      '<p><a href="/x"><img src="/a.png"/></a></p>',
+    );
+    instance.chain().setNodeSelection(2).setLink({ href: '/y' }).run();
+    expect(jsonToHtml(instance.getJSON())).toBe(
+      '<p><a href="/y"><img src="/a.png"/></a></p>',
+    );
+    expect(instance.state.selection).toBeInstanceOf(NodeSelection);
+    instance.chain().setNodeSelection(2).unsetLink().run();
+    expect(jsonToHtml(instance.getJSON())).toBe('<p><img src="/a.png"/></p>');
+  });
+
+  it('never deletes across table cells', () => {
+    const html =
+      '<table><tbody><tr><td>one</td><td>two</td></tr></tbody></table>';
+    const instance = edit(html);
+    const at = (text: string) => {
+      let found = 0;
+      instance.state.doc.descendants((node, position) => {
+        if (node.text === text) found = position;
+      });
+      return found;
+    };
+    instance.commands.setTextSelection({
+      from: at('one') + 1,
+      to: at('two') + 2,
+    });
+    instance.commands.deleteSelection();
+    expect(jsonToHtml(instance.getJSON())).toBe(
+      '<table><tbody><tr><td>o</td><td>two</td></tr></tbody></table>',
+    );
+  });
+
+  it('never deletes across cells holding blocks', () => {
+    const instance = edit(
+      '<table><tbody><tr><td><p>one</p></td><td><p>two</p></td></tr></tbody></table>',
+    );
+    instance.commands.setTextSelection({ from: 6, to: 13 });
+    instance.commands.deleteSelection();
+    expect(jsonToHtml(instance.getJSON())).toBe(
+      '<table><tbody><tr><td><p>o</p></td><td><p>two</p></td></tr></tbody></table>',
+    );
+  });
+
+  it('selects sibling blocks but not the layout around them', () => {
+    const instance = edit('<div><p>one</p><p>two</p></div><p>out</p>');
+    instance.commands.setTextSelection(3);
+    instance.view.someProp('handleKeyDown', (handle) =>
+      handle(
+        instance.view,
+        new KeyboardEvent('keydown', { key: 'a', ctrlKey: true }),
+      ),
+    );
+    instance.commands.deleteSelection();
+    expect(jsonToHtml(instance.getJSON())).toBe('<div><p></p></div><p>out</p>');
+  });
+
+  it('edits inline styles in place', () => {
+    const instance = edit(
+      '<p class="a" style="color:red;margin:0" id="b">x</p>',
+    );
+    instance.commands.setTextSelection(1);
+    instance.commands.mergeStyle({
+      color: 'blue',
+      margin: null,
+      'font-size': '14px',
+    });
+    expect(jsonToHtml(instance.getJSON())).toBe(
+      '<p class="a" style="color:blue;font-size:14px" id="b">x</p>',
     );
   });
 

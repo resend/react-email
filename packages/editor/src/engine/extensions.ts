@@ -7,8 +7,13 @@ import {
   Node,
 } from '@tiptap/core';
 import { Dropcursor, Gapcursor, UndoRedo } from '@tiptap/extensions';
-import type { Mark as ProseMirrorMark } from '@tiptap/pm/model';
-import { Plugin, PluginKey } from '@tiptap/pm/state';
+import type { Mark as ProseMirrorMark, ResolvedPos } from '@tiptap/pm/model';
+import {
+  NodeSelection,
+  Plugin,
+  PluginKey,
+  TextSelection,
+} from '@tiptap/pm/state';
 import { Decoration, DecorationSet } from '@tiptap/pm/view';
 import {
   type Attributes,
@@ -25,6 +30,8 @@ declare module '@tiptap/core' {
         attributes?: Record<string, string>,
       ) => ReturnType;
       unsetInline: (tag: string) => ReturnType;
+      /** Merges CSS declarations into the selected element, null removes one. */
+      mergeStyle: (declarations: Record<string, string | null>) => ReturnType;
     };
   }
 }
@@ -35,7 +42,7 @@ const BLOCK_TAGS =
   'div table thead tbody tfoot tr td th ul ol li blockquote section article header footer main nav center pre figure';
 const HIDDEN = 'display:none!important';
 
-const tag = (fallback: string | null): Attribute => ({
+const tag = (fallback: string): Attribute => ({
   default: fallback,
   rendered: false,
   parseHTML: (element) => element.localName,
@@ -119,7 +126,7 @@ const Paragraph = Node.create({
   parseHTML: () => [{ tag: 'p' }],
   renderHTML({ node }) {
     const name = node.attrs.tag;
-    if (name == null) {
+    if (!name) {
       return ['span', { style: 'display:contents', 'data-email': 'run' }, 0];
     }
     return canRender(name)
@@ -251,6 +258,46 @@ const CommentBlock = Node.create({
   renderHTML: () => hidden(false),
 });
 
+const blockDepth = ($position: ResolvedPos) => {
+  for (let depth = $position.depth; depth > 0; depth--) {
+    if ($position.node(depth).isTextblock) return depth;
+  }
+  return 0;
+};
+
+// Marks do not sync on non-text nodes, so a selected image is linked by
+// wrapping it in an <a> node instead.
+function linkNode(
+  { state, tr, dispatch }: CommandProps,
+  bag: Attributes | null,
+) {
+  const { selection } = state;
+  if (!(selection instanceof NodeSelection) || !selection.node.isInline) {
+    return false;
+  }
+  const { $from, node } = selection;
+  const container = state.schema.nodes.inlineContainer;
+  const parent = $from.parent;
+  const linked = parent.type === container && parent.attrs.tag === 'a';
+  if (!linked && !bag) return false;
+  if (!dispatch) return true;
+  if (linked && bag) {
+    tr.setNodeMarkup($from.before(), null, {
+      ...parent.attrs,
+      attributes: { ...parent.attrs.attributes, ...bag },
+    });
+  } else if (linked) {
+    tr.replaceWith($from.before(), $from.after(), parent.content);
+  } else {
+    tr.replaceWith(
+      selection.from,
+      selection.to,
+      container.create({ tag: 'a', attributes: bag }, node),
+    );
+  }
+  return true;
+}
+
 function inlineMarks(
   { state }: CommandProps,
   name: string,
@@ -326,21 +373,60 @@ const Inline = Mark.create({
       toggleUnderline: toggle('u'),
       toggleStrike: toggle('s'),
       toggleCode: toggle('code'),
-      unsetLink: () => unsetInline('a'),
+      unsetLink: () => (props) =>
+        linkNode(props, null) || unsetInline('a')(props),
       setLink:
         ({ href, target, rel }) =>
-        ({ chain }) =>
-          chain()
-            .unsetInline('a')
-            .toggleInline(
-              'a',
-              Object.fromEntries(
-                Object.entries({ href, target, rel }).filter(
-                  (entry): entry is [string, string] => Boolean(entry[1]),
-                ),
-              ),
-            )
-            .run(),
+        (props) => {
+          const bag = Object.fromEntries(
+            Object.entries({ href, target, rel }).filter(
+              (entry): entry is [string, string] => Boolean(entry[1]),
+            ),
+          );
+          return (
+            linkNode(props, bag) ||
+            props.chain().unsetInline('a').toggleInline('a', bag).run()
+          );
+        },
+      mergeStyle:
+        (declarations) =>
+        ({ state, tr, dispatch }) => {
+          const { selection } = state;
+          const depth = blockDepth(selection.$from);
+          if (!(selection instanceof NodeSelection) && !depth) return false;
+          const position =
+            selection instanceof NodeSelection
+              ? selection.from
+              : selection.$from.before(depth);
+          const node = tr.doc.nodeAt(position);
+          if (!node || !('attributes' in node.attrs)) return false;
+          // shortcut: splits on ";" so a value holding one (a data: url) breaks, upgrade to a CSS parser if that shows up.
+          const style = new Map(
+            String(node.attrs.attributes.style ?? '')
+              .split(';')
+              .filter((declaration) => declaration.includes(':'))
+              .map((declaration): [string, string] => {
+                const colon = declaration.indexOf(':');
+                return [
+                  declaration.slice(0, colon).trim(),
+                  declaration.slice(colon + 1).trim(),
+                ];
+              }),
+          );
+          for (const [property, value] of Object.entries(declarations)) {
+            if (value == null) style.delete(property);
+            else style.set(property, value);
+          }
+          const css = Array.from(style, (entry) => entry.join(':')).join(';');
+          const { style: _, ...rest } = node.attrs.attributes;
+          if (dispatch) {
+            tr.setNodeMarkup(position, null, {
+              ...node.attrs,
+              attributes: css ? { ...node.attrs.attributes, style: css } : rest,
+            });
+          }
+          return true;
+        },
     };
   },
   addKeyboardShortcuts() {
@@ -386,6 +472,61 @@ const EditableWhitespace = Extension.create({
   },
 });
 
+// A text selection may only span blocks that share a parent. Anything wider
+// would let one keystroke delete half a table row or merge two layout cells.
+const StructuredSelection = Extension.create({
+  name: 'structuredSelection',
+  addProseMirrorPlugins() {
+    return [
+      new Plugin({
+        appendTransaction: (_, __, state) => {
+          const { selection } = state;
+          if (!(selection instanceof TextSelection) || selection.empty) {
+            return null;
+          }
+          const { $anchor, $head } = selection;
+          const anchor = blockDepth($anchor);
+          const head = blockDepth($head);
+          if (!anchor || !head) return null;
+          const cell = /^t[dh]$/;
+          const same = $anchor.start(anchor) === $head.start(head);
+          const siblings =
+            $anchor.start(anchor - 1) === $head.start(head - 1) &&
+            !cell.test($anchor.node(anchor).attrs.tag) &&
+            !cell.test($head.node(head).attrs.tag);
+          if (same || siblings) return null;
+          const edge =
+            $head.pos < $anchor.pos
+              ? $anchor.start(anchor)
+              : $anchor.end(anchor);
+          return state.tr.setSelection(
+            TextSelection.create(state.doc, $anchor.pos, edge),
+          );
+        },
+      }),
+    ];
+  },
+  addKeyboardShortcuts() {
+    return {
+      'Mod-a': ({ editor }) => {
+        const { $from } = editor.state.selection;
+        const depth = blockDepth($from);
+        if (!depth) return false;
+        const parent = $from.node(depth - 1);
+        let from = -1;
+        let to = -1;
+        parent.forEach((child, offset) => {
+          if (!child.isTextblock) return;
+          const start = $from.start(depth - 1) + offset + 1;
+          if (from < 0) from = start;
+          to = start + child.content.size;
+        });
+        return editor.commands.setTextSelection({ from, to });
+      },
+    };
+  },
+});
+
 export interface EmailEngineOptions {
   /** Turn off when a collaboration extension (Liveblocks, Yjs) owns history. */
   undoRedo: boolean;
@@ -410,6 +551,7 @@ export const EmailEngine = Extension.create<EmailEngineOptions>({
       CommentBlock,
       Inline,
       EditableWhitespace,
+      StructuredSelection,
       Gapcursor,
       Dropcursor,
     ];

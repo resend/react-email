@@ -262,7 +262,7 @@ export function htmlToJson(html: string, parse = parseWithDom): JSONContent {
     let run: Node[] = [];
     const flush = () => {
       if (run.some(hasContent)) {
-        out.push(textblock('paragraph', { tag: null, attributes: {} }, run));
+        out.push(textblock('paragraph', { tag: '', attributes: {} }, run));
       } else {
         for (const node of run) {
           const data = (node as CharacterData).data;
@@ -433,7 +433,7 @@ function blocksHtml(nodes: JSONContent[] | undefined): string {
       out += elementHtml(`h${level}`, attributes, textblockHtml(node, false));
     } else if (node.type === 'paragraph') {
       const content = textblockHtml(node, RAW_TEXT_TAGS.has(tag));
-      out += tag == null ? content : elementHtml(tag, attributes, content);
+      out += !tag ? content : elementHtml(tag, attributes, content);
     } else if (node.type === 'commentBlock') {
       const { data, space } = node.attrs ?? {};
       out +=
