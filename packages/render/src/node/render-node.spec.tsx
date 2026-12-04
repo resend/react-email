@@ -164,6 +164,21 @@ describe('render on node environments', () => {
     );
   });
 
+  it.each([
+    false,
+    true,
+  ])('leaves the <title> out of plain text, unstableTextConversion %s', async (unstableTextConversion) => {
+    const actualOutput = await render(
+      <>
+        <title>Your login code is 482913</title>
+        <p>Hi Ana,</p>
+      </>,
+      { plainText: true, unstableTextConversion },
+    );
+
+    expect(actualOutput).toBe('Hi Ana,');
+  });
+
   /**
    * Create a large email that would trigger React's streaming optimization
    * if progressiveChunkSize wasn't set to Infinity

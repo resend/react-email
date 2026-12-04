@@ -6,6 +6,7 @@ import {
 
 export const plainTextSelectors: SelectorDefinition[] = [
   { selector: 'img', format: 'skip' },
+  { selector: 'title', format: 'skip' },
   { selector: '[data-skip-in-text=true]', format: 'skip' },
   {
     selector: 'a',
