@@ -1,6 +1,7 @@
 import { fireEvent, render as mount, screen } from '@testing-library/react';
 import { Editor } from '@tiptap/core';
 import { render } from 'react-email';
+import { BubbleMenuAlignCenter } from '../ui/bubble-menu/align-center';
 import { BubbleMenuBold } from '../ui/bubble-menu/bold';
 import { BubbleMenuContext } from '../ui/bubble-menu/context';
 import { BubbleMenuLinkUnlink } from '../ui/bubble-menu/link-unlink';
@@ -56,6 +57,58 @@ describe('the existing menus drive the new engine', () => {
     expect(editor.state.selection.empty).toBe(true);
     editor.chain().extendMarkRange('link').unsetLink().run();
     expect(output(editor)).toBe('<p>a li<em>nk</em> b</p>');
+  });
+
+  it('turns text into headings and lists and back, only where that is safe', () => {
+    const html =
+      '<table><tbody><tr><td><p style="margin:0">one</p></td><td>two</td></tr></tbody></table>';
+    const editor = edit(html);
+    const select = (text: string) => {
+      editor.state.doc.descendants((node, position) => {
+        if (node.text === text) editor.commands.setTextSelection(position + 1);
+      });
+    };
+    const run = (command: 'toggleBulletList' | 'toggleOrderedList') =>
+      editor.chain().focus().clearNodes()[command]().run();
+
+    select('one');
+    editor.chain().focus().clearNodes().toggleHeading({ level: 2 }).run();
+    expect(output(editor)).toContain('<td><h2 style="margin:0">one</h2></td>');
+    expect(editor.isActive('heading', { level: 2 })).toBe(true);
+    editor.chain().focus().clearNodes().toggleHeading({ level: 2 }).run();
+    expect(output(editor)).toBe(html);
+
+    run('toggleBulletList');
+    expect(output(editor)).toContain('<td><ul><li>one</li></ul></td>');
+    expect(editor.isActive('bulletList')).toBe(true);
+    expect(editor.isActive('orderedList')).toBe(false);
+    run('toggleBulletList');
+    expect(output(editor)).toContain('<td><p>one</p></td>');
+
+    select('two');
+    expect(run('toggleOrderedList')).toBe(false);
+    expect(editor.chain().clearNodes().toggleHeading({ level: 1 }).run()).toBe(
+      false,
+    );
+    expect(output(editor)).toContain('<td>two</td>');
+  });
+
+  it('aligns text from the bubble menu button', () => {
+    const editor = edit('<p style="color:red">hello</p>');
+    editor.commands.setTextSelection(2);
+    mount(
+      <BubbleMenuContext.Provider
+        value={{ editor, isEditing: false, setIsEditing: () => {} }}
+      >
+        <BubbleMenuAlignCenter />
+      </BubbleMenuContext.Provider>,
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'align-center' }));
+    expect(output(editor)).toBe(
+      '<p style="color:red;text-align:center">hello</p>',
+    );
+    expect(editor.isActive({ alignment: 'center' })).toBe(true);
+    expect(editor.isActive({ alignment: 'left' })).toBe(false);
   });
 
   it('inserts from the slash menu what each component renders', async () => {

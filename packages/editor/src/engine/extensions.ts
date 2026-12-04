@@ -570,6 +570,16 @@ const LEGACY: Record<string, string[]> = {
   link: ['a'],
 };
 
+const LISTS = { bulletList: 'ul', orderedList: 'ol' };
+
+function listDepth($position: ResolvedPos, tag: string) {
+  for (let depth = $position.depth - 1; depth > 0; depth--) {
+    const { type, attrs } = $position.node(depth);
+    if (type.name === 'element' && attrs.tag === tag) return depth;
+  }
+  return 0;
+}
+
 function legacyAttributes(state: EditorState, name: string): Attributes | null {
   const tags = LEGACY[name];
   const { $from, from, to, empty } = state.selection;
@@ -605,20 +615,84 @@ const Compatibility = Extension.create({
     const getAttributes = editor.getAttributes.bind(editor);
     const legacy = (name: unknown): name is string =>
       typeof name === 'string' && Object.hasOwn(LEGACY, name);
-    editor.isActive = (name: unknown, attributes?: object) =>
-      legacy(name)
-        ? legacyAttributes(editor.state, name) !== null
-        : (isActive as (name: unknown, attributes?: object) => boolean)(
-            name,
-            attributes,
-          );
+    editor.isActive = (name: unknown, attributes?: object) => {
+      if (legacy(name)) return legacyAttributes(editor.state, name) !== null;
+      const { $from } = editor.state.selection;
+      if (name === 'bulletList' || name === 'orderedList') {
+        return listDepth($from, LISTS[name]) > 0;
+      }
+      const alignment = (name as { alignment?: string } | null)?.alignment;
+      if (alignment) {
+        const style = $from.parent.attrs.attributes?.style ?? '';
+        return new RegExp(`(^|;)\\s*text-align\\s*:\\s*${alignment}\\b`).test(
+          style,
+        );
+      }
+      return (isActive as (name: unknown, attributes?: object) => boolean)(
+        name,
+        attributes,
+      );
+    };
     editor.getAttributes = (name) =>
       legacy(name)
         ? (legacyAttributes(editor.state, name) ?? {})
         : getAttributes(name);
   },
   addCommands() {
+    const toggleList =
+      (tag: string) =>
+      ({ state, tr, dispatch }: CommandProps) => {
+        const { $from } = state.selection;
+        const { element, paragraph } = state.schema.nodes;
+        const block = $from.parent;
+        const depth = listDepth($from, tag);
+        if (depth) {
+          // shortcut: only a one-item list is turned back into text, upgrade to lifting the item out when lists get their own editing.
+          const list = $from.node(depth);
+          if (list.childCount !== 1 || block.type !== paragraph) return false;
+          if (dispatch) {
+            tr.replaceWith(
+              $from.before(depth),
+              $from.after(depth),
+              paragraph.create({ tag: 'p' }, block.content),
+            );
+          }
+          return true;
+        }
+        if (block.type !== paragraph || block.attrs.tag !== 'p') return false;
+        if (dispatch) {
+          const position = $from.before();
+          tr.replaceWith(
+            position,
+            $from.after(),
+            element.create(
+              { tag },
+              paragraph.create({ tag: 'li' }, block.content),
+            ),
+          );
+          tr.setSelection(
+            TextSelection.create(tr.doc, position + 2 + $from.parentOffset),
+          );
+        }
+        return true;
+      };
     return {
+      // Lifting a block out of its ancestors would pull text out of the
+      // layout tables an email is made of.
+      clearNodes: () => () => true,
+      toggleHeading:
+        ({ level }) =>
+        (props) => {
+          const { parent } = props.state.selection.$from;
+          const plain =
+            parent.type.name === 'heading' || parent.attrs.tag === 'p';
+          return (
+            plain &&
+            coreCommands.toggleNode('heading', 'paragraph', { level })(props)
+          );
+        },
+      toggleBulletList: () => toggleList('ul'),
+      toggleOrderedList: () => toggleList('ol'),
       extendMarkRange: (type, attributes) => (props) => {
         if (typeof type !== 'string' || !Object.hasOwn(LEGACY, type)) {
           return coreCommands.extendMarkRange(type, attributes)(props);
