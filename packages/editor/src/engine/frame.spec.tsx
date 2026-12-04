@@ -137,7 +137,7 @@ describe('EmailFrame', () => {
     for (const content of [
       '<p>a</p>',
       `<p>a</p>${doctype}`,
-      `<html><body><p>${doctype.replace('<', '&lt;')}</p><!-- ${doctype} --></body></html>`,
+      `<html><body><p>${doctype.replaceAll('<', '&lt;')}</p><!-- ${doctype} --></body></html>`,
     ]) {
       expect(srcDoc(content).startsWith('<!DOCTYPE html><html>')).toBe(true);
     }
