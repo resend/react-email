@@ -2,6 +2,7 @@ import {
   type AnyExtension,
   type Attribute,
   type CommandProps,
+  commands as coreCommands,
   Extension,
   Mark,
   Node,
@@ -9,6 +10,7 @@ import {
 import { Dropcursor, Gapcursor, UndoRedo } from '@tiptap/extensions';
 import type { Mark as ProseMirrorMark, ResolvedPos } from '@tiptap/pm/model';
 import {
+  type EditorState,
   NodeSelection,
   Plugin,
   PluginKey,
@@ -383,10 +385,27 @@ const Inline = Mark.create({
               (entry): entry is [string, string] => Boolean(entry[1]),
             ),
           );
-          return (
-            linkNode(props, bag) ||
-            props.chain().unsetInline('a').toggleInline('a', bag).run()
-          );
+          if (linkNode(props, bag)) return true;
+          const { state, tr, dispatch } = props;
+          const { from, to, empty } = state.selection;
+          if (empty) {
+            return props.chain().unsetInline('a').toggleInline('a', bag).run();
+          }
+          if (!dispatch) return true;
+          // The link goes outermost, re-adding it last would nest it inside
+          // the other inline elements and split it at each of them.
+          const link = this.type.create({ tag: 'a', attributes: bag });
+          state.doc.nodesBetween(from, to, (node, position) => {
+            if (!node.isText) return;
+            const start = Math.max(from, position);
+            const end = Math.min(to, position + node.nodeSize);
+            const rest = node.marks.filter(
+              (mark) => mark.type === this.type && mark.attrs.tag !== 'a',
+            );
+            tr.removeMark(start, end, this.type);
+            for (const mark of [link, ...rest]) tr.addMark(start, end, mark);
+          });
+          return true;
         },
       mergeStyle:
         (declarations) =>
@@ -472,6 +491,18 @@ const EditableWhitespace = Extension.create({
   },
 });
 
+function crossesLayout($a: ResolvedPos, $b: ResolvedPos) {
+  const a = blockDepth($a);
+  const b = blockDepth($b);
+  if (!a || !b || $a.start(a) === $b.start(b)) return false;
+  const cell = /^t[dh]$/;
+  return (
+    $a.start(a - 1) !== $b.start(b - 1) ||
+    cell.test($a.node(a).attrs.tag) ||
+    cell.test($b.node(b).attrs.tag)
+  );
+}
+
 // A text selection may only span blocks that share a parent. Anything wider
 // would let one keystroke delete half a table row or merge two layout cells.
 const StructuredSelection = Extension.create({
@@ -479,22 +510,24 @@ const StructuredSelection = Extension.create({
   addProseMirrorPlugins() {
     return [
       new Plugin({
+        // Remote changes already passed this check where they were made.
+        filterTransaction: (tr) =>
+          !tr.docChanged ||
+          Boolean(tr.getMeta('y-sync$')) ||
+          tr.steps.every((step, index) => {
+            const { from, to } = step as { from?: number; to?: number };
+            if (from == null || to == null || from === to) return true;
+            const doc = tr.docs[index];
+            return !crossesLayout(doc.resolve(from), doc.resolve(to));
+          }),
         appendTransaction: (_, __, state) => {
           const { selection } = state;
           if (!(selection instanceof TextSelection) || selection.empty) {
             return null;
           }
           const { $anchor, $head } = selection;
+          if (!crossesLayout($anchor, $head)) return null;
           const anchor = blockDepth($anchor);
-          const head = blockDepth($head);
-          if (!anchor || !head) return null;
-          const cell = /^t[dh]$/;
-          const same = $anchor.start(anchor) === $head.start(head);
-          const siblings =
-            $anchor.start(anchor - 1) === $head.start(head - 1) &&
-            !cell.test($anchor.node(anchor).attrs.tag) &&
-            !cell.test($head.node(head).attrs.tag);
-          if (same || siblings) return null;
           const edge =
             $head.pos < $anchor.pos
               ? $anchor.start(anchor)
@@ -527,6 +560,101 @@ const StructuredSelection = Extension.create({
   },
 });
 
+// The menus written for the previous engine ask for marks by these names.
+const LEGACY: Record<string, string[]> = {
+  bold: ['strong', 'b'],
+  italic: ['em', 'i'],
+  underline: ['u'],
+  strike: ['s', 'del', 'strike'],
+  code: ['code'],
+  link: ['a'],
+};
+
+function legacyAttributes(state: EditorState, name: string): Attributes | null {
+  const tags = LEGACY[name];
+  const { $from, from, to, empty } = state.selection;
+  for (let depth = $from.depth; depth > 0; depth--) {
+    const { type, attrs } = $from.node(depth);
+    if (type.name === 'inlineContainer' && tags.includes(attrs.tag)) {
+      return attrs.attributes;
+    }
+  }
+  const find = (marks: readonly ProseMirrorMark[]) =>
+    marks.find(
+      (mark) => mark.type.name === 'inline' && tags.includes(mark.attrs.tag),
+    );
+  if (empty) {
+    return find(state.storedMarks ?? $from.marks())?.attrs.attributes ?? null;
+  }
+  let found: Attributes | null = null;
+  let all = true;
+  state.doc.nodesBetween(from, to, (node) => {
+    if (!node.isText) return;
+    const mark = find(node.marks);
+    if (mark) found ??= mark.attrs.attributes;
+    else all = false;
+  });
+  return all ? found : null;
+}
+
+const Compatibility = Extension.create({
+  name: 'compatibility',
+  onBeforeCreate() {
+    const { editor } = this;
+    const isActive = editor.isActive.bind(editor);
+    const getAttributes = editor.getAttributes.bind(editor);
+    const legacy = (name: unknown): name is string =>
+      typeof name === 'string' && Object.hasOwn(LEGACY, name);
+    editor.isActive = (name: unknown, attributes?: object) =>
+      legacy(name)
+        ? legacyAttributes(editor.state, name) !== null
+        : (isActive as (name: unknown, attributes?: object) => boolean)(
+            name,
+            attributes,
+          );
+    editor.getAttributes = (name) =>
+      legacy(name)
+        ? (legacyAttributes(editor.state, name) ?? {})
+        : getAttributes(name);
+  },
+  addCommands() {
+    return {
+      extendMarkRange: (type, attributes) => (props) => {
+        if (typeof type !== 'string' || !Object.hasOwn(LEGACY, type)) {
+          return coreCommands.extendMarkRange(type, attributes)(props);
+        }
+        const { $from } = props.state.selection;
+        const tags = LEGACY[type];
+        const marked = (index: number) =>
+          $from.parent
+            .maybeChild(index)
+            ?.marks.some(
+              (mark) =>
+                mark.type.name === 'inline' && tags.includes(mark.attrs.tag),
+            ) ?? false;
+        let first = $from.index();
+        if (!marked(first) && $from.textOffset === 0) first--;
+        if (!marked(first)) return false;
+        let last = first;
+        while (marked(first - 1)) first--;
+        while (marked(last + 1)) last++;
+        let from = $from.start();
+        for (let index = 0; index < first; index++) {
+          from += $from.parent.child(index).nodeSize;
+        }
+        let to = from;
+        for (let index = first; index <= last; index++) {
+          to += $from.parent.child(index).nodeSize;
+        }
+        if (props.dispatch) {
+          props.tr.setSelection(TextSelection.create(props.tr.doc, from, to));
+        }
+        return true;
+      },
+    };
+  },
+});
+
 export interface EmailEngineOptions {
   /** Turn off when a collaboration extension (Liveblocks, Yjs) owns history. */
   undoRedo: boolean;
@@ -552,6 +680,7 @@ export const EmailEngine = Extension.create<EmailEngineOptions>({
       Inline,
       EditableWhitespace,
       StructuredSelection,
+      Compatibility,
       Gapcursor,
       Dropcursor,
     ];

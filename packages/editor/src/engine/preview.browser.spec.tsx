@@ -1,6 +1,8 @@
 import type { Editor } from '@tiptap/core';
 import { commands, page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
+import { EmailEditor, type EmailEditorRef } from '../email-editor';
+import { BubbleMenu } from '../ui/bubble-menu';
 import { templateNames } from './baseline';
 import { EmailFrame } from './frame';
 import { jsonToHtml } from './html';
@@ -176,5 +178,102 @@ describe('editing in the canvas', () => {
       / and typed<\/h1><p><strong>A new paragraph<\/strong><\/p>/,
     );
     expect(result).toBe('');
+  });
+});
+
+// Tiptap's bubble menu repositions on a 250ms debounce that it does not cancel
+// when the editor is destroyed, so it has to run out before unmounting.
+const idle = () => new Promise((resolve) => setTimeout(resolve, 400));
+
+describe('editor UI inside the canvas', () => {
+  it('shows the existing bubble menu over a selection and applies it', async () => {
+    let editor: Editor | undefined;
+    const screen = await render(
+      <EmailFrame
+        content="<p>hello world</p>"
+        onReady={(instance) => {
+          editor = instance;
+        }}
+        style={{ width: WIDTH, height: 300, border: 0 }}
+      >
+        <BubbleMenu.Root>
+          <BubbleMenu.Bold />
+        </BubbleMenu.Root>
+      </EmailFrame>,
+    );
+    await expect
+      .poll(() => editor?.view.dom.childElementCount)
+      .toBeGreaterThan(0);
+    const canvas = editor!.view.dom.ownerDocument;
+    const button = () =>
+      canvas.querySelector<HTMLElement>('[data-re-bubble-menu] button');
+    editor!.view.focus();
+    editor!.commands.setTextSelection({ from: 1, to: 6 });
+    await expect
+      .poll(() => {
+        const element = button();
+        return element && getComputedStyle(element).visibility === 'visible'
+          ? element.getBoundingClientRect().width
+          : 0;
+      })
+      .toBeGreaterThan(0);
+    const paragraph = canvas.querySelector('p')!.getBoundingClientRect();
+    expect(button()!.getBoundingClientRect().top).toBeGreaterThan(
+      paragraph.top,
+    );
+    button()!.click();
+    expect(jsonToHtml(editor!.getJSON())).toBe(
+      '<p><strong>hello</strong> world</p>',
+    );
+    await idle();
+    await screen.unmount();
+  });
+
+  it('runs the existing EmailEditor on the lossless engine', async () => {
+    const html = await commands.baseline('01-Barebone/welcome.tsx');
+    let handle: EmailEditorRef | undefined;
+    const screen = await render(
+      <div style={{ paddingTop: 40, paddingLeft: 30 }}>
+        <EmailEditor
+          engine="lossless"
+          content={html}
+          onReady={(ref) => {
+            handle = ref;
+          }}
+        />
+      </div>,
+    );
+    await expect
+      .poll(() => handle?.editor?.view.dom.childElementCount)
+      .toBeGreaterThan(0);
+    const editor = handle!.editor!;
+    expect(await handle!.getEmailHTML()).toBe(html);
+
+    let end = 0;
+    editor.state.doc.descendants((node, position) => {
+      if (!end && node.type.name === 'heading') {
+        end = position + node.nodeSize - 1;
+      }
+    });
+    editor.commands.setTextSelection(end);
+    editor.view.focus();
+    await expect.poll(() => document.activeElement?.tagName).toBe('IFRAME');
+    await userEvent.keyboard('{Enter}/');
+    const item = () => document.querySelector('[data-re-slash-command-item]');
+    await expect
+      .poll(() => item()?.getBoundingClientRect().width)
+      .toBeGreaterThan(0);
+    const caret = editor.view.coordsAtPos(editor.state.selection.from);
+    const frame = editor.view.dom.ownerDocument.defaultView!.frameElement!;
+    expect(item()!.getBoundingClientRect().top).toBeGreaterThan(
+      frame.getBoundingClientRect().top + caret.top,
+    );
+    await userEvent.keyboard('button{Enter}');
+    await expect
+      .poll(() => handle!.getEmailHTML())
+      .toContain('</h1><a href="#"');
+
+    await idle();
+    await screen.unmount();
   });
 });

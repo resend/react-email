@@ -106,13 +106,21 @@ export function SlashCommandRoot({
     // clientRect() returns null if floating-ui re-measures in between. Keep
     // the last known position instead of passing null to floating-ui.
     let lastRect = new DOMRect();
+    const frame = editor?.view.dom.ownerDocument.defaultView?.frameElement;
     refs.setReference({
       getBoundingClientRect: () => {
         lastRect = clientRect() ?? lastRect;
-        return lastRect;
+        if (!frame) return lastRect;
+        const origin = frame.getBoundingClientRect();
+        return new DOMRect(
+          lastRect.x + origin.x,
+          lastRect.y + origin.y,
+          lastRect.width,
+          lastRect.height,
+        );
       },
     });
-  }, [state.clientRect, refs]);
+  }, [state.clientRect, refs, editor]);
 
   useEffect(() => {
     setSelectedIndex(0);

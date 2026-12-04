@@ -6,3 +6,4 @@ export {
   jsonToHtml,
   safeAttributes,
 } from './html';
+export { slashCommands } from './slash-commands';

@@ -410,6 +410,16 @@ describe('editing', () => {
     );
   });
 
+  it('rejects a single transaction that would merge two cells', () => {
+    const html =
+      '<table><tbody><tr><td>one</td><td>two</td></tr></tbody></table>';
+    const instance = edit(html);
+    const { tr } = instance.state;
+    instance.view.dispatch(tr.delete(5, 10));
+    instance.chain().setTextSelection(9).joinBackward().run();
+    expect(jsonToHtml(instance.getJSON())).toBe(html);
+  });
+
   it('selects sibling blocks but not the layout around them', () => {
     const instance = edit('<div><p>one</p><p>two</p></div><p>out</p>');
     instance.commands.setTextSelection(3);

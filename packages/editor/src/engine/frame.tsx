@@ -1,5 +1,13 @@
 import { type AnyExtension, Editor, type JSONContent } from '@tiptap/core';
-import { type ComponentProps, useEffect, useRef } from 'react';
+import { EditorContext } from '@tiptap/react';
+import {
+  type ComponentProps,
+  type ReactNode,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 import { EmailEngine } from './extensions';
 import { htmlToJson } from './html';
 
@@ -16,8 +24,12 @@ img.ProseMirror-separator{position:absolute!important;border:none!important;marg
 `;
 
 export interface EmailFrameProps
-  extends Omit<ComponentProps<'iframe'>, 'content' | 'srcDoc'> {
+  extends Omit<ComponentProps<'iframe'>, 'content' | 'srcDoc' | 'children'> {
   content: string | JSONContent;
+  /** Editor UI such as `<BubbleMenu />`, it reads the editor from context. */
+  children?: ReactNode;
+  /** Styles for that UI, the host page's stylesheets do not reach the frame. */
+  css?: string;
   extensions?: AnyExtension[];
   editable?: boolean;
   onReady?: (editor: Editor) => void;
@@ -28,17 +40,21 @@ export function EmailFrame({
   extensions,
   editable = true,
   onReady,
+  children,
+  css = '',
   ...props
 }: EmailFrameProps) {
   const frame = useRef<HTMLIFrameElement>(null);
   const editor = useRef<Editor | null>(null);
+  const [mounted, setMounted] = useState<Editor | null>(null);
+  const context = useMemo(() => ({ editor: mounted }), [mounted]);
   const latest = useRef({ content, extensions, editable, onReady });
   latest.current = { content, extensions, editable, onReady };
 
   const json = typeof content === 'string' ? htmlToJson(content) : content;
   const head = json.content?.[0];
   const doctype = head?.type === 'head' ? head.attrs?.doctype : '';
-  const srcDoc = `${/^<!doctype[^<>]*>$/i.test(doctype) ? doctype : '<!DOCTYPE html>'}<html><head><style>${FRAME_CSS}</style></head><body></body></html>`;
+  const srcDoc = `${/^<!doctype[^<>]*>$/i.test(doctype) ? doctype : '<!DOCTYPE html>'}<html><head><style>${FRAME_CSS}${css.replace(/<\/style/gi, '')}</style></head><body></body></html>`;
 
   useEffect(() => {
     const iframe = frame.current;
@@ -53,6 +69,7 @@ export function EmailFrame({
         return;
       }
       const { body } = document;
+      if (editor.current?.view.dom === body) return;
       editor.current?.destroy();
       const options = latest.current;
       editor.current = new Editor({
@@ -65,6 +82,7 @@ export function EmailFrame({
             ? htmlToJson(options.content)
             : options.content,
       });
+      setMounted(editor.current);
       options.onReady?.(editor.current);
     };
     iframe.addEventListener('load', mount);
@@ -73,6 +91,7 @@ export function EmailFrame({
       iframe.removeEventListener('load', mount);
       editor.current?.destroy();
       editor.current = null;
+      setMounted(null);
     };
   }, [srcDoc]);
 
@@ -80,5 +99,14 @@ export function EmailFrame({
     editor.current?.setEditable(editable);
   }, [editable]);
 
-  return <iframe title="Email" {...props} ref={frame} srcDoc={srcDoc} />;
+  return (
+    <>
+      <iframe title="Email" {...props} ref={frame} srcDoc={srcDoc} />
+      {mounted && children ? (
+        <EditorContext.Provider value={context}>
+          {children}
+        </EditorContext.Provider>
+      ) : null}
+    </>
+  );
 }

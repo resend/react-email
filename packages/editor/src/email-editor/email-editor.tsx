@@ -13,9 +13,14 @@ import {
   useLayoutEffect,
   useMemo,
   useRef,
+  useState,
 } from 'react';
+import { toPlainText } from 'react-email';
 import { createPasteHandler } from '../core/create-paste-handler';
 import { composeReactEmail } from '../core/serializer/compose-react-email';
+import { EmailFrame } from '../engine/frame';
+import { jsonToHtml } from '../engine/html';
+import { slashCommands } from '../engine/slash-commands';
 import { StarterKit } from '../extensions';
 import { EmailTheming } from '../plugins/email-theming/extension';
 import type { EditorThemeInput } from '../plugins/email-theming/types';
@@ -34,6 +39,12 @@ export interface EmailEditorRef {
 }
 
 export interface EmailEditorProps {
+  /**
+   * `lossless` edits the email's own HTML inside a frame and writes back
+   * exactly what it was given. `content` is then the email HTML, and `theme`,
+   * `placeholder` and `onUploadImage` do not apply.
+   */
+  engine?: 'classic' | 'lossless';
   content?: Content;
   onUpdate?: (ref: EmailEditorRef) => void;
   onReady?: (ref: EmailEditorRef) => void;
@@ -115,7 +126,86 @@ function EmailEditorReadyBridge({
   return null;
 }
 
+function losslessRef(editor: Editor | null): EmailEditorRef {
+  const html = () => (editor ? jsonToHtml(editor.getJSON()) : '');
+  return {
+    getEmail: async () => ({ html: html(), text: toPlainText(html()) }),
+    getEmailHTML: async () => html(),
+    getEmailText: async () => toPlainText(html()),
+    getJSON: () => editor?.getJSON() ?? { type: 'doc', content: [] },
+    editor,
+  };
+}
+
+const LosslessEmailEditor = forwardRef<EmailEditorRef, EmailEditorProps>(
+  (
+    { content, onUpdate, onReady, editable, extensions, className, children },
+    ref,
+  ) => {
+    const [editor, setEditor] = useState<Editor | null>(null);
+    const handle = useMemo(() => losslessRef(editor), [editor]);
+    useImperativeHandle(ref, () => handle, [handle]);
+
+    const onUpdateRef = useRef(onUpdate);
+    onUpdateRef.current = onUpdate;
+    const onReadyRef = useRef(onReady);
+    onReadyRef.current = onReady;
+
+    useEffect(() => {
+      if (!editor) return;
+      const handler = () => onUpdateRef.current?.(handle);
+      editor.on('update', handler);
+      return () => {
+        editor.off('update', handler);
+      };
+    }, [editor, handle]);
+
+    return (
+      <EmailFrame
+        className={className}
+        content={
+          typeof content === 'string' || (content && !Array.isArray(content))
+            ? content
+            : '<p></p>'
+        }
+        editable={editable}
+        extensions={extensions}
+        onReady={(instance) => {
+          setEditor(instance);
+          onReadyRef.current?.(losslessRef(instance));
+        }}
+      >
+        <BubbleMenu.Root>
+          <BubbleMenu.ItemGroup>
+            <BubbleMenu.Bold />
+            <BubbleMenu.Italic />
+            <BubbleMenu.Underline />
+            <BubbleMenu.Strike />
+            <BubbleMenu.Code />
+          </BubbleMenu.ItemGroup>
+          <BubbleMenu.LinkSelector />
+        </BubbleMenu.Root>
+        <SlashCommandRoot items={slashCommands} />
+        {children}
+      </EmailFrame>
+    );
+  },
+);
+
+LosslessEmailEditor.displayName = 'LosslessEmailEditor';
+
 export const EmailEditor = forwardRef<EmailEditorRef, EmailEditorProps>(
+  (props, ref) =>
+    props.engine === 'lossless' ? (
+      <LosslessEmailEditor {...props} ref={ref} />
+    ) : (
+      <ClassicEmailEditor {...props} ref={ref} />
+    ),
+);
+
+EmailEditor.displayName = 'EmailEditor';
+
+const ClassicEmailEditor = forwardRef<EmailEditorRef, EmailEditorProps>(
   (
     {
       content,
@@ -200,4 +290,4 @@ export const EmailEditor = forwardRef<EmailEditorRef, EmailEditorProps>(
   },
 );
 
-EmailEditor.displayName = 'EmailEditor';
+ClassicEmailEditor.displayName = 'ClassicEmailEditor';
