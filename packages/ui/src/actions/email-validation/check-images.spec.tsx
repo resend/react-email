@@ -127,3 +127,60 @@ test('checkImages()', async () => {
     ]
   `);
 });
+
+test('checkImages() with an empty base only checks relative sources for alt', async () => {
+  const results: ImageCheckingResult[] = [];
+  const html = `<div>
+  <img src="/static/codepen-challengers.png" alt="codepen challenges" />,
+  <img src="/static/codepen-challengers.png" />,
+</div>`;
+  const stream = await checkImages(html, '');
+  const reader = stream.getReader();
+  while (true) {
+    const { done, value } = await reader.read();
+    if (value) {
+      results.push(value);
+    }
+    if (done) {
+      break;
+    }
+  }
+  expect(results).toMatchInlineSnapshot(`
+    [
+      {
+        "checks": [
+          {
+            "metadata": {
+              "alt": "codepen challenges",
+            },
+            "passed": true,
+            "type": "accessibility",
+          },
+        ],
+        "codeLocation": {
+          "column": 3,
+          "line": 2,
+        },
+        "source": "/static/codepen-challengers.png",
+        "status": "success",
+      },
+      {
+        "checks": [
+          {
+            "metadata": {
+              "alt": undefined,
+            },
+            "passed": false,
+            "type": "accessibility",
+          },
+        ],
+        "codeLocation": {
+          "column": 3,
+          "line": 3,
+        },
+        "source": "/static/codepen-challengers.png",
+        "status": "warning",
+      },
+    ]
+  `);
+});

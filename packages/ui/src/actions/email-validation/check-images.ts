@@ -83,6 +83,11 @@ export const checkImages = async (code: string, base: string) => {
           result.status = 'warning';
         }
 
+        if (rawSource.startsWith('/') && !base) {
+          controller.enqueue(result);
+          continue;
+        }
+
         try {
           const url = new URL(source);
           result.checks.push({
