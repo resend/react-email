@@ -419,13 +419,10 @@ function convertBlock(
         },
       ];
     }
-    case 'htmlContent':
-      return [
-        {
-          type: 'emailHtml',
-          attrs: { html: String(node.attrs?.content ?? '') },
-        },
-      ];
+    case 'htmlContent': {
+      const html = String(node.attrs?.content ?? '');
+      return html.trim() ? [{ type: 'emailHtml', attrs: { html } }] : [];
+    }
     case 'socialLinks': {
       const links: Record<string, string> = {};
       for (const [network, href] of Object.entries(
@@ -467,6 +464,14 @@ function convertBlock(
       );
     default:
       if (COLUMN_PARENTS.has(node.type ?? '')) return [convertRow(node)];
+      if (node.type === 'tableRow' && !inList) {
+        const cells = (node.content ?? []).filter(
+          (cell) => cell.type === 'tableCell' || cell.type === 'tableHeader',
+        );
+        if (cells.length > 1 && cells.length <= 4) {
+          return [convertRow({ ...node, attrs: {}, content: cells })];
+        }
+      }
       if (LAYOUT_WRAPPERS.has(node.type ?? '') || node.content) {
         return convertBlocks(node.content, parentPx, inList);
       }

@@ -14,7 +14,9 @@ const browser = await chromium.launch(
 const mod = process.platform === 'darwin' ? 'Meta' : 'Control';
 
 async function open(doc = 'cart') {
-  const page = await browser.newPage({ viewport: { width: 1600, height: 1000 } });
+  const page = await browser.newPage({
+    viewport: { width: 1600, height: 1000 },
+  });
   const errors = [];
   page.on('pageerror', (error) => errors.push(error.message));
   await page.goto(`${base}/?model=email&doc=${doc}&preview=0`);
@@ -68,7 +70,7 @@ const flows = {
   },
   async 'text bubble menu formats a selection'(page) {
     await caretAtEndOfText(page, 'checkout soon');
-    await page.keyboard.press(`Shift+Home`);
+    await page.keyboard.press('Shift+Home');
     await page.waitForSelector('[data-re-bubble-menu] [data-item="bold"]', {
       state: 'visible',
       timeout: 3000,
@@ -78,11 +80,13 @@ const flows = {
   },
   async 'bubble menu aligns a paragraph'(page) {
     await caretAtEndOfText(page, 'checkout soon');
-    await page.keyboard.press(`Shift+Home`);
+    await page.keyboard.press('Shift+Home');
     await page.click('[data-re-bubble-menu] [data-item="align-center"]');
-    return page.evaluate(
-      () => window.__lab.editor.state.selection.$from.parent.attrs.align,
-    ).then((align) => align === 'center');
+    return page
+      .evaluate(
+        () => window.__lab.editor.state.selection.$from.parent.attrs.align,
+      )
+      .then((align) => align === 'center');
   },
   async 'typing {{ suggests variables'(page) {
     await newParagraph(page);
@@ -193,10 +197,12 @@ const flows = {
       timeout: 3000,
     });
     await page.click('[data-re-bubble-menu] [data-item="width-50"]');
-    return page.evaluate(
-      (at) => window.__lab.editor.state.doc.nodeAt(at).attrs.width,
-      pos,
-    ).then((width) => width === 280);
+    return page
+      .evaluate(
+        (at) => window.__lab.editor.state.doc.nodeAt(at).attrs.width,
+        pos,
+      )
+      .then((width) => width === 280);
   },
   async 'pasting a YouTube link makes a video block'(page) {
     await newParagraph(page);
@@ -204,7 +210,11 @@ const flows = {
       const data = new DataTransfer();
       data.setData('text/plain', 'https://www.youtube.com/watch?v=dQw4w9WgXcQ');
       window.__lab.editor.view.dom.dispatchEvent(
-        new ClipboardEvent('paste', { clipboardData: data, bubbles: true, cancelable: true }),
+        new ClipboardEvent('paste', {
+          clipboardData: data,
+          bubbles: true,
+          cancelable: true,
+        }),
       );
     });
     return page.evaluate(() => {
@@ -222,7 +232,11 @@ const flows = {
       const data = new DataTransfer();
       data.setData('text/plain', '## Release notes\n\n- one\n- two');
       window.__lab.editor.view.dom.dispatchEvent(
-        new ClipboardEvent('paste', { clipboardData: data, bubbles: true, cancelable: true }),
+        new ClipboardEvent('paste', {
+          clipboardData: data,
+          bubbles: true,
+          cancelable: true,
+        }),
       );
     });
     return (
@@ -256,11 +270,15 @@ const flows = {
       frame.contentDocument.open();
       frame.contentDocument.write(markup);
       frame.contentDocument.close();
-      const cell = Array.from(frame.contentDocument.querySelectorAll('td')).find(
-        (td) => td.textContent.trim() === 'Plan',
-      );
+      const cell = Array.from(
+        frame.contentDocument.querySelectorAll('td'),
+      ).find((td) => td.textContent.trim() === 'Plan');
       const style = frame.contentWindow.getComputedStyle(cell);
-      const result = [style.backgroundColor, style.borderTopWidth, style.fontWeight];
+      const result = [
+        style.backgroundColor,
+        style.borderTopWidth,
+        style.fontWeight,
+      ];
       frame.remove();
       return result;
     }, html);
@@ -279,9 +297,13 @@ for (const [name, flow] of Object.entries(flows)) {
     error = String(caught.message ?? caught).split('\n')[0];
   }
   results.push({ name, ok, error, pageErrors: errors });
-  console.log(`${ok ? 'pass' : 'FAIL'}  ${name}${error ? `  (${error})` : ''}${errors.length ? `  page errors: ${errors.join('; ')}` : ''}`);
+  console.log(
+    `${ok ? 'pass' : 'FAIL'}  ${name}${error ? `  (${error})` : ''}${errors.length ? `  page errors: ${errors.join('; ')}` : ''}`,
+  );
   await page.close();
 }
 writeFileSync(resolve(out, 'ui-flows.json'), JSON.stringify(results, null, 2));
-console.log(`${results.filter((r) => r.ok).length}/${results.length} flows pass`);
+console.log(
+  `${results.filter((r) => r.ok).length}/${results.length} flows pass`,
+);
 await browser.close();

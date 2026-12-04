@@ -90,8 +90,14 @@ export function SocialLinksBlock({ attrs }: { attrs: SocialLinksAttrs }) {
         cellPadding="0"
         cellSpacing="0"
         role="presentation"
-        align={attrs.align as 'left'}
-        style={{ display: 'inline-table' }}
+        align={attrs.align === 'center' ? 'center' : undefined}
+        style={
+          attrs.align === 'right'
+            ? { marginLeft: 'auto' }
+            : attrs.align === 'center'
+              ? { marginLeft: 'auto', marginRight: 'auto' }
+              : undefined
+        }
       >
         <tbody>
           <tr>

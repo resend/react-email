@@ -2,7 +2,6 @@ import { InputRule, Mark, mergeAttributes, Node } from '@tiptap/core';
 import type { Node as ProseMirrorNode } from '@tiptap/pm/model';
 import type { NodeView, ViewMutationRecord } from '@tiptap/pm/view';
 import {
-  HtmlBlock,
   SocialLinksBlock,
   TableBlock,
   tableCellStyle,
@@ -145,12 +144,13 @@ function frameDocument(html: string, host: HTMLElement) {
     `line-height:${computed.lineHeight}`,
     `color:${computed.color}`,
   ].join(';');
-  return `<!doctype html><html><head><base target="_blank"><style>html,body{margin:0;padding:0;overflow:hidden}body{${inherited}}</style></head><body>${html}</body></html>`;
+  return `<!doctype html><html><head><base target="_blank"><style>html,body{margin:0;padding:0;overflow:hidden}body{display:flow-root;${inherited}}</style></head><body>${html}</body></html>`;
 }
 
 class HtmlView implements NodeView {
   dom: HTMLElement;
   private frame: HTMLIFrameElement | null = null;
+  private observer: ResizeObserver | null = null;
   constructor(private node: ProseMirrorNode) {
     this.dom = document.createElement('div');
     this.dom.setAttribute('data-email', 'html');
@@ -162,6 +162,7 @@ class HtmlView implements NodeView {
     this.dom.style.cssText = styleToCss(blockWrapperStyle(box));
     if (!html.trim()) {
       this.frame = null;
+      this.observer?.disconnect();
       this.dom.innerHTML =
         '<div data-email="html-empty">Custom HTML (edit it in the inspector)</div>';
       return;
@@ -174,8 +175,15 @@ class HtmlView implements NodeView {
       this.frame.title = 'Custom HTML';
       const frame = this.frame;
       frame.addEventListener('load', () => {
-        const root = frame.contentDocument?.documentElement;
-        if (root) frame.style.height = `${root.scrollHeight}px`;
+        const body = frame.contentDocument?.body;
+        if (!body) return;
+        const fit = () => {
+          frame.style.height = `${Math.ceil(body.getBoundingClientRect().height)}px`;
+        };
+        fit();
+        this.observer?.disconnect();
+        this.observer = new ResizeObserver(fit);
+        this.observer.observe(body);
       });
       this.dom.appendChild(frame);
     }
@@ -194,6 +202,9 @@ class HtmlView implements NodeView {
   }
   stopEvent() {
     return false;
+  }
+  destroy() {
+    this.observer?.disconnect();
   }
   ignoreMutation() {
     return true;

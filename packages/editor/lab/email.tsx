@@ -1,6 +1,5 @@
 import type { AnyExtension, Editor, JSONContent } from '@tiptap/core';
 import { gitHubEmojis } from '@tiptap/extension-emoji';
-import Placeholder from '@tiptap/extension-placeholder';
 import {
   EditorContent,
   EditorContext,
@@ -11,7 +10,7 @@ import { Markdown } from 'tiptap-markdown';
 import '../src/ui/themes/default.css';
 import '../src/ui/bubble-menu/bubble-menu.css';
 import '../src/ui/slash-command/slash-command.css';
-import { useEffect, useMemo } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
   convertLegacyDocument,
   EmailModelKit,
@@ -20,6 +19,7 @@ import {
 import { LabBubbleMenus } from './editor-ui/bubble-menus';
 import { LabDragHandle } from './editor-ui/drag-handle';
 import { LabPasteHandlers } from './editor-ui/paste';
+import { CaretPlaceholder } from './editor-ui/placeholder';
 import { LabSlashMenu } from './editor-ui/slash-menu';
 import {
   EmojiSuggestion,
@@ -41,10 +41,7 @@ const LAB_EXTENSIONS = [
     transformCopiedText: false,
     transformPastedText: true,
   }) as unknown as AnyExtension,
-  Placeholder.configure({
-    placeholder: "Press '/' for blocks",
-    showOnlyCurrent: true,
-  }),
+  CaretPlaceholder,
 ];
 
 const emojiByName = new Map(
@@ -95,6 +92,24 @@ function Toolbar({ editor }: { editor: Editor }) {
   );
 }
 
+function useAfterFirstPaint(ready: unknown) {
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => {
+    if (!ready) return;
+    const idle = window.requestIdleCallback ?? ((run) => setTimeout(run, 50));
+    const cancel = window.cancelIdleCallback ?? clearTimeout;
+    let id = 0;
+    const frame = requestAnimationFrame(() => {
+      id = idle(() => setMounted(true), { timeout: 200 });
+    });
+    return () => {
+      cancelAnimationFrame(frame);
+      cancel(id);
+    };
+  }, [ready]);
+  return mounted;
+}
+
 export function EmailLab({
   content,
   onHtml,
@@ -143,18 +158,27 @@ export function EmailLab({
   }, [editor, convertMs, onHtml]);
 
   const context = useMemo(() => ({ editor }), [editor]);
+  const chrome = useAfterFirstPaint(editor);
   if (!editor) return null;
   return (
     <EditorContext.Provider value={context}>
       <div className="lab-split with-palette">
-        <ToolPalette editor={editor} />
+        {chrome ? (
+          <ToolPalette editor={editor} />
+        ) : (
+          <nav className="lab-palette" />
+        )}
         <div className="lab-canvas">
           <Toolbar editor={editor} />
           <EditorContent editor={editor} />
-          <LabDragHandle editor={editor} />
-          <LabBubbleMenus editor={editor} />
-          <LabSlashMenu />
-          <SuggestionMenus />
+          {chrome ? (
+            <>
+              <LabDragHandle editor={editor} />
+              <LabBubbleMenus editor={editor} />
+              <LabSlashMenu />
+              <SuggestionMenus />
+            </>
+          ) : null}
         </div>
         <aside className="lab-inspector">
           <EmailInspector editor={editor} />
