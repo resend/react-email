@@ -1,5 +1,11 @@
 # @react-email/editor
 
+## 1.8.16
+
+### Patch Changes
+
+- react-email@6.11.20
+
 ## 1.8.15
 
 ### Patch Changes

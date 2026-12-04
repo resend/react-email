@@ -1,5 +1,7 @@
 # react-email
 
+## 6.11.20
+
 ## 6.11.19
 
 ### Patch Changes
