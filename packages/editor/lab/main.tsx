@@ -11,7 +11,12 @@ const mode = params.get('model') === 'legacy' ? 'legacy' : 'email';
 const fixture = (params.get('doc') ?? 'cart') as FixtureName;
 const sharedFixture = params.get('fixture');
 
+let templates: string[] = [];
+
 async function loadSharedFixture() {
+  templates = await fetch('/bench-fixtures/index')
+    .then((response) => (response.ok ? response.json() : []))
+    .catch(() => []);
   if (!sharedFixture) return;
   const response = await fetch(`/bench-fixtures/${sharedFixture}.json`);
   window.__labLoad = localizeAssets(await response.json());
@@ -68,13 +73,34 @@ function App() {
           </button>
         </div>
         <select
-          value={fixture}
-          onChange={(event) => navigate({ doc: event.target.value })}
+          value={sharedFixture ? `template:${sharedFixture}` : fixture}
+          onChange={(event) => {
+            const value = event.target.value;
+            if (value.startsWith('template:')) {
+              navigate({ fixture: value.slice('template:'.length) });
+              return;
+            }
+            const search = new URLSearchParams(window.location.search);
+            search.delete('fixture');
+            search.set('doc', value);
+            window.location.search = search.toString();
+          }}
         >
-          <option value="cart">Abandoned cart</option>
-          <option value="large">Large (843 KB)</option>
-          <option value="deep">Deep (1,001 levels)</option>
-          <option value="blank">Blank</option>
+          <optgroup label="Examples">
+            <option value="cart">Abandoned cart</option>
+            <option value="large">Large (843 KB)</option>
+            <option value="deep">Deep (1,001 levels)</option>
+            <option value="blank">Blank</option>
+          </optgroup>
+          {templates.length ? (
+            <optgroup label="Templates">
+              {templates.map((name) => (
+                <option key={name} value={`template:${name}`}>
+                  {name}
+                </option>
+              ))}
+            </optgroup>
+          ) : null}
         </select>
         <button
           type="button"
