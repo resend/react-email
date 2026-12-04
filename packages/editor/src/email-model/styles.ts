@@ -37,6 +37,7 @@ export function containerStyle(theme: EmailTheme): Style {
     fontFamily: theme.fontFamily,
     fontSize: px(theme.fontSize),
     lineHeight: `${theme.lineHeight}%`,
+    msoLineHeightRule: 'exactly',
     color: theme.textColor,
     overflowWrap: 'break-word',
     ...padding(theme),
