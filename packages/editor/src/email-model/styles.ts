@@ -24,15 +24,25 @@ export function padding(box: Partial<Box>): Style {
   return { padding: `${px(top)} ${px(right)} ${px(bottom)} ${px(left)}` };
 }
 
+const WHITE = /^(#fff(fff)?|white|rgb\(\s*255\s*,\s*255\s*,\s*255\s*\))$/i;
+
+export function isWhite(color: string | null | undefined) {
+  return !color || WHITE.test(color.trim());
+}
+
 export function bodyStyle(theme: EmailTheme): Style {
-  return { backgroundColor: theme.backgroundColor, margin: '0' };
+  return isWhite(theme.backgroundColor)
+    ? { margin: '0' }
+    : { backgroundColor: theme.backgroundColor, margin: '0' };
 }
 
 export function containerStyle(theme: EmailTheme): Style {
   return {
     maxWidth: px(theme.width),
     width: '100%',
-    backgroundColor: theme.contentBackgroundColor,
+    ...(isWhite(theme.contentBackgroundColor) && isWhite(theme.backgroundColor)
+      ? {}
+      : { backgroundColor: theme.contentBackgroundColor }),
     ...(theme.borderRadius ? { borderRadius: px(theme.borderRadius) } : {}),
     fontFamily: theme.fontFamily,
     fontSize: px(theme.fontSize),

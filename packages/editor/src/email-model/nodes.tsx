@@ -211,7 +211,13 @@ export const EmailBody = Node.create({
         (current, dom) => {
           const theme = resolveTheme(current.attrs as Partial<EmailTheme>);
           dom.setAttribute('data-email-body', id);
-          dom.setAttribute('style', styleToCss(bodyStyle(theme)));
+          dom.setAttribute(
+            'style',
+            styleToCss({
+              ...bodyStyle(theme),
+              backgroundColor: theme.backgroundColor,
+            }),
+          );
           applyCanvasTheme(id, theme);
         },
       );

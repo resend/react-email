@@ -45,7 +45,14 @@ export function ContentContainer({
     <Container
       align={theme.align}
       width={theme.width}
-      style={containerStyle(theme)}
+      style={
+        React.useContext(CanvasMarkers)
+          ? {
+              ...containerStyle(theme),
+              backgroundColor: theme.contentBackgroundColor,
+            }
+          : containerStyle(theme)
+      }
       {...useMarker('container')}
     >
       {children}
