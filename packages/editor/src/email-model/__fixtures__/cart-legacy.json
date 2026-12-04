@@ -1,0 +1,795 @@
+{
+  "type": "doc",
+  "content": [
+    {
+      "type": "globalContent",
+      "attrs": {
+        "data": {
+          "theme": "basic",
+          "styles": [
+            {
+              "id": "body",
+              "title": "Background",
+              "classReference": "body",
+              "inputs": [
+                {
+                  "label": "Padding Top",
+                  "type": "number",
+                  "unit": "px",
+                  "prop": "paddingTop",
+                  "classReference": "body"
+                },
+                {
+                  "label": "Padding Right",
+                  "type": "number",
+                  "unit": "px",
+                  "prop": "paddingRight",
+                  "classReference": "body"
+                },
+                {
+                  "label": "Padding Bottom",
+                  "type": "number",
+                  "unit": "px",
+                  "prop": "paddingBottom",
+                  "classReference": "body"
+                },
+                {
+                  "label": "Padding Left",
+                  "type": "number",
+                  "unit": "px",
+                  "prop": "paddingLeft",
+                  "classReference": "body"
+                }
+              ]
+            },
+            {
+              "id": "container",
+              "title": "Content",
+              "classReference": "container",
+              "inputs": [
+                {
+                  "label": "Align",
+                  "type": "select",
+                  "value": "center",
+                  "options": {
+                    "left": "Left",
+                    "center": "Center",
+                    "right": "Right"
+                  },
+                  "prop": "align",
+                  "classReference": "container"
+                },
+                {
+                  "label": "Width",
+                  "type": "number",
+                  "value": 640,
+                  "unit": "px",
+                  "prop": "width",
+                  "classReference": "container"
+                },
+                {
+                  "label": "Height",
+                  "type": "number",
+                  "unit": "px",
+                  "prop": "height",
+                  "classReference": "container"
+                },
+                {
+                  "label": "Padding Top",
+                  "type": "number",
+                  "value": 40,
+                  "unit": "px",
+                  "prop": "paddingTop",
+                  "classReference": "container"
+                },
+                {
+                  "label": "Padding Right",
+                  "type": "number",
+                  "value": 40,
+                  "unit": "px",
+                  "prop": "paddingRight",
+                  "classReference": "container"
+                },
+                {
+                  "label": "Padding Bottom",
+                  "type": "number",
+                  "value": 40,
+                  "unit": "px",
+                  "prop": "paddingBottom",
+                  "classReference": "container"
+                },
+                {
+                  "label": "Padding Left",
+                  "type": "number",
+                  "value": 40,
+                  "unit": "px",
+                  "prop": "paddingLeft",
+                  "classReference": "container"
+                },
+                {
+                  "label": "Corner radius",
+                  "type": "number",
+                  "value": 0,
+                  "unit": "px",
+                  "prop": "borderRadius",
+                  "classReference": "container"
+                },
+                {
+                  "label": "Text",
+                  "type": "color",
+                  "value": "#EDE1D9",
+                  "prop": "color",
+                  "classReference": "container"
+                },
+                {
+                  "label": "Background",
+                  "type": "color",
+                  "value": "#2B0910",
+                  "prop": "backgroundColor",
+                  "classReference": "container"
+                }
+              ]
+            },
+            {
+              "id": "typography",
+              "title": "Text",
+              "classReference": "body",
+              "inputs": [
+                {
+                  "label": "Font size",
+                  "type": "number",
+                  "value": 14,
+                  "unit": "px",
+                  "prop": "fontSize",
+                  "classReference": "body"
+                },
+                {
+                  "label": "Line Height",
+                  "type": "number",
+                  "value": 155,
+                  "unit": "%",
+                  "prop": "lineHeight",
+                  "classReference": "container"
+                },
+                {
+                  "label": "Text color",
+                  "type": "color",
+                  "prop": "color",
+                  "classReference": "body",
+                  "value": "#EDE1D9"
+                }
+              ]
+            },
+            {
+              "id": "h1",
+              "title": "Title",
+              "category": "Text",
+              "classReference": "h1",
+              "inputs": [
+                {
+                  "label": "Font weight",
+                  "type": "select",
+                  "prop": "fontWeight",
+                  "classReference": "h1",
+                  "options": {
+                    "300": "Light",
+                    "400": "Normal",
+                    "600": "Semi Bold",
+                    "700": "Bold",
+                    "800": "Extra Bold"
+                  },
+                  "value": "400"
+                }
+              ]
+            },
+            {
+              "id": "h2",
+              "title": "Subtitle",
+              "category": "Text",
+              "classReference": "h2",
+              "inputs": [
+                {
+                  "label": "Font weight",
+                  "type": "select",
+                  "prop": "fontWeight",
+                  "classReference": "h2",
+                  "options": {
+                    "300": "Light",
+                    "400": "Normal",
+                    "600": "Semi Bold",
+                    "700": "Bold",
+                    "800": "Extra Bold"
+                  },
+                  "value": "400"
+                }
+              ]
+            },
+            {
+              "id": "h3",
+              "title": "Heading",
+              "category": "Text",
+              "classReference": "h3",
+              "inputs": [
+                {
+                  "label": "Font weight",
+                  "type": "select",
+                  "prop": "fontWeight",
+                  "classReference": "h3",
+                  "options": {
+                    "300": "Light",
+                    "400": "Normal",
+                    "600": "Semi Bold",
+                    "700": "Bold",
+                    "800": "Extra Bold"
+                  },
+                  "value": "400"
+                }
+              ]
+            },
+            {
+              "id": "paragraph",
+              "title": "Paragraph",
+              "category": "Text",
+              "classReference": "paragraph",
+              "inputs": []
+            },
+            {
+              "id": "list",
+              "title": "List",
+              "category": "Text",
+              "classReference": "list",
+              "inputs": []
+            },
+            {
+              "id": "nested-list",
+              "title": "Nested List",
+              "category": "Text",
+              "classReference": "nestedList",
+              "inputs": []
+            },
+            {
+              "id": "list-item",
+              "title": "List Item",
+              "category": "Text",
+              "classReference": "listItem",
+              "inputs": []
+            },
+            {
+              "id": "link",
+              "title": "Link",
+              "classReference": "link",
+              "inputs": [
+                {
+                  "label": "Decoration",
+                  "type": "select",
+                  "value": "none",
+                  "prop": "textDecoration",
+                  "options": {
+                    "underline": "Underline",
+                    "none": "None"
+                  },
+                  "classReference": "link"
+                }
+              ]
+            },
+            {
+              "id": "image",
+              "title": "Image",
+              "classReference": "image",
+              "inputs": [
+                {
+                  "label": "Border radius",
+                  "type": "number",
+                  "value": 8,
+                  "unit": "px",
+                  "prop": "borderRadius",
+                  "classReference": "image"
+                }
+              ]
+            },
+            {
+              "id": "button",
+              "title": "Button",
+              "classReference": "button",
+              "inputs": [
+                {
+                  "label": "Radius",
+                  "type": "number",
+                  "value": 4,
+                  "unit": "px",
+                  "prop": "borderRadius",
+                  "classReference": "button"
+                },
+                {
+                  "label": "Padding Top",
+                  "type": "number",
+                  "value": 7,
+                  "unit": "px",
+                  "prop": "paddingTop",
+                  "classReference": "button"
+                },
+                {
+                  "label": "Padding Right",
+                  "type": "number",
+                  "value": 12,
+                  "unit": "px",
+                  "prop": "paddingRight",
+                  "classReference": "button"
+                },
+                {
+                  "label": "Padding Bottom",
+                  "type": "number",
+                  "value": 7,
+                  "unit": "px",
+                  "prop": "paddingBottom",
+                  "classReference": "button"
+                },
+                {
+                  "label": "Padding Left",
+                  "type": "number",
+                  "value": 12,
+                  "unit": "px",
+                  "prop": "paddingLeft",
+                  "classReference": "button"
+                }
+              ]
+            },
+            {
+              "id": "code-block",
+              "title": "Code Block",
+              "classReference": "codeBlock",
+              "inputs": [
+                {
+                  "label": "Border Radius",
+                  "type": "number",
+                  "value": 4,
+                  "unit": "px",
+                  "prop": "borderRadius",
+                  "classReference": "codeBlock"
+                },
+                {
+                  "label": "Padding Top",
+                  "type": "number",
+                  "value": 12,
+                  "unit": "px",
+                  "prop": "paddingTop",
+                  "classReference": "codeBlock"
+                },
+                {
+                  "label": "Padding Bottom",
+                  "type": "number",
+                  "value": 12,
+                  "unit": "px",
+                  "prop": "paddingBottom",
+                  "classReference": "codeBlock"
+                },
+                {
+                  "label": "Padding Left",
+                  "type": "number",
+                  "value": 16,
+                  "unit": "px",
+                  "prop": "paddingLeft",
+                  "classReference": "codeBlock"
+                },
+                {
+                  "label": "Padding Right",
+                  "type": "number",
+                  "value": 16,
+                  "unit": "px",
+                  "prop": "paddingRight",
+                  "classReference": "codeBlock"
+                }
+              ]
+            },
+            {
+              "id": "inline-code",
+              "title": "Inline Code",
+              "classReference": "inlineCode",
+              "inputs": [
+                {
+                  "label": "Radius",
+                  "type": "number",
+                  "value": 4,
+                  "unit": "px",
+                  "prop": "borderRadius",
+                  "classReference": "inlineCode"
+                }
+              ]
+            }
+          ],
+          "css": "@font-face { font-family: 'Instrument Serif'; src: url('http://localhost:3000/editor-lab/instrument-serif.woff2') format('woff2'); }\n@font-face { font-family: 'Inter'; src: url('http://localhost:3000/editor-lab/inter.woff2') format('woff2'); font-weight: 100 900; }\nbody, p, a { font-family: 'Inter', Helvetica, Arial, sans-serif; }\nh1, h2, h3 { font-family: 'Instrument Serif', Georgia, serif; font-weight: 400; }\ntd[data-id='__react-email-column'] { vertical-align: top; }\n"
+        }
+      }
+    },
+    {
+      "type": "container",
+      "attrs": {
+        "style": ""
+      },
+      "content": [
+        {
+          "type": "image",
+          "attrs": {
+            "style": "border-radius:0px;",
+            "alignment": null,
+            "class": "",
+            "src": "http://localhost:3000/editor-lab/logo.png",
+            "alt": null,
+            "title": null,
+            "width": 32,
+            "height": 32,
+            "href": "",
+            "uploadId": null,
+            "uploadStartedAt": null
+          }
+        },
+        {
+          "type": "heading",
+          "attrs": {
+            "style": "font-size:72px;line-height:100%;letter-spacing:-1px;padding-top:85px;padding-right:110px;padding-bottom:24px;padding-left:0px;",
+            "alignment": null,
+            "class": "",
+            "level": 1
+          },
+          "content": [
+            {
+              "type": "text",
+              "marks": [
+                {
+                  "type": "textStyle",
+                  "attrs": {
+                    "color": "#FAF3EE"
+                  }
+                }
+              ],
+              "text": "Pick up where you left off"
+            }
+          ]
+        },
+        {
+          "type": "paragraph",
+          "attrs": {
+            "style": "font-size:16px;line-height:145%;padding-top:0px;padding-right:0px;padding-bottom:56px;padding-left:0px;",
+            "alignment": null,
+            "class": ""
+          },
+          "content": [
+            {
+              "type": "text",
+              "text": "Your cart still holds these formulas—checkout soon before limited stock or your hold window expires."
+            }
+          ]
+        },
+        {
+          "type": "twoColumns",
+          "attrs": {
+            "style": "padding-top:0px;padding-right:0px;padding-bottom:36px;padding-left:0px;",
+            "align": null,
+            "width": null,
+            "height": null,
+            "id": null,
+            "class": null,
+            "title": null,
+            "lang": null,
+            "dir": null,
+            "data-id": null,
+            "cellspacing": null
+          },
+          "content": [
+            {
+              "type": "columnsColumn",
+              "attrs": {
+                "style": "width:214px;box-sizing:border-box;flex:none;padding-top:0px;padding-right:36px;padding-bottom:0px;padding-left:0px;",
+                "alignment": null,
+                "class": null,
+                "align": null,
+                "width": null,
+                "height": null,
+                "id": null,
+                "title": null,
+                "lang": null,
+                "dir": null,
+                "data-id": null
+              },
+              "content": [
+                {
+                  "type": "image",
+                  "attrs": {
+                    "style": "border-radius:0px;",
+                    "alignment": null,
+                    "class": "",
+                    "src": "http://localhost:3000/editor-lab/serum.png",
+                    "alt": null,
+                    "title": null,
+                    "width": 178,
+                    "height": 168,
+                    "href": "",
+                    "uploadId": null,
+                    "uploadStartedAt": null
+                  }
+                },
+                {
+                  "type": "paragraph",
+                  "attrs": {
+                    "style": "",
+                    "alignment": null,
+                    "class": ""
+                  }
+                }
+              ]
+            },
+            {
+              "type": "columnsColumn",
+              "attrs": {
+                "style": "width:300px;box-sizing:border-box;flex:none;color:#AC9A97;",
+                "alignment": null,
+                "class": null,
+                "align": null,
+                "width": null,
+                "height": null,
+                "id": null,
+                "title": null,
+                "lang": null,
+                "dir": null,
+                "data-id": null
+              },
+              "content": [
+                {
+                  "type": "heading",
+                  "attrs": {
+                    "style": "font-size:32px;line-height:110%;padding-top:0px;padding-right:0px;padding-bottom:16px;padding-left:0px;",
+                    "alignment": null,
+                    "class": "",
+                    "level": 3
+                  },
+                  "content": [
+                    {
+                      "type": "text",
+                      "marks": [
+                        {
+                          "type": "textStyle",
+                          "attrs": {
+                            "color": "#FAF3EE"
+                          }
+                        }
+                      ],
+                      "text": "Daily C Serum"
+                    }
+                  ]
+                },
+                {
+                  "type": "paragraph",
+                  "attrs": {
+                    "style": "font-size:16px;line-height:150%;padding-top:0px;padding-right:0px;padding-bottom:16px;padding-left:0px;",
+                    "alignment": null,
+                    "class": ""
+                  },
+                  "content": [
+                    {
+                      "type": "text",
+                      "text": "Brightening daytime serum—still in your cart. Finish checkout before we release the inventory hold."
+                    }
+                  ]
+                },
+                {
+                  "type": "heading",
+                  "attrs": {
+                    "style": "font-size:20px;line-height:120%;padding-top:0px;padding-right:0px;padding-bottom:0px;padding-left:0px;",
+                    "alignment": null,
+                    "class": "",
+                    "level": 2
+                  },
+                  "content": [
+                    {
+                      "type": "text",
+                      "marks": [
+                        {
+                          "type": "textStyle",
+                          "attrs": {
+                            "color": "#EDE1D9"
+                          }
+                        }
+                      ],
+                      "text": "$99"
+                    }
+                  ]
+                },
+                {
+                  "type": "paragraph",
+                  "attrs": {
+                    "style": "",
+                    "alignment": null,
+                    "class": ""
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "twoColumns",
+          "attrs": {
+            "style": "",
+            "align": null,
+            "width": null,
+            "height": null,
+            "id": null,
+            "class": null,
+            "title": null,
+            "lang": null,
+            "dir": null,
+            "data-id": null,
+            "cellspacing": null
+          },
+          "content": [
+            {
+              "type": "columnsColumn",
+              "attrs": {
+                "style": "width:214px;box-sizing:border-box;flex:none;padding-top:0px;padding-right:36px;padding-bottom:0px;padding-left:0px;",
+                "alignment": null,
+                "class": null,
+                "align": null,
+                "width": null,
+                "height": null,
+                "id": null,
+                "title": null,
+                "lang": null,
+                "dir": null,
+                "data-id": null
+              },
+              "content": [
+                {
+                  "type": "image",
+                  "attrs": {
+                    "style": "border-radius:0px;",
+                    "alignment": null,
+                    "class": "",
+                    "src": "http://localhost:3000/editor-lab/cream.png",
+                    "alt": null,
+                    "title": null,
+                    "width": 178,
+                    "height": 168,
+                    "href": "",
+                    "uploadId": null,
+                    "uploadStartedAt": null
+                  }
+                },
+                {
+                  "type": "paragraph",
+                  "attrs": {
+                    "style": "",
+                    "alignment": null,
+                    "class": ""
+                  }
+                }
+              ]
+            },
+            {
+              "type": "columnsColumn",
+              "attrs": {
+                "style": "width:300px;box-sizing:border-box;flex:none;color:#AC9A97;",
+                "alignment": null,
+                "class": null,
+                "align": null,
+                "width": null,
+                "height": null,
+                "id": null,
+                "title": null,
+                "lang": null,
+                "dir": null,
+                "data-id": null
+              },
+              "content": [
+                {
+                  "type": "heading",
+                  "attrs": {
+                    "style": "font-size:32px;line-height:110%;padding-top:0px;padding-right:0px;padding-bottom:16px;padding-left:0px;",
+                    "alignment": null,
+                    "class": "",
+                    "level": 3
+                  },
+                  "content": [
+                    {
+                      "type": "text",
+                      "marks": [
+                        {
+                          "type": "textStyle",
+                          "attrs": {
+                            "color": "#FAF3EE"
+                          }
+                        }
+                      ],
+                      "text": "Overnight Repair Cream"
+                    }
+                  ]
+                },
+                {
+                  "type": "paragraph",
+                  "attrs": {
+                    "style": "font-size:16px;line-height:150%;padding-top:0px;padding-right:0px;padding-bottom:16px;padding-left:0px;",
+                    "alignment": null,
+                    "class": ""
+                  },
+                  "content": [
+                    {
+                      "type": "text",
+                      "text": "Pairs with your morning serum for AM/PM balance. Limited batches move fast on restocks."
+                    }
+                  ]
+                },
+                {
+                  "type": "heading",
+                  "attrs": {
+                    "style": "font-size:20px;line-height:120%;padding-top:0px;padding-right:0px;padding-bottom:0px;padding-left:0px;",
+                    "alignment": null,
+                    "class": "",
+                    "level": 2
+                  },
+                  "content": [
+                    {
+                      "type": "text",
+                      "marks": [
+                        {
+                          "type": "textStyle",
+                          "attrs": {
+                            "color": "#EDE1D9"
+                          }
+                        }
+                      ],
+                      "text": "$99"
+                    }
+                  ]
+                },
+                {
+                  "type": "paragraph",
+                  "attrs": {
+                    "style": "",
+                    "alignment": null,
+                    "class": ""
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "paragraph",
+          "attrs": {
+            "style": "font-size:16px;padding-top:48px;padding-right:0px;padding-bottom:0px;padding-left:0px;",
+            "alignment": null,
+            "class": ""
+          },
+          "content": [
+            {
+              "type": "text",
+              "marks": [
+                {
+                  "type": "link",
+                  "attrs": {
+                    "style": "",
+                    "class": "node-link",
+                    "href": "https://example.com/cart",
+                    "target": "_blank",
+                    "rel": "noopener noreferrer nofollow",
+                    "title": null,
+                    "ses:no-track": null
+                  }
+                },
+                {
+                  "type": "textStyle",
+                  "attrs": {
+                    "color": "#FAF3EE"
+                  }
+                },
+                {
+                  "type": "bold"
+                }
+              ],
+              "text": "Return to cart →"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

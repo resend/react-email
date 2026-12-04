@@ -29,6 +29,16 @@
         "default": "./dist/core/index.cjs"
       }
     },
+    "./email-model": {
+      "import": {
+        "types": "./dist/email-model/index.d.mts",
+        "default": "./dist/email-model/index.mjs"
+      },
+      "require": {
+        "types": "./dist/email-model/index.d.cts",
+        "default": "./dist/email-model/index.cjs"
+      }
+    },
     "./extensions": {
       "import": {
         "types": "./dist/extensions/index.d.mts",
@@ -84,7 +94,10 @@
     "test": "vitest run",
     "test:unit": "vitest run --project unit",
     "test:browser": "vitest run --project browser",
-    "test:watch": "vitest"
+    "test:watch": "vitest",
+    "lab": "vite --config lab/vite.config.ts",
+    "lab:fidelity": "node lab/bench/fidelity.mjs",
+    "lab:perf": "node lab/bench/perf.mjs"
   },
   "repository": {
     "type": "git",
@@ -104,7 +117,6 @@
   },
   "dependencies": {
     "@floating-ui/react-dom": "^2.1.8",
-    "react-email": "workspace:*",
     "@radix-ui/react-popover": "^1.0.0",
     "@radix-ui/react-slot": "^1.2.3",
     "@tiptap/core": "^3.32.2",
@@ -126,6 +138,7 @@
     "@tiptap/extension-strike": "^3.32.2",
     "@tiptap/extension-superscript": "^3.32.2",
     "@tiptap/extension-text": "^3.32.2",
+    "@tiptap/extension-text-style": "^3.32.2",
     "@tiptap/extension-underline": "^3.32.2",
     "@tiptap/extensions": "^3.32.2",
     "@tiptap/html": "^3.32.2",
@@ -133,10 +146,13 @@
     "@tiptap/react": "^3.32.2",
     "@tiptap/starter-kit": "^3.32.2",
     "@tiptap/suggestion": "^3.32.2",
-    "prismjs": "^1.30.0"
+    "prismjs": "^1.30.0",
+    "react-email": "workspace:*"
   },
   "devDependencies": {
     "@testing-library/react": "16.3.2",
+    "@tiptap/extension-collaboration": "^3.32.2",
+    "@tiptap/y-tiptap": "^3.3.1",
     "@types/node": "catalog:",
     "@types/prismjs": "1.26.6",
     "@vitejs/plugin-react": "catalog:",
@@ -147,7 +163,8 @@
     "tsconfig": "workspace:*",
     "tsx": "catalog:",
     "typescript": "5.9.3",
-    "vitest-browser-react": "2.2.0"
+    "vitest-browser-react": "2.2.0",
+    "yjs": "^13.6.33"
   },
   "publishConfig": {
     "access": "public"

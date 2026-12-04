@@ -1,0 +1,230 @@
+* {
+  box-sizing: border-box;
+}
+html,
+body,
+#root {
+  margin: 0;
+  height: 100%;
+}
+body {
+  font:
+    13px / 1.4 system-ui,
+    sans-serif;
+  color: #18181b;
+  background: #f4f4f5;
+}
+.lab {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+.lab-header {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  padding: 8px 16px;
+  background: #fff;
+  border-bottom: 1px solid #e4e4e7;
+  flex-wrap: wrap;
+}
+.lab-switch {
+  display: flex;
+  border: 1px solid #d4d4d8;
+  border-radius: 6px;
+  overflow: hidden;
+}
+.lab-switch button {
+  border: 0;
+  background: #fff;
+  padding: 6px 10px;
+  cursor: pointer;
+}
+.lab-switch button.on {
+  background: #18181b;
+  color: #fff;
+}
+.lab-main {
+  flex: 1;
+  display: grid;
+  grid-template-columns: 1fr;
+  min-height: 0;
+}
+.lab-main.with-preview {
+  grid-template-columns: minmax(0, 1fr) 720px;
+}
+.lab-split {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 280px;
+  min-height: 0;
+}
+.lab-canvas {
+  overflow: auto;
+  min-height: 0;
+  background: #e4e4e7;
+}
+.lab-canvas.legacy {
+  grid-column: 1 / span 2;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 280px;
+}
+.lab-canvas > .ProseMirror,
+.lab-canvas .tiptap {
+  outline: none;
+}
+.lab-inspector {
+  overflow: auto;
+  background: #fff;
+  border-left: 1px solid #e4e4e7;
+  padding: 12px;
+}
+.lab-toolbar {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  padding: 6px 8px;
+  background: #fff;
+  border-bottom: 1px solid #e4e4e7;
+}
+.lab-toolbar button,
+.lab-actions button,
+.lab-header button,
+.lab-fonts button {
+  border: 1px solid #d4d4d8;
+  background: #fff;
+  border-radius: 4px;
+  padding: 3px 8px;
+  cursor: pointer;
+}
+.lab-toolbar button.on {
+  background: #18181b;
+  color: #fff;
+}
+.lab-toolbar button:disabled {
+  opacity: 0.4;
+}
+.lab-toolbar .sep {
+  width: 1px;
+  background: #e4e4e7;
+  margin: 0 4px;
+}
+.lab-toolbar input[type="color"] {
+  width: 28px;
+  height: 24px;
+  padding: 0;
+  border: 1px solid #d4d4d8;
+}
+.lab-breadcrumb {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px;
+  margin-bottom: 8px;
+}
+.lab-breadcrumb button {
+  border: 0;
+  background: #f4f4f5;
+  border-radius: 4px;
+  padding: 2px 6px;
+  cursor: pointer;
+  font-size: 12px;
+}
+.lab-breadcrumb button.active {
+  background: #2563eb;
+  color: #fff;
+}
+.lab-inspector h3 {
+  margin: 4px 0 8px;
+  font-size: 14px;
+}
+.lab-field {
+  display: grid;
+  grid-template-columns: 110px 1fr;
+  gap: 6px;
+  align-items: center;
+  margin-bottom: 6px;
+}
+.lab-field-label {
+  color: #52525b;
+  font-size: 12px;
+}
+.lab-field-input {
+  display: flex;
+  gap: 4px;
+}
+.lab-field input[type="text"],
+.lab-field select,
+.lab-field textarea,
+.lab-fonts input {
+  width: 100%;
+  min-width: 0;
+  font: inherit;
+  padding: 3px 5px;
+  border: 1px solid #d4d4d8;
+  border-radius: 4px;
+}
+.lab-field input[type="color"] {
+  width: 28px;
+  flex: none;
+  padding: 0;
+  border: 1px solid #d4d4d8;
+  height: 24px;
+}
+.lab-field textarea {
+  font-family: ui-monospace, monospace;
+  font-size: 11px;
+}
+.lab-fonts {
+  margin: 8px 0;
+  display: grid;
+  gap: 4px;
+}
+.lab-font-row {
+  display: grid;
+  grid-template-columns: 1fr 1.4fr auto;
+  gap: 4px;
+}
+.lab-actions {
+  margin-top: 10px;
+  display: flex;
+  gap: 6px;
+}
+.lab-preview {
+  display: flex;
+  flex-direction: column;
+  border-left: 1px solid #e4e4e7;
+  min-height: 0;
+  background: #fff;
+}
+.lab-preview-title {
+  padding: 8px 12px;
+  font-weight: 600;
+  border-bottom: 1px solid #e4e4e7;
+}
+.lab-preview-frame {
+  flex: 1;
+  width: 100%;
+  border: 0;
+}
+.email-canvas {
+  outline: none;
+}
+.email-canvas [data-email]:hover,
+.email-canvas td[data-id="__react-email-column"]:hover {
+  outline: 1px dashed rgba(37, 99, 235, 0.5);
+  outline-offset: -1px;
+}
+.email-canvas .ProseMirror-selectednode,
+.email-canvas [data-email].ProseMirror-selectednode {
+  outline: 2px solid #2563eb;
+  outline-offset: -2px;
+}
+.email-canvas p.is-editor-empty:first-child::before {
+  content: attr(data-placeholder);
+  float: left;
+  height: 0;
+  pointer-events: none;
+  opacity: 0.4;
+}
