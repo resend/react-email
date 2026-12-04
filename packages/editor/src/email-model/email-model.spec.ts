@@ -730,7 +730,7 @@ describe('mobile rules', () => {
 
   it('adds phone styles without changing the desktop inline styles', () => {
     const html = withMobileRules(
-      '<html><head></head><body><table style="font-size:14px;padding-left:32px;padding-right:32px"><tbody><tr><td data-id="__react-email-column" style="vertical-align:top"><h1 style="font-size:60px">Big</h1><img src="a.png" width="600" style="display:block;max-width:100%"/><img src="b.png" style="max-width:100%"/><img src="icon.png" width="24" style="display:block"/></td></tr></tbody></table></body></html>',
+      '<html><head></head><body><table style="font-size:14px;padding-left:32px;padding-right:32px"><tbody><tr><td data-id="__react-email-column" style="vertical-align:top"><h1 style="font-size:60px">Big</h1><img src="a.png" width="600" style="display:block;max-width:100%"/><img src="b.png" style="max-width:100%"/><img src="icon.png" width="24" style="display:block"/><ul style="padding-left:29.4px">x</ul></td></tr></tbody></table></body></html>',
       theme,
     );
     expect(html).toContain('<meta name="viewport"');
@@ -742,6 +742,7 @@ describe('mobile rules', () => {
     expect(html).toContain('src="b.png" style="max-width:100%" class="m-img"');
     expect(html).toContain('src="icon.png" width="24" style="display:block"/>');
     expect(html).toContain('class="m-col"');
+    expect(html).toContain('<ul style="padding-left:29.4px">');
     expect(html).toContain('@media only screen and (max-width:480px)');
   });
 

@@ -27,20 +27,20 @@ function pixels(value: string | undefined) {
 }
 
 function sidePadding(style: string) {
-  const left = pixels(styleValue(style, 'padding-left'));
-  const right = pixels(styleValue(style, 'padding-right'));
+  let left = pixels(styleValue(style, 'padding-left')) ?? 0;
+  let right = pixels(styleValue(style, 'padding-right')) ?? 0;
   const shorthand = styleValue(style, 'padding')?.trim().split(/\s+/);
-  let fromShorthand: number[] = [];
   if (shorthand?.length) {
-    const sides =
+    const [shortRight, shortLeft] =
       shorthand.length === 1
         ? [shorthand[0], shorthand[0]]
         : shorthand.length === 2 || shorthand.length === 3
           ? [shorthand[1], shorthand[1]]
           : [shorthand[1], shorthand[3]];
-    fromShorthand = sides.map((side) => pixels(side) ?? 0);
+    left = Math.max(left, pixels(shortLeft) ?? 0);
+    right = Math.max(right, pixels(shortRight) ?? 0);
   }
-  return Math.max(left ?? 0, right ?? 0, ...fromShorthand);
+  return Math.min(left, right);
 }
 
 function attribute(attrs: string, name: string) {
