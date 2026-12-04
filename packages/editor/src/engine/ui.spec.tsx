@@ -11,8 +11,21 @@ import { EmailEngine } from './extensions';
 import { htmlToJson, jsonToHtml } from './html';
 import { slashCommands } from './slash-commands';
 
-const edit = (html: string) =>
-  new Editor({ extensions: [EmailEngine], content: htmlToJson(html) });
+const editors: Editor[] = [];
+// A focus() still waiting for its animation frame would touch the document
+// after the environment is gone.
+afterEach(() => {
+  for (const editor of editors.splice(0)) editor.destroy();
+});
+
+const edit = (html: string) => {
+  const editor = new Editor({
+    extensions: [EmailEngine],
+    content: htmlToJson(html),
+  });
+  editors.push(editor);
+  return editor;
+};
 const output = (editor: Editor) => jsonToHtml(editor.getJSON());
 
 describe('the existing menus drive the new engine', () => {
@@ -79,11 +92,13 @@ describe('the existing menus drive the new engine', () => {
     expect(output(editor)).toBe(html);
 
     run('toggleBulletList');
-    expect(output(editor)).toContain('<td><ul><li>one</li></ul></td>');
+    expect(output(editor)).toContain(
+      '<td><ul><li style="margin:0">one</li></ul></td>',
+    );
     expect(editor.isActive('bulletList')).toBe(true);
     expect(editor.isActive('orderedList')).toBe(false);
     run('toggleBulletList');
-    expect(output(editor)).toContain('<td><p>one</p></td>');
+    expect(output(editor)).toBe(html);
 
     select('two');
     expect(run('toggleOrderedList')).toBe(false);
@@ -91,6 +106,25 @@ describe('the existing menus drive the new engine', () => {
       false,
     );
     expect(output(editor)).toContain('<td>two</td>');
+  });
+
+  it('keeps the attributes of a block toggled into a list or quote and back', () => {
+    const html = '<p style="margin:0" class="x">one</p>';
+    const editor = edit(html);
+    editor.commands.setTextSelection(2);
+    editor.commands.toggleBulletList();
+    expect(output(editor)).toBe(
+      '<ul><li style="margin:0" class="x">one</li></ul>',
+    );
+    editor.commands.toggleBulletList();
+    expect(output(editor)).toBe(html);
+    editor.commands.setTextSelection(2);
+    editor.commands.toggleBlockquote();
+    expect(output(editor)).toBe(
+      '<blockquote><p style="margin:0" class="x">one</p></blockquote>',
+    );
+    editor.commands.toggleBlockquote();
+    expect(output(editor)).toBe(html);
   });
 
   it('toggles quote, code block and uppercase', () => {

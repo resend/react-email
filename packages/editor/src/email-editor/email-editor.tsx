@@ -42,7 +42,7 @@ export interface EmailEditorProps {
   /**
    * `lossless` edits the email's own HTML inside a frame and writes back
    * exactly what it was given. `content` is then the email HTML, and `theme`,
-   * `placeholder` and `onUploadImage` do not apply.
+   * `placeholder`, `bubbleMenu` and `onUploadImage` do not apply.
    */
   engine?: 'classic' | 'lossless';
   content?: Content;
@@ -164,9 +164,9 @@ const LosslessEmailEditor = forwardRef<EmailEditorRef, EmailEditorProps>(
       <EmailFrame
         className={className}
         content={
-          typeof content === 'string' || (content && !Array.isArray(content))
-            ? content
-            : '<p></p>'
+          Array.isArray(content)
+            ? { type: 'doc', content }
+            : content || '<p></p>'
         }
         editable={editable}
         extensions={extensions}

@@ -229,6 +229,43 @@ describe('editor UI inside the canvas', () => {
     await screen.unmount();
   });
 
+  it('styles the bubble menu inside the frame with the theme of the host page', async () => {
+    let handle: EmailEditorRef | undefined;
+    const screen = await render(
+      <EmailEditor
+        engine="lossless"
+        content="<p>hello world</p>"
+        onReady={(ref) => {
+          handle = ref;
+        }}
+      />,
+    );
+    await expect
+      .poll(() => handle?.editor?.view.dom.childElementCount)
+      .toBeGreaterThan(0);
+    const editor = handle!.editor!;
+    const menu = () =>
+      editor.view.dom.ownerDocument.querySelector<HTMLElement>(
+        '[data-re-bubble-menu]',
+      );
+    editor.view.focus();
+    editor.commands.setTextSelection({ from: 1, to: 6 });
+    await expect
+      .poll(() => {
+        const element = menu();
+        return element && getComputedStyle(element).visibility === 'visible'
+          ? element.getBoundingClientRect().width
+          : 0;
+      })
+      .toBeGreaterThan(0);
+    const style = getComputedStyle(menu()!);
+    expect(style.display).toBe('flex');
+    expect(style.backgroundColor).not.toBe('rgba(0, 0, 0, 0)');
+    expect(await handle!.getEmailHTML()).toBe('<p>hello world</p>');
+    await idle();
+    await screen.unmount();
+  });
+
   it('runs the existing EmailEditor on the lossless engine', async () => {
     const html = await commands.baseline('01-Barebone/welcome.tsx');
     let handle: EmailEditorRef | undefined;

@@ -9,7 +9,7 @@ import {
   useState,
 } from 'react';
 import { EmailEngine } from './extensions';
-import { htmlToJson } from './html';
+import { htmlToJson, sourceDoctype } from './html';
 
 // ProseMirror's cursor helpers (separator images, trailing break) are taken out
 // of the flow: next to a block-level image each one would add an empty line the
@@ -24,7 +24,10 @@ img.ProseMirror-separator{position:absolute!important;border:none!important;marg
 `;
 
 export interface EmailFrameProps
-  extends Omit<ComponentProps<'iframe'>, 'content' | 'srcDoc' | 'children'> {
+  extends Omit<
+    ComponentProps<'iframe'>,
+    'content' | 'srcDoc' | 'children' | 'ref'
+  > {
   content: string | JSONContent;
   /** Editor UI such as `<BubbleMenu />`, it reads the editor from context. */
   children?: ReactNode;
@@ -51,10 +54,15 @@ export function EmailFrame({
   const latest = useRef({ content, extensions, editable, onReady });
   latest.current = { content, extensions, editable, onReady };
 
-  const json = typeof content === 'string' ? htmlToJson(content) : content;
-  const head = json.content?.[0];
-  const doctype = head?.type === 'head' ? head.attrs?.doctype : '';
-  const srcDoc = `${/^<!doctype[^<>]*>$/i.test(doctype) ? doctype : '<!DOCTYPE html>'}<html><head><style>${FRAME_CSS}${css.replace(/<\/style/gi, '')}</style></head><body></body></html>`;
+  // Read from the source rather than parsed: rendering must not need a DOM.
+  const head = typeof content === 'string' ? undefined : content.content?.[0];
+  const doctype =
+    typeof content === 'string'
+      ? sourceDoctype(content)
+      : head?.type === 'head'
+        ? head.attrs?.doctype
+        : '';
+  const srcDoc = `${/^<!doctype[^<>]*>$/i.test(doctype) ? doctype : '<!DOCTYPE html>'}<html><head><style>${FRAME_CSS}</style></head><body></body></html>`;
 
   useEffect(() => {
     const iframe = frame.current;
@@ -71,6 +79,36 @@ export function EmailFrame({
       const { body } = document;
       if (editor.current?.view.dom === body) return;
       editor.current?.destroy();
+      // The menus render inside the frame, out of reach of the host's theme.
+      // .tiptap rules stay behind, they would restyle the email itself, and the
+      // variables are copied as values: the host's selectors match nothing here.
+      const rules: string[] = [];
+      const variables = new Set<string>();
+      for (const sheet of iframe.ownerDocument.styleSheets) {
+        try {
+          for (const { cssText } of sheet.cssRules) {
+            for (const [name] of cssText.matchAll(/--re-[\w-]+/g)) {
+              variables.add(name);
+            }
+            if (
+              cssText.includes('[data-re-') &&
+              !/\.tiptap|\.ProseMirror/.test(cssText)
+            ) {
+              rules.push(cssText);
+            }
+          }
+        } catch {}
+      }
+      const style = document.createElement('style');
+      style.textContent = rules.join('\n');
+      document.head.append(style);
+      const theme = getComputedStyle(iframe);
+      for (const name of variables) {
+        document.documentElement.style.setProperty(
+          name,
+          theme.getPropertyValue(name),
+        );
+      }
       const options = latest.current;
       editor.current = new Editor({
         element: { mount: body },
@@ -94,6 +132,15 @@ export function EmailFrame({
       setMounted(null);
     };
   }, [srcDoc]);
+
+  useEffect(() => {
+    const document = mounted?.view.dom.ownerDocument;
+    if (!document) return;
+    const style = document.createElement('style');
+    style.textContent = css;
+    document.head.append(style);
+    return () => style.remove();
+  }, [mounted, css]);
 
   useEffect(() => {
     editor.current?.setEditable(editable);

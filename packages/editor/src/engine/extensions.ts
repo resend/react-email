@@ -3,19 +3,27 @@ import {
   type Attribute,
   type CommandProps,
   commands as coreCommands,
+  createNodeFromContent,
   Extension,
   Mark,
   Node,
 } from '@tiptap/core';
 import { Dropcursor, Gapcursor, UndoRedo } from '@tiptap/extensions';
-import type { Mark as ProseMirrorMark, ResolvedPos } from '@tiptap/pm/model';
+import { GapCursor } from '@tiptap/pm/gapcursor';
+import type {
+  Mark as ProseMirrorMark,
+  Node as ProseMirrorNode,
+  ResolvedPos,
+} from '@tiptap/pm/model';
 import {
   type EditorState,
   NodeSelection,
   Plugin,
   PluginKey,
+  Selection,
   TextSelection,
 } from '@tiptap/pm/state';
+import type { Mappable } from '@tiptap/pm/transform';
 import { Decoration, DecorationSet } from '@tiptap/pm/view';
 import {
   type Attributes,
@@ -38,11 +46,21 @@ declare module '@tiptap/core' {
   }
 }
 
-const INERT_TAGS = new Set(['meta', 'base', 'title']);
+const INERT_TAGS = new Set(['meta', 'base', 'title', 'animate', 'set']);
 const SPLITTABLE_TAGS = new Set(['p', 'li', 'div', 'dt', 'dd']);
 const BLOCK_TAGS =
   'div table thead tbody tfoot tr td th ul ol li blockquote section article header footer main nav center pre figure';
 const HIDDEN = 'display:none!important';
+const GAPLESS_TAGS = new Set([
+  'table',
+  'thead',
+  'tbody',
+  'tfoot',
+  'tr',
+  'ul',
+  'ol',
+]);
+const CELL = /^t[dh]$/;
 
 const tag = (fallback: string): Attribute => ({
   default: fallback,
@@ -50,14 +68,16 @@ const tag = (fallback: string): Attribute => ({
   parseHTML: (element) => element.localName,
 });
 
+const bag = (element: HTMLElement) =>
+  Object.fromEntries(
+    Array.from(element.attributes, ({ name, value }) => [name, value]),
+  );
+
 const attributes = (keepOnSplit = true): Attribute => ({
   default: {},
   rendered: false,
   keepOnSplit,
-  parseHTML: (element) =>
-    Object.fromEntries(
-      Array.from(element.attributes, ({ name, value }) => [name, value]),
-    ),
+  parseHTML: bag,
 });
 
 const source: Attribute = {
@@ -67,7 +87,7 @@ const source: Attribute = {
 };
 
 const canRender = (name: unknown): name is string =>
-  isSafeTag(name) && !INERT_TAGS.has(name);
+  isSafeTag(name) && !INERT_TAGS.has(name.toLowerCase());
 
 const hidden = (hole: boolean) =>
   hole
@@ -80,7 +100,7 @@ const selectors = (tags: string) =>
 const Document = Node.create({
   name: 'doc',
   topNode: true,
-  content: 'head? block+',
+  content: 'head? block+ (head | block)*',
 });
 
 const Text = Node.create({ name: 'text', group: 'inline' });
@@ -97,6 +117,7 @@ const Head = Node.create({
       html: { default: {}, ...plain },
       attributes: { default: {}, ...plain },
       body: { default: {}, ...plain },
+      comments: { default: [], ...plain },
     };
   },
   renderHTML: () => ['div', { style: HIDDEN, 'data-email': 'head' }, 0],
@@ -124,8 +145,23 @@ const Paragraph = Node.create({
   priority: 1000,
   group: 'block',
   content: 'inline*',
-  addAttributes: () => ({ tag: tag('p'), attributes: attributes(), source }),
-  parseHTML: () => [{ tag: 'p' }],
+  addAttributes: () => ({
+    tag: {
+      ...tag('p'),
+      parseHTML: (element) =>
+        element.dataset.email === 'run' ? '' : element.localName,
+    },
+    attributes: {
+      ...attributes(),
+      parseHTML: (element) =>
+        element.dataset.email === 'run' ? {} : bag(element),
+    },
+    source,
+  }),
+  parseHTML: () => [
+    { tag: 'p' },
+    { tag: 'span[data-email="run"]', priority: 70 },
+  ],
   renderHTML({ node }) {
     const name = node.attrs.tag;
     if (!name) {
@@ -213,7 +249,7 @@ const InlineContainer = Node.create({
       tag: name,
       priority: 60,
       getAttrs: (element: HTMLElement) =>
-        element.querySelector('img, br') ? null : false,
+        element.querySelector('img, br, [data-email-comment]') ? null : false,
     })),
   renderHTML: ({ node }) =>
     canRender(node.attrs.tag)
@@ -244,9 +280,51 @@ const Comment = Node.create({
   inline: true,
   atom: true,
   selectable: false,
-  addAttributes: () => ({ data: { default: '', rendered: false } }),
-  renderHTML: () => hidden(false),
+  addAttributes: () => ({
+    data: {
+      default: '',
+      rendered: false,
+      parseHTML: (element) => {
+        try {
+          return String(
+            JSON.parse(
+              decodeURIComponent(
+                element.getAttribute('data-email-comment') ?? '',
+              ),
+            ),
+          );
+        } catch {
+          return '';
+        }
+      },
+    },
+  }),
+  parseHTML: () => [{ tag: 'span[data-email-comment]', priority: 70 }],
+  renderHTML: ({ node }) => [
+    'span',
+    {
+      style: HIDDEN,
+      // JSON escapes a lone surrogate, which encodeURIComponent throws on.
+      'data-email-comment': encodeURIComponent(
+        JSON.stringify(String(node.attrs.data)),
+      ),
+    },
+  ],
 });
+
+const besideComment = (state: EditorState, direction: -1 | 1) => {
+  const { $from, empty } = state.selection;
+  if (!empty || !$from.parent.isTextblock) return false;
+  const $edge = state.doc.resolve(
+    direction < 0 ? $from.before() : $from.after(),
+  );
+  const sibling = direction < 0 ? $edge.nodeBefore : $edge.nodeAfter;
+  return (
+    $from.pos === (direction < 0 ? $from.start() : $from.end()) &&
+    sibling?.type.name === 'commentBlock' &&
+    sibling.attrs.data != null
+  );
+};
 
 const CommentBlock = Node.create({
   name: 'commentBlock',
@@ -258,6 +336,16 @@ const CommentBlock = Node.create({
     space: { default: '', rendered: false },
   }),
   renderHTML: () => hidden(false),
+  // The comment is invisible, joining into it would delete half of an
+  // Outlook conditional wrapper without any change on the canvas.
+  addCommands() {
+    return {
+      joinBackward: () => (props) =>
+        besideComment(props.state, -1) || coreCommands.joinBackward()(props),
+      joinForward: () => (props) =>
+        besideComment(props.state, 1) || coreCommands.joinForward()(props),
+    };
+  },
 });
 
 const blockDepth = ($position: ResolvedPos) => {
@@ -274,27 +362,41 @@ function linkNode(
   bag: Attributes | null,
 ) {
   const { selection } = state;
-  if (!(selection instanceof NodeSelection) || !selection.node.isInline) {
-    return false;
-  }
-  const { $from, node } = selection;
   const container = state.schema.nodes.inlineContainer;
-  const parent = $from.parent;
-  const linked = parent.type === container && parent.attrs.tag === 'a';
-  if (!linked && !bag) return false;
+  const linkDepth = ($position: ResolvedPos) => {
+    let depth = $position.depth;
+    while (
+      depth > 0 &&
+      !(
+        $position.node(depth).type === container &&
+        $position.node(depth).attrs.tag === 'a'
+      )
+    ) {
+      depth--;
+    }
+    return depth;
+  };
+  const $from = linkDepth(selection.$from) ? selection.$from : selection.$to;
+  const depth = linkDepth($from);
+  const image =
+    selection instanceof NodeSelection && selection.node.isInline
+      ? selection.node
+      : null;
+  if (!depth && !(image && bag)) return false;
   if (!dispatch) return true;
-  if (linked && bag) {
-    tr.setNodeMarkup($from.before(), null, {
+  const parent = $from.node(depth);
+  if (depth && bag) {
+    tr.setNodeMarkup($from.before(depth), null, {
       ...parent.attrs,
       attributes: { ...parent.attrs.attributes, ...bag },
     });
-  } else if (linked) {
-    tr.replaceWith($from.before(), $from.after(), parent.content);
-  } else {
+  } else if (depth) {
+    tr.replaceWith($from.before(depth), $from.after(depth), parent.content);
+  } else if (image) {
     tr.replaceWith(
       selection.from,
       selection.to,
-      container.create({ tag: 'a', attributes: bag }, node),
+      container.create({ tag: 'a', attributes: bag }, image),
     );
   }
   return true;
@@ -307,20 +409,20 @@ function inlineMarks(
 ): { marks: ProseMirrorMark[]; all: boolean } {
   const { from, to, empty, $from } = state.selection;
   const find = (marks: readonly ProseMirrorMark[]) =>
-    marks.find(
+    marks.filter(
       (mark) =>
         mark.type.name === 'inline' && mark.attrs.tag === name && match(mark),
     );
   if (empty) {
-    const mark = find(state.storedMarks ?? $from.marks());
-    return { marks: mark ? [mark] : [], all: Boolean(mark) };
+    const marks = find(state.storedMarks ?? $from.marks());
+    return { marks, all: marks.length > 0 };
   }
   const marks: ProseMirrorMark[] = [];
   let all = true;
   state.doc.nodesBetween(from, to, (node) => {
     if (!node.isText) return;
-    const mark = find(node.marks);
-    if (mark) marks.push(mark);
+    const found = find(node.marks);
+    if (found.length) marks.push(...found);
     else all = false;
   });
   return { marks, all: all && marks.length > 0 };
@@ -333,6 +435,7 @@ const Inline = Mark.create({
     tag: tag('span'),
     attributes: attributes(),
     key: { default: 0, rendered: false },
+    depth: { default: 0, rendered: false },
   }),
   parseHTML: () => selectors(Array.from(INLINE_TAGS).join(' ')),
   renderHTML: ({ mark }) =>
@@ -349,12 +452,20 @@ const Inline = Mark.create({
         if (!dispatch) return true;
         const mark = this.type.create({ tag: name, attributes: bag });
         if (empty) {
-          if (all) tr.removeStoredMark(marks[0]);
+          if (all) for (const existing of marks) tr.removeStoredMark(existing);
           else tr.addStoredMark(mark);
         } else if (all) {
           for (const existing of marks) tr.removeMark(from, to, existing);
         } else {
-          tr.addMark(from, to, mark);
+          state.doc.nodesBetween(from, to, (node, position) => {
+            if (!node.isText || node.marks.some((own) => marks.includes(own)))
+              return;
+            tr.addMark(
+              Math.max(position, from),
+              Math.min(position + node.nodeSize, to),
+              mark,
+            );
+          });
         }
         return true;
       };
@@ -398,6 +509,16 @@ const Inline = Mark.create({
           // the other inline elements and split it at each of them.
           const link = this.type.create({ tag: 'a', attributes: bag });
           state.doc.nodesBetween(from, to, (node, position) => {
+            if (
+              node.type.name === 'inlineContainer' &&
+              node.attrs.tag === 'a'
+            ) {
+              tr.setNodeMarkup(position, null, {
+                ...node.attrs,
+                attributes: { ...node.attrs.attributes, ...bag },
+              });
+              return false;
+            }
             if (!node.isText) return;
             const start = Math.max(from, position);
             const end = Math.min(to, position + node.nodeSize);
@@ -413,42 +534,105 @@ const Inline = Mark.create({
         (declarations) =>
         ({ state, tr, dispatch }) => {
           const { selection } = state;
-          const depth = blockDepth(selection.$from);
-          if (!(selection instanceof NodeSelection) && !depth) return false;
-          const position =
-            selection instanceof NodeSelection
-              ? selection.from
-              : selection.$from.before(depth);
-          const node = tr.doc.nodeAt(position);
-          if (!node || !('attributes' in node.attrs)) return false;
-          // shortcut: splits on ";" so a value holding one (a data: url) breaks, upgrade to a CSS parser if that shows up.
-          const style = new Map(
-            String(node.attrs.attributes.style ?? '')
-              .split(';')
-              .filter((declaration) => declaration.includes(':'))
-              .map((declaration): [string, string] => {
-                const colon = declaration.indexOf(':');
-                return [
-                  declaration.slice(0, colon).trim(),
-                  declaration.slice(colon + 1).trim(),
-                ];
-              }),
-          );
-          for (const [property, value] of Object.entries(declarations)) {
-            if (value == null) style.delete(property);
-            else style.set(property, value);
+          const positions: number[] = [];
+          if (selection instanceof NodeSelection) {
+            positions.push(selection.from);
+          } else {
+            state.doc.nodesBetween(
+              selection.from,
+              selection.to,
+              (node, position) => {
+                if (node.isTextblock) positions.push(position);
+              },
+            );
           }
-          const css = Array.from(style, (entry) => entry.join(':')).join(';');
-          const { style: _, ...rest } = node.attrs.attributes;
-          if (dispatch) {
-            tr.setNodeMarkup(position, null, {
-              ...node.attrs,
-              attributes: css ? { ...node.attrs.attributes, style: css } : rest,
-            });
+          let merged = false;
+          for (const position of positions) {
+            const node = tr.doc.nodeAt(position);
+            if (!node || !('attributes' in node.attrs)) continue;
+            merged = true;
+            // shortcut: splits on ";" so a value holding one (a data: url) breaks, upgrade to a CSS parser if that shows up.
+            const style = new Map(
+              String(node.attrs.attributes.style ?? '')
+                .split(';')
+                .filter((declaration) => declaration.includes(':'))
+                .map((declaration): [string, string] => {
+                  const colon = declaration.indexOf(':');
+                  return [
+                    declaration.slice(0, colon).trim(),
+                    declaration.slice(colon + 1).trim(),
+                  ];
+                }),
+            );
+            for (const [property, value] of Object.entries(declarations)) {
+              if (value == null) style.delete(property);
+              else style.set(property, value);
+            }
+            const css = Array.from(style, (entry) => entry.join(':')).join(';');
+            const { style: _, ...rest } = node.attrs.attributes;
+            if (dispatch) {
+              tr.setNodeMarkup(position, null, {
+                ...node.attrs,
+                attributes: css
+                  ? { ...node.attrs.attributes, style: css }
+                  : rest,
+              });
+            }
           }
-          return true;
+          return merged;
         },
     };
+  },
+  // Collaboration syncs the marks of a text node as an unordered set, so the
+  // nesting order travels in depth and is restored from it on arrival.
+  addProseMirrorPlugins() {
+    return [
+      new Plugin({
+        appendTransaction: (transactions, _, state) => {
+          if (!transactions.some((transaction) => transaction.docChanged)) {
+            return null;
+          }
+          const remote = transactions.some(
+            (transaction) =>
+              transaction.getMeta('y-sync$') || transaction.getMeta('history$'),
+          );
+          const { tr } = state;
+          state.doc.descendants((node, position) => {
+            if (!node.isText || !node.marks.length) return;
+            const ordered = remote
+              ? [...node.marks].sort((a, b) => a.attrs.depth - b.attrs.depth)
+              : node.marks;
+            let linked = false;
+            const kept = ordered.filter((mark) => {
+              if (mark.attrs.tag !== 'a') return true;
+              const first = !linked;
+              linked = true;
+              return first;
+            });
+            const marks = remote
+              ? kept
+              : kept.map((mark, depth) =>
+                  mark.attrs.depth === depth
+                    ? mark
+                    : mark.type.create({ ...mark.attrs, depth }),
+                );
+            if (
+              marks.length === node.marks.length &&
+              marks.every((mark, index) => mark === node.marks[index])
+            ) {
+              return;
+            }
+            const end = position + node.nodeSize;
+            // Innermost first, so that undoing these steps adds them back in order.
+            for (const mark of [...node.marks].reverse()) {
+              tr.removeMark(position, end, mark);
+            }
+            for (const mark of marks) tr.addMark(position, end, mark);
+          });
+          return tr.steps.length ? tr : null;
+        },
+      }),
+    ];
   },
   addKeyboardShortcuts() {
     return {
@@ -497,16 +681,36 @@ function crossesLayout($a: ResolvedPos, $b: ResolvedPos) {
   const a = blockDepth($a);
   const b = blockDepth($b);
   if (!a || !b || $a.start(a) === $b.start(b)) return false;
-  const cell = /^t[dh]$/;
   return (
     $a.start(a - 1) !== $b.start(b - 1) ||
-    cell.test($a.node(a).attrs.tag) ||
-    cell.test($b.node(b).attrs.tag)
+    CELL.test($a.node(a).attrs.tag) ||
+    CELL.test($b.node(b).attrs.tag)
   );
 }
 
 // A text selection may only span blocks that share a parent. Anything wider
 // would let one keystroke delete half a table row or merge two layout cells.
+// A TextSelection collapses on the first mapping when an end is not in a textblock.
+class BlockSelection extends Selection {
+  map(doc: ProseMirrorNode, mapping: Mappable): Selection {
+    const $from = doc.resolve(mapping.map(this.from, -1));
+    const $to = doc.resolve(mapping.map(this.to));
+    return $from.pos < $to.pos
+      ? new BlockSelection($from, $to)
+      : TextSelection.between($from, $to);
+  }
+  eq(other: Selection) {
+    return (
+      other instanceof BlockSelection &&
+      other.from === this.from &&
+      other.to === this.to
+    );
+  }
+  toJSON() {
+    return TextSelection.between(this.$anchor, this.$head).toJSON();
+  }
+}
+
 const StructuredSelection = Extension.create({
   name: 'structuredSelection',
   addProseMirrorPlugins() {
@@ -522,8 +726,26 @@ const StructuredSelection = Extension.create({
             const doc = tr.docs[index];
             return !crossesLayout(doc.resolve(from), doc.resolve(to));
           }),
-        appendTransaction: (_, __, state) => {
+        props: {
+          handleDOMEvents: {
+            submit: (_, event) => {
+              event.preventDefault();
+              return true;
+            },
+          },
+        },
+        appendTransaction: (_, oldState, state) => {
           const { selection } = state;
+          if (
+            selection instanceof GapCursor &&
+            GAPLESS_TAGS.has(selection.$head.parent.attrs.tag)
+          ) {
+            const direction = selection.head < oldState.selection.head ? -1 : 1;
+            const next =
+              Selection.findFrom(selection.$head, direction) ??
+              Selection.findFrom(selection.$head, -direction);
+            return next && state.tr.setSelection(next);
+          }
           if (!(selection instanceof TextSelection) || selection.empty) {
             return null;
           }
@@ -541,23 +763,48 @@ const StructuredSelection = Extension.create({
       }),
     ];
   },
-  addKeyboardShortcuts() {
+  addCommands() {
     return {
-      'Mod-a': ({ editor }) => {
-        const { $from } = editor.state.selection;
-        const depth = blockDepth($from);
-        if (!depth) return false;
-        const parent = $from.node(depth - 1);
-        let from = -1;
-        let to = -1;
-        parent.forEach((child, offset) => {
-          if (!child.isTextblock) return;
-          const start = $from.start(depth - 1) + offset + 1;
-          if (from < 0) from = start;
-          to = start + child.content.size;
-        });
-        return editor.commands.setTextSelection({ from, to });
-      },
+      // The default selects the whole document, head included, so one
+      // keystroke would replace the doctype, styles and layout.
+      selectAll:
+        () =>
+        ({ state, tr, dispatch }) => {
+          const { $from } = state.selection;
+          const block = blockDepth($from);
+          const depth = block || $from.depth + 1;
+          let from = -1;
+          let to = -1;
+          let text = false;
+          if (block && CELL.test($from.node(block).attrs.tag)) {
+            from = $from.start(depth);
+            to = $from.end(depth);
+            text = true;
+          } else {
+            $from.node(depth - 1).forEach((child, offset) => {
+              if (!child.isTextblock && child.type.name !== 'voidElement') {
+                return;
+              }
+              text ||= child.isTextblock;
+              const start =
+                $from.start(depth - 1) + offset + (child.isTextblock ? 1 : 0);
+              if (from < 0) from = start;
+              to =
+                start +
+                (child.isTextblock ? child.content.size : child.nodeSize);
+            });
+          }
+          if (text && dispatch) {
+            const $start = tr.doc.resolve(from);
+            const $end = tr.doc.resolve(to);
+            tr.setSelection(
+              $start.parent.isTextblock && $end.parent.isTextblock
+                ? TextSelection.create(tr.doc, from, to)
+                : new BlockSelection($start, $end),
+            );
+          }
+          return true;
+        },
     };
   },
 });
@@ -665,13 +912,15 @@ const Compatibility = Extension.create({
         const depth = listDepth($from, tag);
         if (depth) {
           // shortcut: only a one-item list is turned back into text, upgrade to lifting the item out when lists get their own editing.
-          const list = $from.node(depth);
-          if (list.childCount !== 1 || block.type !== paragraph) return false;
+          if (block.type !== paragraph) return false;
+          for (let level = depth; level < $from.depth; level++) {
+            if ($from.node(level).childCount !== 1) return false;
+          }
           if (dispatch) {
             tr.replaceWith(
               $from.before(depth),
               $from.after(depth),
-              paragraph.create({ tag: 'p' }, block.content),
+              paragraph.create({ ...block.attrs, tag: 'p' }, block.content),
             );
           }
           return true;
@@ -684,7 +933,7 @@ const Compatibility = Extension.create({
             $from.after(),
             element.create(
               { tag },
-              paragraph.create({ tag: item }, block.content),
+              paragraph.create({ ...block.attrs, tag: item }, block.content),
             ),
           );
           tr.setSelection(
@@ -697,6 +946,41 @@ const Compatibility = Extension.create({
       // Lifting a block out of its ancestors would pull text out of the
       // layout tables an email is made of.
       clearNodes: () => () => true,
+      // A cell or list item holding only text is one textblock, a block
+      // inserted there would land next to it, straight inside the row or list.
+      insertContent: (value, options) => (props) => {
+        const { state, tr, dispatch } = props;
+        const { $from } = state.selection;
+        const depth = blockDepth($from);
+        const block = depth ? $from.node(depth) : null;
+        if (
+          dispatch &&
+          block?.type.name === 'paragraph' &&
+          /^(td|th|li|dt|dd)$/.test(block.attrs.tag)
+        ) {
+          const content = createNodeFromContent(value, state.schema, {
+            parseOptions: options?.parseOptions,
+          });
+          const nodes = 'isBlock' in content ? [content] : content.content;
+          if (nodes.some((node) => node.isBlock)) {
+            const position = $from.before(depth);
+            const { tag, attributes } = block.attrs;
+            tr.setNodeMarkup(position, null, { tag: '', attributes: {} });
+            const range = tr.doc
+              .resolve(position)
+              .blockRange(tr.doc.resolve(position + block.nodeSize));
+            if (range) {
+              tr.wrap(range, [
+                {
+                  type: state.schema.nodes.element,
+                  attrs: { tag, attributes },
+                },
+              ]);
+            }
+          }
+        }
+        return coreCommands.insertContent(value, options)(props);
+      },
       toggleHeading:
         ({ level }) =>
         (props) => {
