@@ -31,6 +31,8 @@ export interface EmailTheme extends Box {
   lineHeight: number;
   headingColor: string | null;
   headingWeight: number;
+  h2Weight?: number | null;
+  h3Weight?: number | null;
   headingLineHeight: number;
   h1Size: number;
   h2Size: number;
@@ -42,11 +44,33 @@ export interface EmailTheme extends Box {
   buttonRadius: number;
   buttonPaddingX: number;
   buttonPaddingY: number;
+  buttonFontSize: number;
+  buttonWeight: number;
   imageRadius: number;
+  paragraphPaddingTop: number;
+  paragraphPaddingBottom: number;
+  h1PaddingTop: number;
+  h2PaddingTop: number;
+  h3PaddingTop: number;
+  listIndent: number;
+  listPaddingBottom: number;
+  listItemPaddingTop: number;
+  listItemPaddingBottom: number;
+  dividerColor: string;
+  dividerThickness: number;
+  dividerSpacing: number;
+  blockquoteColor: string;
+  blockquoteFontSize: number;
+  blockquoteBorderColor: string;
   customCss: string;
 }
 
-export interface TextBlockAttrs extends Partial<Box> {
+export interface TextBlockAttrs {
+  paddingTop?: number | null;
+  paddingRight?: number | null;
+  paddingBottom?: number | null;
+  paddingLeft?: number | null;
+  backgroundColor?: string | null;
   align?: Align | null;
   fontSize?: number | null;
   lineHeight?: number | null;
@@ -54,8 +78,19 @@ export interface TextBlockAttrs extends Partial<Box> {
   color?: string | null;
 }
 
+export interface ListAttrs {
+  color?: string | null;
+  paddingBottom?: number | null;
+}
+
+export interface ListItemAttrs {
+  paddingTop?: number | null;
+  paddingBottom?: number | null;
+}
+
 export interface SectionAttrs extends Box {
   backgroundColor: string | null;
+  color?: string | null;
   borderRadius: number;
   align: Align | null;
 }

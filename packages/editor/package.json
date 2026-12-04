@@ -152,6 +152,7 @@
   "devDependencies": {
     "@testing-library/react": "16.3.2",
     "@tiptap/extension-collaboration": "^3.32.2",
+    "@tiptap/extension-emoji": "3.32.2",
     "@tiptap/y-tiptap": "^3.3.1",
     "@types/node": "catalog:",
     "@types/prismjs": "1.26.6",

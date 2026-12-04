@@ -1,14 +1,15 @@
-import { type Attribute, mergeAttributes } from '@tiptap/core';
+import { type Attribute, Extension, mergeAttributes } from '@tiptap/core';
 import Heading from '@tiptap/extension-heading';
 import Paragraph from '@tiptap/extension-paragraph';
-import { styleToCss, textBlockStyle } from './styles';
+import { listItemStyle, listStyle, styleToCss, textBlockStyle } from './styles';
 import type { TextBlockAttrs } from './types';
 
 export const textBlockDefaults: Required<TextBlockAttrs> = {
-  paddingTop: 0,
-  paddingRight: 0,
-  paddingBottom: 0,
-  paddingLeft: 0,
+  paddingTop: null,
+  paddingRight: null,
+  paddingBottom: null,
+  paddingLeft: null,
+  backgroundColor: null,
   align: null,
   fontSize: null,
   lineHeight: null,
@@ -81,3 +82,43 @@ export const EmailHeading = Heading.extend({
     ];
   },
 }).configure({ levels: [1, 2, 3] });
+
+function cssAttribute(
+  key: string,
+  toStyle: (attrs: Record<string, unknown>) => Record<string, string>,
+): Attribute {
+  return {
+    default: null,
+    parseHTML: (element) => typedAttrsOf(element)[key] ?? null,
+    renderHTML: (attrs) => {
+      if (attrs[key] === null || attrs[key] === undefined) return {};
+      const css = styleToCss(toStyle({ [key]: attrs[key] }));
+      return {
+        style: css,
+        'data-attrs': JSON.stringify({ [key]: attrs[key] }),
+      };
+    },
+  };
+}
+
+export const EmailListAttributes = Extension.create({
+  name: 'emailListAttributes',
+  addGlobalAttributes() {
+    return [
+      {
+        types: ['bulletList', 'orderedList'],
+        attributes: {
+          color: cssAttribute('color', listStyle),
+          paddingBottom: cssAttribute('paddingBottom', listStyle),
+        },
+      },
+      {
+        types: ['listItem'],
+        attributes: {
+          paddingTop: cssAttribute('paddingTop', listItemStyle),
+          paddingBottom: cssAttribute('paddingBottom', listItemStyle),
+        },
+      },
+    ];
+  },
+});

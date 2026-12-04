@@ -221,6 +221,7 @@ export const EmailBody = Node.create({
 const sectionDefaults: SectionAttrs = {
   ...ZERO_BOX,
   backgroundColor: null,
+  color: null,
   borderRadius: 0,
   align: null,
 };

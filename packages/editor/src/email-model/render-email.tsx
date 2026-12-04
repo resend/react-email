@@ -14,6 +14,8 @@ import { layoutDefaults } from './nodes';
 import {
   bodyStyle,
   fontFaceCss,
+  listItemStyle,
+  listStyle,
   mergeStyles,
   type Style,
   type ThemedElement,
@@ -124,7 +126,8 @@ class EmailRenderer {
 
   private inline(content: JSONContent[] | undefined): React.ReactNode {
     if (!content || content.length === 0) return <br />;
-    return content.map((node, index) => {
+    const trailingBreak = content[content.length - 1]?.type === 'hardBreak';
+    const nodes = content.map((node, index) => {
       if (node.type === 'hardBreak') return <br key={index} />;
       if (node.type !== 'text') return null;
       const marks = [...(node.marks ?? [])].sort(
@@ -134,16 +137,18 @@ class EmailRenderer {
       for (const mark of marks) rendered = this.mark(mark, rendered, index);
       return <React.Fragment key={index}>{rendered}</React.Fragment>;
     });
+    return trailingBreak ? [...nodes, <br key="trailing" />] : nodes;
   }
 
   private textBlock(
-    tag: 'p' | 'h1' | 'h2' | 'h3' | 'li',
+    tag: 'p' | 'h1' | 'h2' | 'h3',
     node: JSONContent,
     key: React.Key,
+    inList = false,
   ) {
     const attrs = withDefaults<TextBlockAttrs>(textBlockDefaults, node.attrs);
     const style = mergeStyles(
-      this.themed(tag === 'li' ? 'p' : tag),
+      this.themed(inList ? 'listParagraph' : tag),
       textBlockStyle(attrs),
     );
     return React.createElement(
@@ -157,7 +162,7 @@ class EmailRenderer {
     return (content ?? []).map((node, index) => this.block(node, index));
   }
 
-  block(node: JSONContent, key: React.Key): React.ReactNode {
+  block(node: JSONContent, key: React.Key, nested = false): React.ReactNode {
     switch (node.type) {
       case 'paragraph':
         return this.textBlock('p', node, key);
@@ -170,13 +175,27 @@ class EmailRenderer {
         const tag = node.type === 'bulletList' ? 'ul' : 'ol';
         return React.createElement(
           tag,
-          { key, style: toReactStyle(this.themed(tag)) },
+          {
+            key,
+            style: toReactStyle(
+              mergeStyles(
+                this.themed(tag),
+                nested ? this.themed('nestedList') : undefined,
+                listStyle(node.attrs ?? {}),
+              ),
+            ),
+          },
           (node.content ?? []).map((item, itemIndex) => (
-            <li key={itemIndex} style={toReactStyle(this.themed('li'))}>
+            <li
+              key={itemIndex}
+              style={toReactStyle(
+                mergeStyles(this.themed('li'), listItemStyle(item.attrs ?? {})),
+              )}
+            >
               {(item.content ?? []).map((child, childIndex) =>
                 child.type === 'paragraph'
-                  ? this.textBlock('p', child, childIndex)
-                  : this.block(child, childIndex),
+                  ? this.textBlock('p', child, childIndex, true)
+                  : this.block(child, childIndex, true),
               )}
             </li>
           )),

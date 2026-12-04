@@ -1,4 +1,5 @@
 import type { Editor, JSONContent } from '@tiptap/core';
+import { gitHubEmojis } from '@tiptap/extension-emoji';
 import { EditorContent, useEditor, useEditorState } from '@tiptap/react';
 import { useEffect, useMemo } from 'react';
 import {
@@ -8,6 +9,16 @@ import {
 } from '../src/email-model';
 import { EmailInspector } from './inspector';
 import { publish } from './lab-api';
+
+const emojiByName = new Map(
+  gitHubEmojis.flatMap((item) =>
+    item.emoji
+      ? [item.name, ...item.shortcodes].map(
+          (code) => [code, item.emoji!] as const,
+        )
+      : [],
+  ),
+);
 
 function isEmailModel(doc: JSONContent) {
   return doc.content?.[0]?.type === 'emailBody';
@@ -99,7 +110,9 @@ export function EmailLab({
   const { doc, convertMs } = useMemo(() => {
     if (isEmailModel(content)) return { doc: content, convertMs: 0 };
     const start = performance.now();
-    const converted = convertLegacyDocument(content);
+    const converted = convertLegacyDocument(content, {
+      emoji: (name) => emojiByName.get(name),
+    });
     return { doc: converted, convertMs: performance.now() - start };
   }, [content]);
 

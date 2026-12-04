@@ -13,7 +13,11 @@ import {
   EmailRow,
   EmailSection,
 } from './nodes';
-import { EmailHeading, EmailParagraph } from './text-nodes';
+import {
+  EmailHeading,
+  EmailListAttributes,
+  EmailParagraph,
+} from './text-nodes';
 
 export interface EmailModelKitOptions {
   undoRedo: boolean;
@@ -119,6 +123,7 @@ export const EmailModelKit = Extension.create<EmailModelKitOptions>({
       EmailDivider,
       EmailParagraph,
       EmailHeading,
+      EmailListAttributes,
       TextStyle,
       Color,
       Superscript,

@@ -90,6 +90,146 @@ describe('legacy conversion', () => {
   });
 });
 
+describe('legacy conversion of real-template content', () => {
+  const findAll = (node: JSONContent, type: string): JSONContent[] => [
+    ...(node.type === type ? [node] : []),
+    ...(node.content ?? []).flatMap((child) => findAll(child, type)),
+  ];
+  const convertBody = (content: JSONContent[], styles?: unknown[]) =>
+    convertLegacyDocument(
+      {
+        type: 'doc',
+        content: [
+          ...(styles
+            ? [{ type: 'globalContent', attrs: { data: { styles } } }]
+            : []),
+          { type: 'container', content },
+        ],
+      },
+      { emoji: (name) => (name === 'tada' ? '🎉' : null) },
+    );
+
+  it('keeps emoji, variables and mentions as text', () => {
+    const doc = convertBody([
+      {
+        type: 'paragraph',
+        content: [
+          { type: 'emoji', attrs: { name: 'tada' } },
+          { type: 'emoji', attrs: { name: 'unknown_one' } },
+          { type: 'text', text: ' hi ' },
+          { type: 'variable', attrs: { id: '{{{first_name}}}' } },
+        ],
+      },
+    ]);
+    const [paragraph] = findAll(doc, 'paragraph');
+    expect(paragraph!.content!.map((node) => node.text).join('')).toBe(
+      '🎉:unknown_one: hi {{{first_name}}}',
+    );
+  });
+
+  it('drops a trailing line break the current email never shows', () => {
+    const doc = convertBody([
+      {
+        type: 'paragraph',
+        content: [{ type: 'text', text: 'a' }, { type: 'hardBreak' }],
+      },
+    ]);
+    const [paragraph] = findAll(doc, 'paragraph');
+    expect(paragraph!.content!.map((node) => node.type)).toEqual(['text']);
+  });
+
+  it('reads em spacing against the theme font size', () => {
+    const doc = convertBody(
+      [
+        {
+          type: 'paragraph',
+          attrs: { style: 'margin-bottom: 8px' },
+          content: [{ type: 'text', text: 'a' }],
+        },
+      ],
+      [
+        {
+          id: 'typography',
+          classReference: 'body',
+          inputs: [
+            { prop: 'fontSize', value: 20, unit: 'px', classReference: 'body' },
+          ],
+        },
+      ],
+    );
+    expect(doc.content![0]!.attrs!.fontSize).toBe(20);
+    const [paragraph] = findAll(doc, 'paragraph');
+    expect(paragraph!.attrs!.paddingBottom).toBe(18);
+    expect(paragraph!.attrs!.paddingTop).toBeNull();
+  });
+
+  it('carries pasted list styles and keeps full-width images unsized', () => {
+    const doc = convertBody([
+      {
+        type: 'bulletList',
+        attrs: { style: 'color: rgb(34, 34, 34); padding-bottom: 1em' },
+        content: [
+          {
+            type: 'listItem',
+            attrs: { style: 'padding: 0px' },
+            content: [
+              { type: 'paragraph', content: [{ type: 'text', text: 'a' }] },
+            ],
+          },
+        ],
+      },
+      { type: 'image', attrs: { src: 'https://x/y.png', width: '100%' } },
+    ]);
+    const [list] = findAll(doc, 'bulletList');
+    expect(list!.attrs).toEqual({
+      color: 'rgb(34, 34, 34)',
+      paddingBottom: 14,
+    });
+    expect(list!.content![0]!.attrs).toEqual({ paddingTop: 0 });
+    expect(findAll(doc, 'emailImage')[0]!.attrs!.width).toBeNull();
+  });
+
+  it('keeps the browser spacing around legacy dividers', () => {
+    const doc = convertBody([{ type: 'horizontalRule', attrs: { style: '' } }]);
+    expect(findAll(doc, 'emailDivider')[0]!.attrs).toMatchObject({
+      paddingTop: 7,
+      paddingBottom: 21,
+    });
+  });
+
+  it('renders list styles in both the canvas and the email', async () => {
+    const doc = convertBody([
+      {
+        type: 'bulletList',
+        attrs: { style: 'color: #222222' },
+        content: [
+          {
+            type: 'listItem',
+            attrs: { style: 'padding: 0px' },
+            content: [
+              { type: 'paragraph', content: [{ type: 'text', text: 'a' }] },
+            ],
+          },
+        ],
+      },
+    ]);
+    const { html } = await renderEmail(doc);
+    expect(html).toMatch(/<ul style="[^"]*color:#222222/);
+    expect(html).toMatch(/<li style="[^"]*padding-top:0px/);
+    const editor = createEditor(doc);
+    const dom = DOMSerializer.fromSchema(editor.schema).serializeFragment(
+      editor.state.doc.content,
+      { document },
+    );
+    const container = document.createElement('div');
+    container.append(dom);
+    expect(container.querySelector('ul')!.getAttribute('style')).toContain(
+      'color: #222222',
+    );
+    editor.destroy();
+  });
+});
+
 describe('sent email', () => {
   it('renders typed sizes into the HTML without editor-only styles', async () => {
     const { html } = await renderEmail(cartDoc());
@@ -283,6 +423,6 @@ describe('spaces', () => {
         },
       ],
     });
-    expect(html).toContain('<p style="margin:0"> a   b</p>');
+    expect(html).toContain('padding-bottom:7px"> a   b</p>');
   });
 });

@@ -5,6 +5,8 @@ import type {
   DividerAttrs,
   EmailTheme,
   ImageAttrs,
+  ListAttrs,
+  ListItemAttrs,
   SectionAttrs,
   TextBlockAttrs,
 } from './types';
@@ -45,6 +47,7 @@ export function sectionStyle(attrs: SectionAttrs): Style {
   const style: Style = { ...padding(attrs) };
   if (attrs.borderRadius) style.borderRadius = px(attrs.borderRadius);
   if (attrs.backgroundColor) style.backgroundColor = attrs.backgroundColor;
+  if (attrs.color) style.color = attrs.color;
   if (attrs.align) style.textAlign = attrs.align;
   return style;
 }
@@ -112,6 +115,26 @@ export function dividerStyle(attrs: DividerAttrs): Style {
   };
 }
 
+export function listStyle(attrs: ListAttrs): Style {
+  const style: Style = {};
+  if (attrs.color) style.color = attrs.color;
+  if (attrs.paddingBottom !== null && attrs.paddingBottom !== undefined) {
+    style.paddingBottom = px(attrs.paddingBottom);
+  }
+  return style;
+}
+
+export function listItemStyle(attrs: ListItemAttrs): Style {
+  const style: Style = {};
+  if (attrs.paddingTop !== null && attrs.paddingTop !== undefined) {
+    style.paddingTop = px(attrs.paddingTop);
+  }
+  if (attrs.paddingBottom !== null && attrs.paddingBottom !== undefined) {
+    style.paddingBottom = px(attrs.paddingBottom);
+  }
+  return style;
+}
+
 export function textBlockStyle(attrs: TextBlockAttrs): Style {
   const style: Style = {};
   for (const key of [
@@ -121,8 +144,9 @@ export function textBlockStyle(attrs: TextBlockAttrs): Style {
     'paddingLeft',
   ] as const) {
     const value = attrs[key];
-    if (value != null && value !== 0) style[key] = px(value);
+    if (value != null) style[key] = px(value);
   }
+  if (attrs.backgroundColor) style.backgroundColor = attrs.backgroundColor;
   if (attrs.fontSize != null) style.fontSize = px(attrs.fontSize);
   if (attrs.lineHeight != null) style.lineHeight = `${attrs.lineHeight}%`;
   if (attrs.letterSpacing != null)
@@ -142,30 +166,46 @@ export type ThemedElement =
   | 'img'
   | 'ul'
   | 'ol'
+  | 'nestedList'
   | 'li'
+  | 'listParagraph'
   | 'blockquote'
   | 'pre'
   | 'code';
 
 export function themeStyle(element: ThemedElement, theme: EmailTheme): Style {
-  const heading = (size: number): Style => ({
+  const heading = (
+    size: number,
+    paddingTop: number,
+    weight?: number | null,
+  ): Style => ({
     margin: '0',
+    padding: '0',
+    paddingTop: px(paddingTop),
     fontSize: px(size),
     lineHeight: `${theme.headingLineHeight}%`,
-    fontWeight: String(theme.headingWeight),
+    fontWeight: String(weight ?? theme.headingWeight),
     ...(theme.headingFontFamily ? { fontFamily: theme.headingFontFamily } : {}),
     ...(theme.headingColor ? { color: theme.headingColor } : {}),
     whiteSpace: 'pre-wrap',
   });
   switch (element) {
     case 'p':
-      return { margin: '0', whiteSpace: 'pre-wrap' };
+      return {
+        margin: '0',
+        padding: '0',
+        paddingTop: px(theme.paragraphPaddingTop),
+        paddingBottom: px(theme.paragraphPaddingBottom),
+        whiteSpace: 'pre-wrap',
+      };
+    case 'listParagraph':
+      return { margin: '0', padding: '0' };
     case 'h1':
-      return heading(theme.h1Size);
+      return heading(theme.h1Size, theme.h1PaddingTop);
     case 'h2':
-      return heading(theme.h2Size);
+      return heading(theme.h2Size, theme.h2PaddingTop, theme.h2Weight);
     case 'h3':
-      return heading(theme.h3Size);
+      return heading(theme.h3Size, theme.h3PaddingTop, theme.h3Weight);
     case 'a':
       return {
         color: theme.linkColor,
@@ -180,20 +220,37 @@ export function themeStyle(element: ThemedElement, theme: EmailTheme): Style {
         paddingBottom: px(theme.buttonPaddingY),
         paddingLeft: px(theme.buttonPaddingX),
         paddingRight: px(theme.buttonPaddingX),
+        fontSize: px(theme.buttonFontSize),
+        fontWeight: String(theme.buttonWeight),
         whiteSpace: 'pre-wrap',
       };
     case 'img':
       return { borderRadius: px(theme.imageRadius) };
     case 'ul':
     case 'ol':
-      return { margin: '0', paddingLeft: '26px' };
-    case 'li':
-      return { margin: '0', whiteSpace: 'pre-wrap' };
-    case 'blockquote':
       return {
         margin: '0',
-        paddingLeft: '12px',
-        borderLeft: '3px solid #d1d5db',
+        padding: '0',
+        paddingLeft: px(theme.listIndent),
+        paddingBottom: px(theme.listPaddingBottom),
+      };
+    case 'nestedList':
+      return { paddingBottom: '0' };
+    case 'li':
+      return {
+        margin: '0',
+        padding: '0',
+        paddingTop: px(theme.listItemPaddingTop),
+        paddingBottom: px(theme.listItemPaddingBottom),
+        whiteSpace: 'pre-wrap',
+      };
+    case 'blockquote':
+      return {
+        margin: `${px(theme.blockquoteFontSize)} 40px ${px(theme.blockquoteFontSize)} 0`,
+        fontSize: px(theme.blockquoteFontSize),
+        paddingLeft: px(Math.round(theme.blockquoteFontSize * 0.8 * 100) / 100),
+        borderLeft: `3px solid ${theme.blockquoteBorderColor}`,
+        color: theme.blockquoteColor,
       };
     case 'pre':
       return {
@@ -224,7 +281,9 @@ const THEMED_SELECTORS: Record<ThemedElement, string> = {
   img: 'img',
   ul: 'ul',
   ol: 'ol',
+  nestedList: 'li ul, li ol',
   li: 'li',
+  listParagraph: 'li p',
   blockquote: 'blockquote',
   pre: 'pre',
   code: ':not(pre) > code',

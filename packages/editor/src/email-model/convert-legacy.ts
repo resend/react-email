@@ -1,7 +1,23 @@
 import type { JSONContent } from '@tiptap/core';
 import { inlineCssToJs } from '../utils/styles';
-import { DEFAULT_THEME } from './theme';
+import {
+  type CssRecord,
+  type LegacyTheme,
+  legacyTheme,
+  lineHeightPercent,
+  type Side,
+  sideValue,
+  toPx,
+} from './legacy-theme';
 import type { Align, EmailTheme, FontFace } from './types';
+
+export interface ConvertLegacyOptions {
+  emoji?: (name: string) => string | null | undefined;
+}
+
+let context: LegacyTheme = legacyTheme(undefined);
+let options: ConvertLegacyOptions = {};
+const SIDES: Side[] = ['Top', 'Right', 'Bottom', 'Left'];
 
 type Attrs = Record<string, unknown>;
 
@@ -41,32 +57,46 @@ function parseStyle(node: JSONContent) {
   >;
 }
 
-function boxFrom(style: Record<string, string>) {
-  const shorthand = style.padding?.split(/\s+/).map((v) => num(v) ?? 0);
-  const [t, r, b, l] = shorthand
-    ? [
-        shorthand[0],
-        shorthand[1] ?? shorthand[0],
-        shorthand[2] ?? shorthand[0],
-        shorthand[3] ?? shorthand[1] ?? shorthand[0],
-      ]
-    : [0, 0, 0, 0];
-  return {
-    paddingTop: num(style.paddingTop) ?? t ?? 0,
-    paddingRight: num(style.paddingRight) ?? r ?? 0,
-    paddingBottom: num(style.paddingBottom) ?? b ?? 0,
-    paddingLeft: num(style.paddingLeft) ?? l ?? 0,
+function boxFrom(style: CssRecord, emPx = context.basePx) {
+  const box = {
+    paddingTop: 0,
+    paddingRight: 0,
+    paddingBottom: 0,
+    paddingLeft: 0,
   };
+  for (const side of SIDES) {
+    box[`padding${side}`] = toPx(sideValue(style, 'padding', side), emPx) ?? 0;
+  }
+  return box;
 }
 
-function lineHeightPercent(value: string | undefined, fontSize: number | null) {
-  if (!value) return null;
-  if (value.endsWith('%')) return num(value);
-  if (value.endsWith('px') && fontSize) {
-    return Math.round(((num(value) ?? 0) / fontSize) * 100);
+type TextKey = 'paragraph' | 'listParagraph' | 'h1' | 'h2' | 'h3';
+
+function themeTextDefaults(key: TextKey) {
+  const theme = context.theme;
+  switch (key) {
+    case 'paragraph':
+      return {
+        size: theme.fontSize,
+        lineHeight: theme.lineHeight,
+        Top: theme.paragraphPaddingTop,
+        Bottom: theme.paragraphPaddingBottom,
+      };
+    case 'listParagraph':
+      return {
+        size: theme.fontSize,
+        lineHeight: theme.lineHeight,
+        Top: 0,
+        Bottom: 0,
+      };
+    default:
+      return {
+        size: theme[`${key}Size`],
+        lineHeight: theme.headingLineHeight,
+        Top: theme[`${key}PaddingTop`],
+        Bottom: 0,
+      };
   }
-  const unitless = num(value);
-  return unitless === null ? null : Math.round(unitless * 100);
 }
 
 function alignOf(value: unknown): Align | null {
@@ -75,19 +105,70 @@ function alignOf(value: unknown): Align | null {
     : null;
 }
 
-function textAttrs(node: JSONContent): Attrs {
+function textAttrs(node: JSONContent, key: TextKey, parentPx: number): Attrs {
   const style = parseStyle(node);
-  const fontSize = num(style.fontSize);
-  return {
-    ...boxFrom(style),
-    fontSize,
-    lineHeight: lineHeightPercent(style.lineHeight, fontSize),
-    letterSpacing: num(style.letterSpacing),
+  const themed = context.css[key] ?? {};
+  const defaults = themeTextDefaults(key);
+  const size =
+    toPx(style.fontSize, parentPx) ??
+    toPx(themed.fontSize, parentPx) ??
+    parentPx;
+  const result: Attrs = {
+    fontSize: Math.abs(size - defaults.size) > 0.01 ? size : null,
+    lineHeight: null,
+    letterSpacing: toPx(style.letterSpacing, size),
     color: style.color ?? null,
+    backgroundColor: style.backgroundColor ?? null,
     align: alignOf(
       node.attrs?.alignment ?? node.attrs?.align ?? style.textAlign,
     ),
   };
+  const lineHeight =
+    lineHeightPercent(style.lineHeight, size) ??
+    lineHeightPercent(themed.lineHeight, size);
+  if (lineHeight !== null && Math.abs(lineHeight - defaults.lineHeight) > 0.5) {
+    result.lineHeight = lineHeight;
+  }
+  for (const side of SIDES) {
+    const inlinePadding = toPx(sideValue(style, 'padding', side), size);
+    const margin = toPx(sideValue(style, 'margin', side), size) ?? 0;
+    const themedPadding = toPx(sideValue(themed, 'padding', side), size) ?? 0;
+    const value = (inlinePadding ?? themedPadding) + margin;
+    const fallback =
+      side === 'Top' ? defaults.Top : side === 'Bottom' ? defaults.Bottom : 0;
+    result[`padding${side}`] = Math.abs(value - fallback) > 0.01 ? value : null;
+  }
+  return result;
+}
+
+function listAttrs(node: JSONContent, parentPx: number, nested: boolean) {
+  const style = parseStyle(node);
+  const attrs: Attrs = {};
+  if (style.color) attrs.color = style.color;
+  const bottom = toPx(sideValue(style, 'padding', 'Bottom'), parentPx);
+  const themed = nested ? 0 : context.theme.listPaddingBottom;
+  if (bottom !== null && Math.abs(bottom - themed) > 0.01) {
+    attrs.paddingBottom = bottom;
+  }
+  return Object.keys(attrs).length ? { attrs } : {};
+}
+
+function listItemAttrs(node: JSONContent, parentPx: number) {
+  const style = parseStyle(node);
+  const attrs: Attrs = {};
+  const defaults = {
+    Top: context.theme.listItemPaddingTop,
+    Bottom: context.theme.listItemPaddingBottom,
+  };
+  for (const side of ['Top', 'Bottom'] as const) {
+    const padding = toPx(sideValue(style, 'padding', side), parentPx);
+    if (padding === null) continue;
+    const value =
+      padding + (toPx(sideValue(style, 'margin', side), parentPx) ?? 0);
+    if (Math.abs(value - defaults[side]) > 0.01)
+      attrs[`padding${side}`] = value;
+  }
+  return Object.keys(attrs).length ? { attrs } : {};
 }
 
 function convertMarks(marks: JSONContent['marks']) {
@@ -128,6 +209,15 @@ function convertInline(content: JSONContent[] | undefined): JSONContent[] {
       });
     } else if (node.type === 'hardBreak') {
       result.push({ type: 'hardBreak' });
+    } else if (node.type === 'emoji') {
+      const name = String(node.attrs?.name ?? '');
+      const text = options.emoji?.(name) ?? `:${name}:`;
+      if (text)
+        result.push({ type: 'text', text, marks: convertMarks(node.marks) });
+    } else if (node.type === 'variable' || node.type === 'mention') {
+      const text = String(node.attrs?.id ?? node.attrs?.label ?? '');
+      if (text)
+        result.push({ type: 'text', text, marks: convertMarks(node.marks) });
     } else if (node.content) {
       result.push(...convertInline(node.content));
     }
@@ -135,11 +225,16 @@ function convertInline(content: JSONContent[] | undefined): JSONContent[] {
   return result;
 }
 
-function paragraph(node: JSONContent): JSONContent {
+function paragraph(
+  node: JSONContent,
+  key: TextKey = 'paragraph',
+  parentPx = context.basePx,
+): JSONContent {
   const content = convertInline(node.content);
+  if (content.at(-1)?.type === 'hardBreak') content.pop();
   return {
     type: 'paragraph',
-    attrs: textAttrs(node),
+    attrs: textAttrs(node, key, parentPx),
     ...(content.length ? { content } : {}),
   };
 }
@@ -158,27 +253,44 @@ function dropInvisibleTrailingParagraph(blocks: JSONContent[]) {
   return blocks;
 }
 
-function convertBlocks(content: JSONContent[] | undefined): JSONContent[] {
+function convertBlocks(
+  content: JSONContent[] | undefined,
+  parentPx = context.basePx,
+  inList = false,
+): JSONContent[] {
   const result: JSONContent[] = [];
   for (const node of content ?? []) {
-    result.push(...convertBlock(node));
+    result.push(...convertBlock(node, parentPx, inList));
   }
   return result;
 }
 
-function convertBlock(node: JSONContent): JSONContent[] {
+function imageWidth(value: unknown): number | null {
+  if (value === undefined || value === null || value === '') return null;
+  if (String(value).trim().endsWith('%')) return null;
+  return num(value);
+}
+
+function convertBlock(
+  node: JSONContent,
+  parentPx = context.basePx,
+  inList = false,
+): JSONContent[] {
   switch (node.type) {
     case 'paragraph':
-      return [paragraph(node)];
+      return [
+        paragraph(node, inList ? 'listParagraph' : 'paragraph', parentPx),
+      ];
     case 'heading': {
-      const converted = paragraph(node);
+      const level = Math.min(Math.max(Number(node.attrs?.level ?? 1), 1), 3);
+      const converted = paragraph(node, `h${level}` as TextKey, parentPx);
       return [
         {
           ...converted,
           type: 'heading',
           attrs: {
             ...converted.attrs,
-            level: Math.min(Math.max(Number(node.attrs?.level ?? 1), 1), 3),
+            level,
           },
         },
       ];
@@ -188,17 +300,22 @@ function convertBlock(node: JSONContent): JSONContent[] {
       return [
         {
           type: node.type,
+          ...listAttrs(node, parentPx, inList),
           content: (node.content ?? []).map((item) => {
-            const blocks = convertBlocks(item.content);
+            const blocks = convertBlocks(item.content, parentPx, true);
             if (blocks[0]?.type !== 'paragraph') {
               blocks.unshift({ type: 'paragraph', attrs: {} });
             }
-            return { type: 'listItem', content: blocks };
+            return {
+              type: 'listItem',
+              ...listItemAttrs(item, parentPx),
+              content: blocks,
+            };
           }),
         },
       ];
     case 'blockquote': {
-      const blocks = convertBlocks(node.content);
+      const blocks = convertBlocks(node.content, parentPx);
       return [
         {
           type: 'blockquote',
@@ -213,21 +330,24 @@ function convertBlock(node: JSONContent): JSONContent[] {
           content: (node.content ?? []).filter((t) => t.type === 'text'),
         },
       ];
+    case 'plot':
     case 'image': {
       const style = parseStyle(node);
       return [
         {
           type: 'emailImage',
           attrs: {
-            src: node.attrs?.src ?? '',
+            src: node.attrs?.src ?? node.attrs?.internal_imageSource ?? '',
             alt: node.attrs?.alt ?? '',
-            width: num(node.attrs?.width),
-            height: num(node.attrs?.height),
+            width: imageWidth(node.attrs?.width),
+            height: imageWidth(node.attrs?.width)
+              ? num(node.attrs?.height)
+              : null,
             href: node.attrs?.href || null,
             align:
               alignOf(node.attrs?.alignment ?? node.attrs?.align) ?? 'left',
-            borderRadius: null,
-            ...boxFrom(style),
+            borderRadius: toPx(style.borderRadius, parentPx),
+            ...boxFrom(style, parentPx),
           },
         },
       ];
@@ -254,12 +374,46 @@ function convertBlock(node: JSONContent): JSONContent[] {
       ];
     }
     case 'divider':
-    case 'horizontalRule':
-      return [{ type: 'emailDivider' }];
+    case 'horizontalRule': {
+      const style = parseStyle(node);
+      const theme = context.theme;
+      const themed = context.css.hr ?? {};
+      const below =
+        toPx(sideValue(style, 'padding', 'Bottom'), parentPx) ??
+        toPx(sideValue(themed, 'padding', 'Bottom'), parentPx) ??
+        theme.dividerSpacing;
+      return [
+        {
+          type: 'emailDivider',
+          attrs: {
+            paddingTop:
+              toPx(sideValue(style, 'margin', 'Top'), parentPx) ?? parentPx / 2,
+            paddingRight: 0,
+            paddingLeft: 0,
+            paddingBottom:
+              below +
+              (toPx(sideValue(style, 'margin', 'Bottom'), parentPx) ??
+                parentPx / 2),
+            color:
+              /#[0-9a-f]{3,8}|rgba?\([^)]*\)/i.exec(
+                String(style.borderColor ?? style.borderTop ?? ''),
+              )?.[0] ?? theme.dividerColor,
+            thickness:
+              toPx(style.borderTopWidth ?? style.borderWidth, parentPx) ??
+              theme.dividerThickness,
+          },
+        },
+      ];
+    }
+    case 'footer':
+      return convertBlocks(
+        node.content,
+        toPx(context.css.footer?.fontSize, parentPx) ?? parentPx,
+      );
     default:
       if (COLUMN_PARENTS.has(node.type ?? '')) return [convertRow(node)];
       if (LAYOUT_WRAPPERS.has(node.type ?? '') || node.content) {
-        return convertBlocks(node.content);
+        return convertBlocks(node.content, parentPx, inList);
       }
       return [];
   }
@@ -302,20 +456,6 @@ function convertRow(node: JSONContent): JSONContent {
   };
 }
 
-interface LegacyStyleInput {
-  prop: string;
-  value?: unknown;
-}
-interface LegacyStyle {
-  id: string;
-  inputs: LegacyStyleInput[];
-}
-
-function legacyValue(styles: LegacyStyle[], id: string, prop: string) {
-  return styles.find((s) => s.id === id)?.inputs.find((i) => i.prop === prop)
-    ?.value;
-}
-
 const FONT_FACE = /@font-face\s*\{([^}]*)\}/g;
 
 function parseRules(css: string) {
@@ -331,53 +471,8 @@ function parseRules(css: string) {
 }
 
 function themeFrom(global: JSONContent | undefined): Partial<EmailTheme> {
-  const data = (global?.attrs?.data ?? {}) as {
-    styles?: LegacyStyle[];
-    css?: string;
-  };
-  const styles = data.styles ?? [];
-  const theme: Partial<EmailTheme> = {};
-  const set = <K extends keyof EmailTheme>(key: K, value: unknown) => {
-    if (value === undefined || value === null || value === '') return;
-    const current = DEFAULT_THEME[key];
-    (theme as Attrs)[key] =
-      typeof current === 'number' ? (num(value) ?? current) : value;
-  };
-
-  set('width', legacyValue(styles, 'container', 'width'));
-  set('align', legacyValue(styles, 'container', 'align'));
-  for (const side of ['Top', 'Right', 'Bottom', 'Left'] as const) {
-    set(`padding${side}`, legacyValue(styles, 'container', `padding${side}`));
-  }
-  set('borderRadius', legacyValue(styles, 'container', 'borderRadius'));
-  set(
-    'contentBackgroundColor',
-    legacyValue(styles, 'container', 'backgroundColor'),
-  );
-  set('backgroundColor', legacyValue(styles, 'body', 'backgroundColor'));
-  set(
-    'textColor',
-    legacyValue(styles, 'typography', 'color') ??
-      legacyValue(styles, 'container', 'color'),
-  );
-  set('fontSize', legacyValue(styles, 'typography', 'fontSize'));
-  set('lineHeight', legacyValue(styles, 'typography', 'lineHeight'));
-  set('headingWeight', legacyValue(styles, 'h1', 'fontWeight'));
-  set('h1Size', legacyValue(styles, 'h1', 'fontSize'));
-  set('h2Size', legacyValue(styles, 'h2', 'fontSize'));
-  set('h3Size', legacyValue(styles, 'h3', 'fontSize'));
-  set('linkColor', legacyValue(styles, 'link', 'color'));
-  const decoration = legacyValue(styles, 'link', 'textDecoration');
-  if (decoration) theme.linkUnderline = decoration !== 'none';
-  set('imageRadius', legacyValue(styles, 'image', 'borderRadius'));
-  set(
-    'buttonBackgroundColor',
-    legacyValue(styles, 'button', 'backgroundColor'),
-  );
-  set('buttonColor', legacyValue(styles, 'button', 'color'));
-  set('buttonRadius', legacyValue(styles, 'button', 'borderRadius'));
-  set('buttonPaddingX', legacyValue(styles, 'button', 'paddingLeft'));
-  set('buttonPaddingY', legacyValue(styles, 'button', 'paddingTop'));
+  const data = (global?.attrs?.data ?? {}) as { css?: string };
+  const theme: Partial<EmailTheme> = { ...context.theme };
 
   let css = data.css ?? '';
   const fonts: FontFace[] = [];
@@ -431,8 +526,13 @@ function themeFrom(global: JSONContent | undefined): Partial<EmailTheme> {
   return theme;
 }
 
-export function convertLegacyDocument(doc: JSONContent): JSONContent {
+export function convertLegacyDocument(
+  doc: JSONContent,
+  convertOptions: ConvertLegacyOptions = {},
+): JSONContent {
   const global = doc.content?.find((node) => node.type === 'globalContent');
+  context = legacyTheme(global);
+  options = convertOptions;
   const sections: JSONContent[] = [];
   let loose: JSONContent[] = [];
 
@@ -500,7 +600,8 @@ function containerSections(nodes: JSONContent[] | undefined): JSONContent[] {
       attrs: {
         ...boxFrom(style),
         backgroundColor: style.backgroundColor ?? null,
-        borderRadius: num(style.borderRadius) ?? 0,
+        color: style.color ?? null,
+        borderRadius: toPx(style.borderRadius, context.basePx) ?? 0,
         align: alignOf(node.attrs?.align ?? node.attrs?.alignment),
       },
       content: convertBlocks(node.content),
