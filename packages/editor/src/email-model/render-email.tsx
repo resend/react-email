@@ -69,10 +69,22 @@ function withDefaults<T>(defaults: T, attrs: Record<string, unknown> = {}) {
   return result as T;
 }
 
-function toReactStyle(style: Style): React.CSSProperties {
-  if (style.whiteSpace !== 'pre-wrap') return style as React.CSSProperties;
-  const { whiteSpace: _canvasOnly, ...rest } = style;
-  return rest as React.CSSProperties;
+function toReactStyle(
+  style: Style,
+  outlookSpacing = false,
+): React.CSSProperties {
+  const { whiteSpace, ...rest } = style;
+  const result: Style = whiteSpace === 'pre-wrap' ? rest : { ...style };
+  if (result.lineHeight) result.msoLineHeightRule = 'exactly';
+  if (outlookSpacing) {
+    for (const side of ['Top', 'Bottom'] as const) {
+      const value = result[`padding${side}`];
+      if (value && Number.parseFloat(value) > 0) {
+        result[`msoMargin${side}Alt`] = value;
+      }
+    }
+  }
+  return result as React.CSSProperties;
 }
 
 export function preserveSpaces(text: string) {
@@ -188,7 +200,7 @@ class EmailRenderer {
     );
     return React.createElement(
       tag,
-      { key, style: toReactStyle(style) },
+      { key, style: toReactStyle(style, true) },
       this.inline(node.content),
     );
   }
@@ -218,6 +230,7 @@ class EmailRenderer {
                 nested ? this.themed('nestedList') : undefined,
                 listStyle(node.attrs ?? {}),
               ),
+              true,
             ),
           },
           (node.content ?? []).map((item, itemIndex) => (
@@ -225,6 +238,7 @@ class EmailRenderer {
               key={itemIndex}
               style={toReactStyle(
                 mergeStyles(this.themed('li'), listItemStyle(item.attrs ?? {})),
+                true,
               )}
             >
               {(item.content ?? []).map((child, childIndex) =>

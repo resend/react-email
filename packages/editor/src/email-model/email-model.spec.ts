@@ -248,6 +248,16 @@ describe('legacy conversion of real-template content', () => {
 });
 
 describe('sent email', () => {
+  it('mirrors vertical padding as Outlook-only margins and pins line height for Outlook', async () => {
+    const { html } = await renderEmail(cartDoc());
+    const paragraph = /<p style="([^"]*mso-margin-top-alt[^"]*)"/.exec(
+      html,
+    )![1]!;
+    const top = /padding-top:([\d.]+px)/.exec(paragraph)![1];
+    expect(paragraph).toContain(`mso-margin-top-alt:${top}`);
+    expect(html).toContain('mso-line-height-rule:exactly');
+  });
+
   it('renders typed sizes into the HTML without editor-only styles', async () => {
     const { html } = await renderEmail(cartDoc());
     expect(html).toContain('width="214"');
@@ -467,7 +477,7 @@ describe('spaces', () => {
         },
       ],
     });
-    expect(html).toContain('padding-bottom:7px"> a   b</p>');
+    expect(html).toContain('"> a   b</p>');
   });
 });
 
