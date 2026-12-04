@@ -307,7 +307,11 @@ export function mergeStyles(...styles: (Style | undefined)[]): Style {
 export function canvasThemeCss(theme: EmailTheme, scope: string): string {
   let css = `${scope}{white-space:normal;font-variant-ligatures:normal;font-feature-settings:normal;}\n`;
   for (const element of Object.keys(THEMED_SELECTORS) as ThemedElement[]) {
-    css += `${scope} ${THEMED_SELECTORS[element]}{${styleToCss(themeStyle(element, theme))}}\n`;
+    const selector = THEMED_SELECTORS[element]
+      .split(',')
+      .map((part) => `${scope} ${part.trim()}`)
+      .join(',');
+    css += `${selector}{${styleToCss(themeStyle(element, theme))}}\n`;
   }
   return css;
 }

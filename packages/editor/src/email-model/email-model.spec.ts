@@ -1,9 +1,19 @@
 import { type AnyExtension, Editor, type JSONContent } from '@tiptap/core';
 import Collaboration from '@tiptap/extension-collaboration';
-import { DOMParser, DOMSerializer } from '@tiptap/pm/model';
+import {
+  DOMParser,
+  DOMSerializer,
+  type Node as ProseMirrorNode,
+} from '@tiptap/pm/model';
 import * as Y from 'yjs';
 import cart from './__fixtures__/cart-legacy.json';
-import { convertLegacyDocument, EmailModelKit, renderEmail } from './index';
+import {
+  canvasThemeCss,
+  convertLegacyDocument,
+  EmailModelKit,
+  type EmailTheme,
+  renderEmail,
+} from './index';
 
 const cartDoc = () => convertLegacyDocument(cart as JSONContent);
 
@@ -272,6 +282,33 @@ describe('canvas theme', () => {
     expect(styles).toMatch(
       /\[data-email-body="\d+"\] h3\{[^}]*font-weight:400/,
     );
+    editor.destroy();
+  });
+  it('scopes every part of a grouped selector so nested lists lose their bottom padding', () => {
+    const css = canvasThemeCss(
+      cartDoc().content![0]!.attrs as EmailTheme,
+      '.scope',
+    );
+    expect(css).toContain('.scope li ul,.scope li ol{padding-bottom:0;}');
+  });
+
+  it('turns a pasted image into an email image', () => {
+    const editor = createEditor(cartDoc());
+    const parsed = DOMParser.fromSchema(editor.schema).parse(
+      Object.assign(document.createElement('div'), {
+        innerHTML:
+          '<img src="https://example.com/a.png" alt="pic" width="120">',
+      }),
+    );
+    let image: ProseMirrorNode | null = null;
+    parsed.descendants((node) => {
+      if (node.type.name === 'emailImage') image = node;
+    });
+    expect((image as ProseMirrorNode | null)?.attrs).toMatchObject({
+      src: 'https://example.com/a.png',
+      alt: 'pic',
+      width: 120,
+    });
     editor.destroy();
   });
 });

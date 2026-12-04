@@ -344,6 +344,25 @@ export const EmailImage = Node.create({
     return attrs(imageDefaults as unknown as Record<string, unknown>);
   },
   ...serializedNode('emailImage', true),
+  parseHTML() {
+    return [
+      ...serializedNode('emailImage', true).parseHTML(),
+      {
+        tag: 'img[src]',
+        getAttrs: (element: HTMLElement) => {
+          const width = Number.parseInt(
+            element.getAttribute('width') ?? '',
+            10,
+          );
+          return {
+            src: element.getAttribute('src') ?? '',
+            alt: element.getAttribute('alt') ?? '',
+            width: Number.isFinite(width) ? width : null,
+          };
+        },
+      },
+    ];
+  },
   addNodeView() {
     return ({ node }) =>
       new ShellView(node, (current) => {
