@@ -1,5 +1,11 @@
 # @react-email/ui
 
+## 6.11.20
+
+### Patch Changes
+
+- 1952515: Stop reporting relative image sources like `/static/...` as broken in the linter of previews made by `email build`.
+
 ## 6.11.19
 
 ### Patch Changes
