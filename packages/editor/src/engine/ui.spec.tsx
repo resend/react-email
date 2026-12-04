@@ -93,6 +93,33 @@ describe('the existing menus drive the new engine', () => {
     expect(output(editor)).toContain('<td>two</td>');
   });
 
+  it('toggles quote, code block and uppercase', () => {
+    const html = '<p>hello world</p>';
+    const editor = edit(html);
+    editor.commands.setTextSelection({ from: 1, to: 6 });
+
+    editor.chain().clearNodes().toggleBlockquote().run();
+    expect(output(editor)).toBe('<blockquote><p>hello world</p></blockquote>');
+    expect(editor.isActive('blockquote')).toBe(true);
+    editor.commands.toggleBlockquote();
+    expect(output(editor)).toBe(html);
+
+    editor.chain().clearNodes().toggleCodeBlock().run();
+    expect(output(editor)).toBe('<pre>hello world</pre>');
+    expect(editor.isActive('codeBlock')).toBe(true);
+    editor.commands.toggleCodeBlock();
+    expect(output(editor)).toBe(html);
+
+    editor.commands.setTextSelection({ from: 1, to: 6 });
+    editor.commands.toggleUppercase();
+    expect(output(editor)).toBe(
+      '<p><span style="text-transform:uppercase">hello</span> world</p>',
+    );
+    expect(editor.isActive('uppercase')).toBe(true);
+    editor.commands.toggleUppercase();
+    expect(output(editor)).toBe(html);
+  });
+
   it('aligns text from the bubble menu button', () => {
     const editor = edit('<p style="color:red">hello</p>');
     editor.commands.setTextSelection(2);

@@ -268,7 +268,16 @@ describe('editor UI inside the canvas', () => {
     expect(item()!.getBoundingClientRect().top).toBeGreaterThan(
       frame.getBoundingClientRect().top + caret.top,
     );
-    await userEvent.keyboard('button{Enter}');
+    await userEvent.keyboard('button');
+    await expect
+      .poll(() =>
+        Array.from(
+          document.querySelectorAll('[data-re-slash-command-item]'),
+          (element) => element.textContent,
+        ).join(),
+      )
+      .toMatch(/^Button[^,]*$/);
+    await userEvent.keyboard('{Enter}');
     await expect
       .poll(() => handle!.getEmailHTML())
       .toContain('</h1><a href="#"');

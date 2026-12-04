@@ -176,13 +176,14 @@ const LosslessEmailEditor = forwardRef<EmailEditorRef, EmailEditorProps>(
         }}
       >
         <BubbleMenu.Root>
-          <BubbleMenu.NodeSelector omit={['Quote', 'Code']} />
+          <BubbleMenu.NodeSelector />
           <BubbleMenu.ItemGroup>
             <BubbleMenu.Bold />
             <BubbleMenu.Italic />
             <BubbleMenu.Underline />
             <BubbleMenu.Strike />
             <BubbleMenu.Code />
+            <BubbleMenu.Uppercase />
           </BubbleMenu.ItemGroup>
           <BubbleMenu.LinkSelector />
           <BubbleMenu.ItemGroup>

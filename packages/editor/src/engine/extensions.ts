@@ -303,11 +303,13 @@ function linkNode(
 function inlineMarks(
   { state }: CommandProps,
   name: string,
+  match: (mark: ProseMirrorMark) => boolean = () => true,
 ): { marks: ProseMirrorMark[]; all: boolean } {
   const { from, to, empty, $from } = state.selection;
   const find = (marks: readonly ProseMirrorMark[]) =>
     marks.find(
-      (mark) => mark.type.name === 'inline' && mark.attrs.tag === name,
+      (mark) =>
+        mark.type.name === 'inline' && mark.attrs.tag === name && match(mark),
     );
   if (empty) {
     const mark = find(state.storedMarks ?? $from.marks());
@@ -570,7 +572,14 @@ const LEGACY: Record<string, string[]> = {
   link: ['a'],
 };
 
-const LISTS = { bulletList: 'ul', orderedList: 'ol' };
+const WRAPPERS = {
+  bulletList: 'ul',
+  orderedList: 'ol',
+  blockquote: 'blockquote',
+};
+const UPPERCASE = 'text-transform:uppercase';
+const uppercase = (mark: ProseMirrorMark) =>
+  /text-transform\s*:\s*uppercase/.test(mark.attrs.attributes.style ?? '');
 
 function listDepth($position: ResolvedPos, tag: string) {
   for (let depth = $position.depth - 1; depth > 0; depth--) {
@@ -618,8 +627,16 @@ const Compatibility = Extension.create({
     editor.isActive = (name: unknown, attributes?: object) => {
       if (legacy(name)) return legacyAttributes(editor.state, name) !== null;
       const { $from } = editor.state.selection;
-      if (name === 'bulletList' || name === 'orderedList') {
-        return listDepth($from, LISTS[name]) > 0;
+      if (typeof name === 'string' && Object.hasOwn(WRAPPERS, name)) {
+        return listDepth($from, WRAPPERS[name as keyof typeof WRAPPERS]) > 0;
+      }
+      if (name === 'codeBlock') return $from.parent.attrs.tag === 'pre';
+      if (name === 'uppercase') {
+        return inlineMarks(
+          { state: editor.state } as CommandProps,
+          'span',
+          uppercase,
+        ).all;
       }
       const alignment = (name as { alignment?: string } | null)?.alignment;
       if (alignment) {
@@ -640,7 +657,7 @@ const Compatibility = Extension.create({
   },
   addCommands() {
     const toggleList =
-      (tag: string) =>
+      (tag: string, item = 'li') =>
       ({ state, tr, dispatch }: CommandProps) => {
         const { $from } = state.selection;
         const { element, paragraph } = state.schema.nodes;
@@ -667,7 +684,7 @@ const Compatibility = Extension.create({
             $from.after(),
             element.create(
               { tag },
-              paragraph.create({ tag: 'li' }, block.content),
+              paragraph.create({ tag: item }, block.content),
             ),
           );
           tr.setSelection(
@@ -691,6 +708,42 @@ const Compatibility = Extension.create({
             coreCommands.toggleNode('heading', 'paragraph', { level })(props)
           );
         },
+      toggleBlockquote: () => toggleList('blockquote', 'p'),
+      toggleCodeBlock:
+        () =>
+        ({ state, tr, dispatch }) => {
+          const { $from } = state.selection;
+          const { type, attrs } = $from.parent;
+          if (type.name !== 'paragraph' || !/^(p|pre)$/.test(attrs.tag)) {
+            return false;
+          }
+          if (dispatch) {
+            tr.setNodeMarkup($from.before(), null, {
+              ...attrs,
+              tag: attrs.tag === 'p' ? 'pre' : 'p',
+            });
+          }
+          return true;
+        },
+      toggleUppercase: () => (props) => {
+        const { state, tr, dispatch } = props;
+        const { from, to, empty } = state.selection;
+        const { marks, all } = inlineMarks(props, 'span', uppercase);
+        if (empty) return false;
+        if (!dispatch) return true;
+        if (all) for (const mark of marks) tr.removeMark(from, to, mark);
+        else {
+          tr.addMark(
+            from,
+            to,
+            state.schema.marks.inline.create({
+              tag: 'span',
+              attributes: { style: UPPERCASE },
+            }),
+          );
+        }
+        return true;
+      },
       toggleBulletList: () => toggleList('ul'),
       toggleOrderedList: () => toggleList('ol'),
       extendMarkRange: (type, attributes) => (props) => {
