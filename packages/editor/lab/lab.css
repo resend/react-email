@@ -211,6 +211,24 @@ body {
   width: 100%;
   border: 0;
 }
+.lab-preview-device {
+  flex: 1;
+  display: flex;
+  min-height: 0;
+}
+.lab-preview-device.mobile {
+  justify-content: center;
+  padding: 16px;
+  background: #f4f4f5;
+}
+.lab-preview-device.mobile .lab-preview-frame {
+  flex: none;
+  width: 375px;
+  max-width: 100%;
+  border: 1px solid #d4d4d8;
+  border-radius: 24px;
+  background: #fff;
+}
 .email-canvas {
   outline: none;
 }

@@ -2,6 +2,7 @@ export * from './convert-legacy';
 export * from './extra-components';
 export * from './extras';
 export * from './kit';
+export * from './mobile';
 export * from './nodes';
 export * from './render-email';
 export * from './styles';

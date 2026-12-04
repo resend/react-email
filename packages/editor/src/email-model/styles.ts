@@ -40,6 +40,7 @@ export function containerStyle(theme: EmailTheme): Style {
     msoLineHeightRule: 'exactly',
     color: theme.textColor,
     overflowWrap: 'break-word',
+    wordBreak: 'break-word',
     ...padding(theme),
   };
 }

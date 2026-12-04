@@ -12,7 +12,9 @@ import {
   convertLegacyDocument,
   EmailModelKit,
   type EmailTheme,
+  mobileFontSize,
   renderEmail,
+  withMobileRules,
 } from './index';
 
 const cartDoc = () => convertLegacyDocument(cart as JSONContent);
@@ -712,5 +714,41 @@ describe('block commands', () => {
     });
     expect(types).toEqual(['paragraph', 'paragraph', 'emailDivider']);
     editor.destroy();
+  });
+});
+
+describe('mobile rules', () => {
+  const theme = { fontSize: 14 } as EmailTheme;
+
+  it('scales body text and caps large headings on phones', () => {
+    expect(mobileFontSize(14, 14)).toBe(16);
+    expect(mobileFontSize(12, 14)).toBe(13.71);
+    expect(mobileFontSize(31.5, 14)).toBe(31.5);
+    expect(mobileFontSize(60, 14)).toBe(36);
+    expect(mobileFontSize(16, 16)).toBe(16);
+  });
+
+  it('adds phone styles without changing the desktop inline styles', () => {
+    const html = withMobileRules(
+      '<html><head></head><body><table style="font-size:14px;padding-left:32px;padding-right:32px"><tbody><tr><td data-id="__react-email-column" style="vertical-align:top"><h1 style="font-size:60px">Big</h1><img src="a.png" width="600" style="display:block;max-width:100%"/><img src="b.png" style="max-width:100%"/><img src="icon.png" width="24" style="display:block"/></td></tr></tbody></table></body></html>',
+      theme,
+    );
+    expect(html).toContain('<meta name="viewport"');
+    expect(html).toContain('class="m-f14 m-px"');
+    expect(html).toContain('style="font-size:14px;padding-left:32px');
+    expect(html).toContain('.m-f14{font-size:16px !important}');
+    expect(html).toContain('.m-f60{font-size:36px !important}');
+    expect(html).toContain('width:100%;max-width:600px;height:auto');
+    expect(html).toContain('src="b.png" style="max-width:100%" class="m-img"');
+    expect(html).toContain('src="icon.png" width="24" style="display:block"/>');
+    expect(html).toContain('class="m-col"');
+    expect(html).toContain('@media only screen and (max-width:480px)');
+  });
+
+  it('applies the rules to rendered emails', async () => {
+    const { html } = await renderEmail(cartDoc());
+    expect(html).toContain('<meta name="viewport"');
+    expect(html).toMatch(/\.m-f14\{font-size:16px !important\}/);
+    expect(html).toContain('word-break:break-word');
   });
 });

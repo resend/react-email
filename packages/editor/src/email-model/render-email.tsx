@@ -18,6 +18,7 @@ import {
   variableText,
 } from './extra-components';
 import { extraDefaults, variableDefaults } from './extras';
+import { withMobileRules } from './mobile';
 import { layoutDefaults } from './nodes';
 import {
   bodyStyle,
@@ -410,9 +411,14 @@ export async function renderEmail(
   doc: JSONContent,
   options: RenderEmailOptions = {},
 ) {
-  const html = await render(
+  const markup = await render(
     <EmailDocumentComponent doc={doc} previewText={options.previewText} />,
     { pretty: options.pretty ?? false },
+  );
+  const body = doc.type === 'emailBody' ? doc : doc.content?.[0];
+  const html = withMobileRules(
+    markup,
+    resolveTheme(body?.attrs as Partial<EmailTheme>),
   );
   return { html, text: toPlainText(html) };
 }

@@ -30,6 +30,7 @@ function navigate(next: Record<string, string>) {
 
 function Preview({ html }: { html: string }) {
   const [tab, setTab] = useState<'preview' | 'html' | 'json'>('preview');
+  const [device, setDevice] = useState<'desktop' | 'mobile'>('desktop');
   const source =
     tab === 'html'
       ? html
@@ -52,14 +53,30 @@ function Preview({ html }: { html: string }) {
             </button>
           ))}
         </div>
+        {tab === 'preview' ? (
+          <div className="lab-switch small">
+            {(['desktop', 'mobile'] as const).map((name) => (
+              <button
+                key={name}
+                type="button"
+                className={device === name ? 'on' : ''}
+                onClick={() => setDevice(name)}
+              >
+                {name === 'desktop' ? 'Desktop' : 'Mobile'}
+              </button>
+            ))}
+          </div>
+        ) : null}
       </div>
       {tab === 'preview' ? (
-        <iframe
-          title="Sent email"
-          className="lab-preview-frame"
-          srcDoc={html}
-          sandbox="allow-same-origin"
-        />
+        <div className={`lab-preview-device ${device}`}>
+          <iframe
+            title="Sent email"
+            className="lab-preview-frame"
+            srcDoc={html}
+            sandbox="allow-same-origin"
+          />
+        </div>
       ) : (
         <pre className="lab-source">{source}</pre>
       )}
