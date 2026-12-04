@@ -4,7 +4,8 @@ import { useDragToChange } from '../hooks/use-drag-to-change';
 import { useNumericInput } from '../hooks/use-numeric-input';
 import { Select, TextField } from '../primitives';
 
-interface NumberInputProps {
+interface NumberInputProps
+  extends Pick<React.AriaAttributes, 'aria-label' | 'aria-labelledby'> {
   icon?: React.ReactNode;
   value: string | number;
   onChange: (value: number | '') => void;
@@ -24,6 +25,7 @@ export function NumberInput({
   min,
   unitOptions,
   onUnitChange,
+  ...labelProps
 }: NumberInputProps) {
   const { displayValue, ...handlers } = useNumericInput({
     value,
@@ -48,6 +50,7 @@ export function NumberInput({
         </span>
       )}
       <TextField
+        {...labelProps}
         value={displayValue}
         placeholder={placeholder}
         type="text"
@@ -57,6 +60,7 @@ export function NumberInput({
       />
       {hasUnitSelect ? (
         <Select.Root
+          {...labelProps}
           value={unit}
           onChange={(e) => onUnitChange(e.target.value)}
         >

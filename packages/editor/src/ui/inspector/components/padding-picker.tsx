@@ -108,12 +108,14 @@ export function PaddingPicker({
         <div className="flex flex-col items-center gap-1.5">
           <div className="flex items-center gap-1">
             <PaddingInput
+              aria-label="Padding top"
               icon={<PanelTopIcon size={14} />}
               value={value.paddingTop}
               onChange={(v) => handleChange('paddingTop', v)}
               unit={unit}
             />
             <PaddingInput
+              aria-label="Padding right"
               icon={<PanelRightIcon size={14} />}
               value={value.paddingRight}
               onChange={(v) => handleChange('paddingRight', v)}
@@ -122,12 +124,14 @@ export function PaddingPicker({
           </div>
           <div className="flex items-center gap-1">
             <PaddingInput
+              aria-label="Padding bottom"
               icon={<PanelBottomIcon size={14} />}
               value={value.paddingBottom}
               onChange={(v) => handleChange('paddingBottom', v)}
               unit={unit}
             />
             <PaddingInput
+              aria-label="Padding left"
               icon={<PanelLeftIcon size={14} />}
               value={value.paddingLeft}
               onChange={(v) => handleChange('paddingLeft', v)}
@@ -155,11 +159,13 @@ export function PaddingPicker({
 }
 
 function PaddingInput({
+  'aria-label': ariaLabel,
   icon,
   value,
   onChange,
   unit,
 }: {
+  'aria-label'?: string;
   icon?: React.ReactNode;
   value: number | undefined;
   onChange: (value: number) => void;
@@ -187,6 +193,7 @@ function PaddingInput({
         </span>
       )}
       <TextField
+        aria-label={ariaLabel}
         type="text"
         inputMode="numeric"
         data-type="number"

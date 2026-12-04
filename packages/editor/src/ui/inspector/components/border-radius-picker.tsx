@@ -82,6 +82,7 @@ export function BorderRadiusPicker({
         <div className="flex flex-col items-center gap-1.5">
           <div className="flex items-center gap-1.5">
             <RadiusInput
+              aria-label="Rounded top left"
               icon={<CornerTopLeftIcon size={14} />}
               value={expandedValues.borderTopLeftRadius}
               onChange={(v) =>
@@ -96,6 +97,7 @@ export function BorderRadiusPicker({
               unit={unit}
             />
             <RadiusInput
+              aria-label="Rounded top right"
               icon={<CornerTopRightIcon size={14} />}
               value={expandedValues.borderTopRightRadius}
               onChange={(v) =>
@@ -112,6 +114,7 @@ export function BorderRadiusPicker({
           </div>
           <div className="flex items-center gap-1.5">
             <RadiusInput
+              aria-label="Rounded bottom left"
               icon={<CornerBottomLeftIcon size={14} />}
               value={expandedValues.borderBottomLeftRadius}
               onChange={(v) =>
@@ -126,6 +129,7 @@ export function BorderRadiusPicker({
               unit={unit}
             />
             <RadiusInput
+              aria-label="Rounded bottom right"
               icon={<CornerBottomRightIcon size={14} />}
               value={expandedValues.borderBottomRightRadius}
               onChange={(v) =>
@@ -161,11 +165,13 @@ export function BorderRadiusPicker({
 }
 
 function RadiusInput({
+  'aria-label': ariaLabel,
   icon,
   value,
   onChange,
   unit,
 }: {
+  'aria-label'?: string;
   icon?: React.ReactNode;
   value: number | undefined;
   onChange: (value: number) => void;
@@ -193,6 +199,7 @@ function RadiusInput({
         </span>
       )}
       <TextField
+        aria-label={ariaLabel}
         type="text"
         inputMode="numeric"
         data-type="number"
