@@ -60,12 +60,6 @@ function toReactStyle(style: Style): React.CSSProperties {
   return rest as React.CSSProperties;
 }
 
-/**
- * The canvas keeps typed spaces with `white-space: pre-wrap`, which editing
- * needs. The email gets the same rendering without that declaration on every
- * block: runs of spaces alternate with non-breaking spaces, and a leading
- * space becomes non-breaking.
- */
 export function preserveSpaces(text: string) {
   return text
     .replace(/ {2,}/g, (run) =>
@@ -293,10 +287,6 @@ export function EmailDocumentComponent({
   );
 }
 
-/**
- * Renders a document of the email-native model to HTML. It needs no editor
- * instance, so it runs the same in the browser, on the server or in a worker.
- */
 export async function renderEmail(
   doc: JSONContent,
   options: RenderEmailOptions = {},

@@ -144,8 +144,6 @@ function paragraph(node: JSONContent): JSONContent {
   };
 }
 
-/** Same rule the legacy serializer applies: a trailing empty paragraph after
- * a non-paragraph block never reached the sent email. */
 function dropInvisibleTrailingParagraph(blocks: JSONContent[]) {
   const last = blocks.at(-1);
   const previous = blocks.at(-2);
@@ -433,11 +431,6 @@ function themeFrom(global: JSONContent | undefined): Partial<EmailTheme> {
   return theme;
 }
 
-/**
- * Converts a document of the current HTML-shaped schema to the
- * email-native model. Layout wrappers deeper than Section > Row > Column are
- * flattened, so arbitrarily deep imports become a bounded tree.
- */
 export function convertLegacyDocument(doc: JSONContent): JSONContent {
   const global = doc.content?.find((node) => node.type === 'globalContent');
   const sections: JSONContent[] = [];

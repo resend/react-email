@@ -28,12 +28,6 @@ function template(key: string, render: () => React.ReactElement) {
   return cached;
 }
 
-/**
- * Renders a react-email component once per distinct set of props and clones
- * the result. The `<template data-pm-slot>` child marks where ProseMirror
- * puts the node's content; `<template>` survives the HTML parser inside
- * `<tr>` and `<tbody>`, where other markers would be moved out of the table.
- */
 export function renderShell(
   key: string,
   render: () => React.ReactElement,
@@ -60,12 +54,6 @@ function syncAttributes(target: Element, source: Element) {
   }
 }
 
-/**
- * Updates an existing shell in place from a freshly rendered one with the
- * same structure, so changing a layout node's attributes never re-creates
- * the ProseMirror content below it. Returns false when the structure
- * differs, and the caller re-creates the view.
- */
 export function patchShell(current: Shell, next: Shell): boolean {
   const walk = (a: Element, b: Element): boolean => {
     if (a.tagName !== b.tagName) return false;

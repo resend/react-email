@@ -93,7 +93,11 @@ class ShellView implements NodeView {
 
   update(node: ProseMirrorNode) {
     if (node.type !== this.node.type) return false;
+    const previous = this.node;
     this.node = node;
+    if (node.attrs === previous.attrs && sameChildAttrs(node, previous)) {
+      return true;
+    }
     const { key, render } = this.shellFor(node);
     if (key !== this.key) {
       if (!this.contentDOM) return false;
@@ -110,6 +114,15 @@ class ShellView implements NodeView {
     if (!this.contentDOM) return true;
     return !this.contentDOM.contains(mutation.target);
   }
+}
+
+function sameChildAttrs(a: ProseMirrorNode, b: ProseMirrorNode) {
+  if (a.type.name !== 'emailRow') return true;
+  if (a.childCount !== b.childCount) return false;
+  for (let index = 0; index < a.childCount; index++) {
+    if (a.child(index).attrs !== b.child(index).attrs) return false;
+  }
+  return true;
 }
 
 function withMarkers(render: () => React.ReactElement) {

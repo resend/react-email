@@ -1,5 +1,4 @@
 import type { Editor, JSONContent } from '@tiptap/core';
-import { Placeholder } from '@tiptap/extensions';
 import { EditorContent, useEditor, useEditorState } from '@tiptap/react';
 import { useEffect, useMemo } from 'react';
 import {
@@ -105,10 +104,7 @@ export function EmailLab({
   }, [content]);
 
   const editor = useEditor({
-    extensions: [
-      EmailModelKit,
-      Placeholder.configure({ placeholder: 'Write something…' }),
-    ],
+    extensions: [EmailModelKit],
     content: doc,
     immediatelyRender: false,
     editorProps: { attributes: { class: 'email-canvas' } },

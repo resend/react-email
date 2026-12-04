@@ -296,28 +296,25 @@ function FontList({ editor, fonts }: { editor: Editor; fonts: FontFace[] }) {
 
 export function EmailInspector({ editor }: { editor: Editor }) {
   const [pinned, setPinned] = useState<string | null>(null);
-  const state = useEditorState({
-    editor,
-    selector: ({ editor: current }) => {
-      const path = selectionPath(current);
-      return {
-        path,
-        key: path
-          .map((entry) => `${entry.pos}:${entry.node.type.name}`)
-          .join('/'),
-        version: current.state.doc,
-      };
-    },
-  });
-  const path = state?.path ?? [];
+  const path =
+    useEditorState({
+      editor,
+      selector: ({ editor: current }) =>
+        selectionPath(current).map((entry) => ({
+          pos: entry.pos,
+          type: entry.node.type.name,
+          attrs: entry.node.attrs,
+          childCount: entry.node.childCount,
+        })),
+    }) ?? [];
   const pinnedEntry = path.find(
-    (entry) => `${entry.pos}:${entry.node.type.name}` === pinned,
+    (entry) => `${entry.pos}:${entry.type}` === pinned,
   );
   const target = pinnedEntry ?? path.at(-1);
   if (!target)
     return <div className="lab-inspector-empty">Click into the email</div>;
-  const fields = FIELDS[target.node.type.name] ?? [];
-  const attrs = target.node.attrs as Record<string, unknown>;
+  const fields = FIELDS[target.type] ?? [];
+  const attrs = target.attrs as Record<string, unknown>;
   const set = (key: string, value: unknown) => {
     editor
       .chain()
@@ -330,7 +327,7 @@ export function EmailInspector({ editor }: { editor: Editor }) {
     <div className="lab-inspector-body">
       <nav className="lab-breadcrumb">
         {path.map((entry) => {
-          const id = `${entry.pos}:${entry.node.type.name}`;
+          const id = `${entry.pos}:${entry.type}`;
           return (
             <button
               key={id}
@@ -338,12 +335,12 @@ export function EmailInspector({ editor }: { editor: Editor }) {
               className={entry === target ? 'active' : ''}
               onClick={() => setPinned(id)}
             >
-              {LABELS[entry.node.type.name]}
+              {LABELS[entry.type]}
             </button>
           );
         })}
       </nav>
-      <h3>{LABELS[target.node.type.name]}</h3>
+      <h3>{LABELS[target.type]}</h3>
       {fields.map((field) => (
         <div key={`${target.pos}-${field.key}`} className="lab-field">
           <span className="lab-field-label">{field.label}</span>
@@ -354,14 +351,14 @@ export function EmailInspector({ editor }: { editor: Editor }) {
           />
         </div>
       ))}
-      {target.node.type.name === 'emailBody' ? (
+      {target.type === 'emailBody' ? (
         <FontList editor={editor} fonts={(attrs.fonts as FontFace[]) ?? []} />
       ) : null}
-      {target.node.type.name === 'emailRow' ? (
+      {target.type === 'emailRow' ? (
         <div className="lab-actions">
           <button
             type="button"
-            disabled={target.node.childCount >= 4}
+            disabled={target.childCount >= 4}
             onClick={() => {
               const column = editor.schema.nodes.emailColumn!.create(
                 null,
@@ -370,7 +367,10 @@ export function EmailInspector({ editor }: { editor: Editor }) {
               editor
                 .chain()
                 .command(({ tr }) => {
-                  tr.insert(target.pos + target.node.nodeSize - 1, column);
+                  tr.insert(
+                    target.pos + tr.doc.nodeAt(target.pos)!.nodeSize - 1,
+                    column,
+                  );
                   return true;
                 })
                 .run();
@@ -380,7 +380,7 @@ export function EmailInspector({ editor }: { editor: Editor }) {
           </button>
         </div>
       ) : null}
-      {target.node.type.name !== 'emailBody' ? (
+      {target.type !== 'emailBody' ? (
         <div className="lab-actions">
           <button
             type="button"
@@ -390,13 +390,16 @@ export function EmailInspector({ editor }: { editor: Editor }) {
               editor
                 .chain()
                 .command(({ tr }) => {
-                  tr.delete(target.pos, target.pos + target.node.nodeSize);
+                  tr.delete(
+                    target.pos,
+                    target.pos + tr.doc.nodeAt(target.pos)!.nodeSize,
+                  );
                   return true;
                 })
                 .run();
             }}
           >
-            Delete {LABELS[target.node.type.name]?.toLowerCase()}
+            Delete {LABELS[target.type]?.toLowerCase()}
           </button>
         </div>
       ) : null}

@@ -1,7 +1,3 @@
-// Performance, current editor (legacy) vs email-native model, same Chromium.
-//   node lab/bench/perf.mjs [--runs 3] [--docs cart,large,deep] [--fixtures dir]
-// With --fixtures, each <name>.json in dir is loaded instead of the built-in
-// generators (shared fixtures from the engine comparison).
 import { mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { basename, dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -88,7 +84,6 @@ async function runOnce(model, doc) {
     1024 /
     1024;
 
-  // Put the caret at the end of the last text block and type.
   await page.evaluate(() => {
     const { editor } = window.__lab;
     let last = null;

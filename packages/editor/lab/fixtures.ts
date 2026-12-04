@@ -16,7 +16,6 @@ export function cartDocument(): JSONContent {
   return localizeAssets(cart as JSONContent);
 }
 
-/** Repeats the cart's product rows until the JSON reaches `targetBytes`. */
 export function largeDocument(targetBytes = 843 * 1024): JSONContent {
   const doc = cartDocument();
   const container = doc.content!.find((node) => node.type === 'container')!;
@@ -41,8 +40,6 @@ export function largeDocument(targetBytes = 843 * 1024): JSONContent {
   return doc;
 }
 
-/** A doc whose content sits under `depth` nested sections, like the
- * deeply nested table imports that hit the nesting limit today. */
 export function deepDocument(depth = 1001): JSONContent {
   const doc = cartDocument();
   let inner: JSONContent = {

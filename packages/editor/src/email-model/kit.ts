@@ -16,7 +16,6 @@ import {
 import { EmailHeading, EmailParagraph } from './text-nodes';
 
 export interface EmailModelKitOptions {
-  /** Turn off when a collaboration extension provides undo. */
   undoRedo: boolean;
 }
 
@@ -65,7 +64,6 @@ function row(props: CommandProps, count: number, width?: number) {
   return schema.nodes.emailRow!.create(null, columns);
 }
 
-/** Inserts a block after the block (or row) that holds the selection. */
 function insertBlockAfterSelection(
   props: CommandProps,
   node: ProseMirrorNode,

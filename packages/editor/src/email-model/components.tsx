@@ -25,8 +25,6 @@ import type {
 
 type Children = { children?: React.ReactNode };
 
-/** The canvas marks shells with `data-email` so the editor and the tests can
- * find them. The sent email leaves the markers out; nothing else differs. */
 export const CanvasMarkers = React.createContext(false);
 
 function useMarker(kind: string) {

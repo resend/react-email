@@ -36,8 +36,6 @@ function textAttributes(): Record<string, Attribute> {
   return result;
 }
 
-/** Inline style for the canvas, plus the typed values so copy and paste
- * inside the editor keeps them. */
 function styleAttribute(attrs: Record<string, unknown>) {
   const css = styleToCss(textBlockStyle(attrs as TextBlockAttrs));
   const typed: Record<string, unknown> = {};

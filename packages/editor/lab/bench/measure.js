@@ -1,5 +1,3 @@
-// Runs inside the page. Collects the measurements behind the 8 fidelity checks
-// plus every layout and text box relative to the email container.
 window.__measure = (scope, kind) => {
   const q = (sel) => Array.from(scope.querySelectorAll(sel));
   const legacyCanvas = kind === 'legacy-canvas';

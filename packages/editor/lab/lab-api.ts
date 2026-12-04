@@ -3,9 +3,7 @@ import type { Editor, JSONContent } from '@tiptap/core';
 export interface LabApi {
   mode: 'legacy' | 'email';
   editor: Editor;
-  /** What autosave does: serialize the document and compose the sent HTML. */
   autosave: () => Promise<{ json: JSONContent; html: string }>;
-  /** Milliseconds spent converting legacy JSON to the email model. */
   convertMs: number;
 }
 
@@ -26,8 +24,6 @@ const twoFrames = () =>
     requestAnimationFrame(() => requestAnimationFrame(() => done())),
   );
 
-/** Hooks for the shared engine benchmark in
- * /mnt/project-files/broadcast-editor-engine-bench (see its README). */
 export function publish(api: LabApi) {
   window.__lab = api;
   window.__compose = async () => (await api.autosave()).html;

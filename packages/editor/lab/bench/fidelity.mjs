@@ -1,5 +1,3 @@
-// Canvas vs sent email, same document, same Chromium. Usage:
-//   node lab/bench/fidelity.mjs [email|legacy] [url]
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
