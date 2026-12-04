@@ -200,10 +200,13 @@ describe('legacy conversion of real-template content', () => {
   });
 
   it('keeps the browser spacing around legacy dividers', () => {
-    const doc = convertBody([{ type: 'horizontalRule', attrs: { style: '' } }]);
+    const doc = convertBody([
+      { type: 'horizontalRule', attrs: { style: 'border-color: #1a1a1a' } },
+    ]);
     expect(findAll(doc, 'emailDivider')[0]!.attrs).toMatchObject({
       paddingTop: 7,
       paddingBottom: 21,
+      color: '#eaeaea',
     });
   });
 

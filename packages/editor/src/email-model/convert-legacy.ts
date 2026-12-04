@@ -396,7 +396,7 @@ function convertBlock(
                 parentPx / 2),
             color:
               /#[0-9a-f]{3,8}|rgba?\([^)]*\)/i.exec(
-                String(style.borderColor ?? style.borderTop ?? ''),
+                String(style.borderTopColor ?? style.borderTop ?? ''),
               )?.[0] ?? theme.dividerColor,
             thickness:
               toPx(style.borderTopWidth ?? style.borderWidth, parentPx) ??

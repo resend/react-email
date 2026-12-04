@@ -124,7 +124,7 @@ async function renderHtml(html, width, shot) {
 
 async function openPath2(name, shot, model = 'email') {
   const page = await browser.newPage({
-    viewport: { width: 1100, height: 1000 },
+    viewport: { width: 1100, height: 6000 },
   });
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
