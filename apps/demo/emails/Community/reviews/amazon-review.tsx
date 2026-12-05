@@ -147,41 +147,43 @@ export const AmazonReviewEmail = ({
 
             <Section>
               <Row>
-                <Text className="text-[10px] text-[#666666] my-2">
-                  Customer reviews must adhere to the{' '}
-                  <Link className="text-[#666666] underline cursor-pointer">
-                    Community Guidelines
-                  </Link>{' '}
-                  .
-                </Text>
-                <Text className="text-[10px] text-[#666666] my-2">
-                  We hope this message was helpful to you. However, if you
-                  prefer not to receive this type of communication from{' '}
-                  <Link className="text-[#1155cc] underline cursor-pointer">
-                    Amazon.com
-                  </Link>{' '}
-                  at{' '}
-                  <Link className="text-[#1155cc] underline cursor-pointer">
-                    alanturing@gmail.com{' '}
-                  </Link>
-                  ,{' '}
-                  <Link className="text-[#999999] underline cursor-pointer">
-                    click here
-                  </Link>{' '}
-                  .
-                </Text>
-                <Text className="text-[10px] text-[#666666] my-2">
-                  Please note that product prices and availability are subject
-                  to change.
-                </Text>
-                <Text className="text-[10px] text-[#666666] my-2">
-                  © 2023 Amazon.com, Inc. or its affiliates. Amazon and all
-                  associated marks are trademarks of Amazon.com, Inc. or its
-                  affiliates.
-                </Text>
-                <Text className="text-[10px] text-[#666666] my-2">
-                  Reference: 706784740
-                </Text>
+                <Column>
+                  <Text className="text-[10px] text-[#666666] my-2">
+                    Customer reviews must adhere to the{' '}
+                    <Link className="text-[#666666] underline cursor-pointer">
+                      Community Guidelines
+                    </Link>{' '}
+                    .
+                  </Text>
+                  <Text className="text-[10px] text-[#666666] my-2">
+                    We hope this message was helpful to you. However, if you
+                    prefer not to receive this type of communication from{' '}
+                    <Link className="text-[#1155cc] underline cursor-pointer">
+                      Amazon.com
+                    </Link>{' '}
+                    at{' '}
+                    <Link className="text-[#1155cc] underline cursor-pointer">
+                      alanturing@gmail.com{' '}
+                    </Link>
+                    ,{' '}
+                    <Link className="text-[#999999] underline cursor-pointer">
+                      click here
+                    </Link>{' '}
+                    .
+                  </Text>
+                  <Text className="text-[10px] text-[#666666] my-2">
+                    Please note that product prices and availability are subject
+                    to change.
+                  </Text>
+                  <Text className="text-[10px] text-[#666666] my-2">
+                    © 2023 Amazon.com, Inc. or its affiliates. Amazon and all
+                    associated marks are trademarks of Amazon.com, Inc. or its
+                    affiliates.
+                  </Text>
+                  <Text className="text-[10px] text-[#666666] my-2">
+                    Reference: 706784740
+                  </Text>
+                </Column>
               </Row>
             </Section>
           </Container>

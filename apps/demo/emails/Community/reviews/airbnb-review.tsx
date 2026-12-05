@@ -4,6 +4,7 @@
 import {
   Body,
   Button,
+  Column,
   Container,
   Head,
   Hr,
@@ -62,28 +63,31 @@ export const AirbnbReviewEmail = ({
             </Section>
             <Section className="pb-5">
               <Row>
-                <Text className="text-[32px] leading-[1.3] font-bold text-[#484848]">
-                  Here's what {authorName} wrote
-                </Text>
-                <Text className="text-lg leading-[1.4] text-[#484848] p-6 bg-[#f2f3f3] rounded">
-                  {reviewText}
-                </Text>
-                <Text className="text-lg leading-[1.4] text-[#484848]">
-                  Now that the review period is over, we've posted {authorName}
-                  's review to your Airbnb profile.
-                </Text>
-                <Text className="text-lg leading-[1.4] text-[#484848] pb-4">
-                  While it's too late to write a review of your own, you can
-                  send your feedback to {authorName} using your Airbnb message
-                  thread.
-                </Text>
+                <Column>
+                  <Text className="text-[32px] leading-[1.3] font-bold text-[#484848]">
+                    Here's what {authorName} wrote
+                  </Text>
+                  <Text className="text-lg leading-[1.4] text-[#484848] p-6 bg-[#f2f3f3] rounded">
+                    {reviewText}
+                  </Text>
+                  <Text className="text-lg leading-[1.4] text-[#484848]">
+                    Now that the review period is over, we've posted{' '}
+                    {authorName}
+                    's review to your Airbnb profile.
+                  </Text>
+                  <Text className="text-lg leading-[1.4] text-[#484848] pb-4">
+                    While it's too late to write a review of your own, you can
+                    send your feedback to {authorName} using your Airbnb message
+                    thread.
+                  </Text>
 
-                <Button
-                  className="bg-[#ff5a5f] rounded-sm text-white text-[18px] py-[19px] px-[30px] no-underline text-center block"
-                  href="https://www.airbnb.com"
-                >
-                  Send My Feedback
-                </Button>
+                  <Button
+                    className="bg-[#ff5a5f] rounded-sm text-white text-[18px] py-[19px] px-[30px] no-underline text-center block"
+                    href="https://www.airbnb.com"
+                  >
+                    Send My Feedback
+                  </Button>
+                </Column>
               </Row>
             </Section>
 
@@ -91,43 +95,45 @@ export const AirbnbReviewEmail = ({
 
             <Section>
               <Row>
-                <Text className="text-lg leading-[1.4] text-[#484848] font-bold">
-                  Common questions
-                </Text>
-                <Text>
+                <Column>
+                  <Text className="text-lg leading-[1.4] text-[#484848] font-bold">
+                    Common questions
+                  </Text>
+                  <Text>
+                    <Link
+                      href="https://www.airbnb.com"
+                      className="text-lg leading-[1.4] text-[#ff5a5f] block"
+                    >
+                      How do reviews work?
+                    </Link>
+                  </Text>
+                  <Text>
+                    <Link
+                      href="https://www.airbnb.com"
+                      className="text-lg leading-[1.4] text-[#ff5a5f] block"
+                    >
+                      How do star ratings work?
+                    </Link>
+                  </Text>
+                  <Text>
+                    <Link
+                      href="https://www.airbnb.com"
+                      className="text-lg leading-[1.4] text-[#ff5a5f] block"
+                    >
+                      Can I leave a review after 14 days?
+                    </Link>
+                  </Text>
+                  <Hr className="border-[#cccccc] my-5" />
+                  <Text className="text-[#9ca299] text-[14px] leading-[24px] mb-2.5">
+                    Airbnb, Inc., 888 Brannan St, San Francisco, CA 94103
+                  </Text>
                   <Link
                     href="https://www.airbnb.com"
-                    className="text-lg leading-[1.4] text-[#ff5a5f] block"
+                    className="text-[14px] text-[#9ca299] underline"
                   >
-                    How do reviews work?
+                    Report unsafe behavior
                   </Link>
-                </Text>
-                <Text>
-                  <Link
-                    href="https://www.airbnb.com"
-                    className="text-lg leading-[1.4] text-[#ff5a5f] block"
-                  >
-                    How do star ratings work?
-                  </Link>
-                </Text>
-                <Text>
-                  <Link
-                    href="https://www.airbnb.com"
-                    className="text-lg leading-[1.4] text-[#ff5a5f] block"
-                  >
-                    Can I leave a review after 14 days?
-                  </Link>
-                </Text>
-                <Hr className="border-[#cccccc] my-5" />
-                <Text className="text-[#9ca299] text-[14px] leading-[24px] mb-2.5">
-                  Airbnb, Inc., 888 Brannan St, San Francisco, CA 94103
-                </Text>
-                <Link
-                  href="https://www.airbnb.com"
-                  className="text-[14px] text-[#9ca299] underline"
-                >
-                  Report unsafe behavior
-                </Link>
+                </Column>
               </Row>
             </Section>
           </Container>

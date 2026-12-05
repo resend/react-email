@@ -4,6 +4,7 @@ export default defineConfig({
   entry: {
     index: 'src/index.ts',
     'core/index': 'src/core/index.ts',
+    'engine/index': 'src/engine/index.ts',
     'extensions/index': 'src/extensions/index.ts',
     'plugins/index': 'src/plugins/index.ts',
     'ui/index': 'src/ui/index.ts',

@@ -55,12 +55,14 @@ export const YelpRecentLoginEmail = ({
 
             <Section className="border border-solid border-black/10 rounded overflow-hidden">
               <Row>
-                <Img
-                  className="max-w-full"
-                  width={620}
-                  src={`${baseUrl}/static/yelp-header.png`}
-                  alt="Yelp header illustration"
-                />
+                <Column>
+                  <Img
+                    className="max-w-full"
+                    width={620}
+                    src={`${baseUrl}/static/yelp-header.png`}
+                    alt="Yelp header illustration"
+                  />
+                </Column>
               </Row>
 
               <Row className="p-5 pb-0">

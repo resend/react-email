@@ -92,27 +92,47 @@ export function SlashCommandRoot({
   suggestionItemsRef.current = items;
   selectedIndexRef.current = selectedIndex;
 
-  const { refs, floatingStyles } = useFloating({
+  const { refs, floatingStyles, update } = useFloating({
     open: state.active,
     placement: 'bottom-start',
     middleware: [offset(8), flip(), shift({ padding: 8 })],
     whileElementsMounted: autoUpdate,
   });
 
-  useEffect(() => {
-    if (!state.clientRect) return;
-    const clientRect = state.clientRect;
+  const clientRectRef = useRef(state.clientRect);
+  clientRectRef.current = state.clientRect;
+
+  // A new reference per keystroke would make floating-ui rebuild its observers.
+  const reference = useMemo(() => {
     // The suggestion plugin removes its decoration before the menu closes, so
     // clientRect() returns null if floating-ui re-measures in between. Keep
     // the last known position instead of passing null to floating-ui.
     let lastRect = new DOMRect();
-    refs.setReference({
+    return {
       getBoundingClientRect: () => {
-        lastRect = clientRect() ?? lastRect;
-        return lastRect;
+        lastRect = clientRectRef.current?.() ?? lastRect;
+        const canvas = editor?.view.dom.ownerDocument;
+        const frame =
+          canvas && canvas !== document
+            ? canvas.defaultView?.frameElement
+            : null;
+        if (!frame) return lastRect;
+        const origin = frame.getBoundingClientRect();
+        return new DOMRect(
+          lastRect.x + origin.x,
+          lastRect.y + origin.y,
+          lastRect.width,
+          lastRect.height,
+        );
       },
-    });
-  }, [state.clientRect, refs]);
+    };
+  }, [editor]);
+
+  useEffect(() => {
+    if (!state.clientRect) return;
+    refs.setReference(reference);
+    update();
+  }, [state.clientRect, refs, reference, update]);
 
   useEffect(() => {
     setSelectedIndex(0);

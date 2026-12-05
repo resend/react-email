@@ -76,13 +76,15 @@ export const NetlifyWelcomeEmail = ({
 
             <Section>
               <Row>
-                <Text className="text-base">
-                  Congratulations! You're joining over 3 million developers
-                  around the world who use Netlify to build and ship sites,
-                  stores, and apps.
-                </Text>
+                <Column>
+                  <Text className="text-base">
+                    Congratulations! You're joining over 3 million developers
+                    around the world who use Netlify to build and ship sites,
+                    stores, and apps.
+                  </Text>
 
-                <Text className="text-base">Here's how to get started:</Text>
+                  <Text className="text-base">Here's how to get started:</Text>
+                </Column>
               </Row>
             </Section>
 
