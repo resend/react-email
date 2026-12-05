@@ -202,6 +202,25 @@ describe('the existing menus drive the new engine', () => {
     expect(output(editor)).toBe(html);
   });
 
+  it('turns uppercase off without touching other styles, and on at a cursor', () => {
+    const styled = edit(
+      '<p><span style="color:red;text-transform:uppercase" class="x">hello</span></p>',
+    );
+    styled.commands.setTextSelection({ from: 1, to: 6 });
+    styled.commands.toggleUppercase();
+    expect(output(styled)).toBe(
+      '<p><span style="color:red;" class="x">hello</span></p>',
+    );
+
+    const typed = edit('<p>hello</p>');
+    typed.commands.setTextSelection(6);
+    expect(typed.commands.toggleUppercase()).toBe(true);
+    typed.commands.insertContent('x');
+    expect(output(typed)).toBe(
+      '<p>hello<span style="text-transform:uppercase">x</span></p>',
+    );
+  });
+
   it('aligns text from the bubble menu button', () => {
     const editor = edit('<p style="color:red">hello</p>');
     editor.commands.setTextSelection(2);

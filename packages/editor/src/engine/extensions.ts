@@ -1542,19 +1542,50 @@ const Compatibility = Extension.create({
         const { state, tr, dispatch } = props;
         const { from, to, empty } = state.selection;
         const { marks, all } = inlineMarks(props, 'span', uppercase);
-        if (empty) return false;
         if (!dispatch) return true;
-        if (all) for (const mark of marks) tr.removeMark(from, to, mark);
-        else {
-          tr.addMark(
-            from,
-            to,
-            state.schema.marks.inline.create({
-              tag: 'span',
-              attributes: JSON.stringify({ style: UPPERCASE }),
-            }),
-          );
+        const span = (bag: Record<string, string>) =>
+          state.schema.marks.inline.create({
+            tag: 'span',
+            attributes: JSON.stringify(bag),
+          });
+        const without = (mark: ProseMirrorMark) => {
+          const entries = Object.entries(attributeBag(mark.attrs.attributes))
+            .map(([name, value]) => [
+              name,
+              name === 'style'
+                ? value
+                    .replace(/\s*text-transform\s*:\s*uppercase\s*;?/i, '')
+                    .trim()
+                : value,
+            ])
+            .filter(([name, value]) => name !== 'style' || value);
+          return entries.length ? span(Object.fromEntries(entries)) : null;
+        };
+        if (empty) {
+          for (const mark of marks) {
+            tr.removeStoredMark(mark);
+            const rest = without(mark);
+            if (rest) tr.addStoredMark(rest);
+          }
+          if (!all) tr.addStoredMark(span({ style: UPPERCASE }));
+          return true;
         }
+        if (!all) {
+          tr.addMark(from, to, span({ style: UPPERCASE }));
+          return true;
+        }
+        state.doc.nodesBetween(from, to, (node, position) => {
+          if (!node.isText) return;
+          const start = Math.max(from, position);
+          const end = Math.min(to, position + node.nodeSize);
+          for (const mark of node.marks.filter((mark) =>
+            marks.includes(mark),
+          )) {
+            tr.removeMark(start, end, mark);
+            const rest = without(mark);
+            if (rest) tr.addMark(start, end, rest);
+          }
+        });
         return true;
       },
       toggleBulletList: () => toggleList('ul'),

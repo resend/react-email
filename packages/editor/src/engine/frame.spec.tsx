@@ -147,7 +147,7 @@ describe('EmailFrame', () => {
     const start = performance.now();
     renderToString(
       <EmailFrame
-        content={`${'<!---->'.repeat(28)}<html><body>x</body></html>`}
+        content={`${'<!---->'.repeat(20000)}<html><body>x</body></html>`}
       />,
     );
     expect(performance.now() - start).toBeLessThan(1000);
