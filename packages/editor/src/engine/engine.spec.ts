@@ -294,7 +294,7 @@ describe('lossless html', () => {
             type: 'inline',
             attrs: {
               tag: 'span',
-              attributes: { style: 'white-space:pre' },
+              attributes: '{"style":"white-space:pre"}',
               key: 0,
               depth: 0,
             },
@@ -373,6 +373,34 @@ describe('lossless html', () => {
     expect(element('o:p onclick=x')).toBe('');
   });
 
+  it('keeps the content of an element whose name cannot be serialized', () => {
+    for (const [html, expected] of [
+      [
+        '<div>On Mon, Jane <jane.doe@mail.example.co.uk> wrote:</div><p>x</p>',
+        '<div>On Mon, Jane  wrote:</div><p>x</p>',
+      ],
+      ['<div><john@example.com><p>block</p></div>', '<div><p>block</p></div>'],
+      ['<p>a <b>x <j@e.com> y</b> z</p>', '<p>a <b>x  y</b> z</p>'],
+      ['<p>a <j@e.com><script>alert(1)</script> y</p>', '<p>a  y</p>'],
+    ]) {
+      expect(jsonToHtml(htmlToJson(html))).toBe(expected);
+    }
+  });
+
+  it('ignores tag names inside comments, raw text and attribute values when detecting document tags', () => {
+    for (const html of [
+      '<html><body><!-- <head> --><p>a</p></body></html>',
+      '<html><head><style>/* <body> */</style></head><p>a</p></html>',
+      '<div><!-- <html> template --><p>a</p></div>',
+      '<p>a</p><!-- wrapped in <html> later -->',
+      '<p title="a <head> b">a</p>',
+    ]) {
+      expect(jsonToHtml(htmlToJson(html))).toBe(
+        html.replace('<head> b', '&lt;head&gt; b'),
+      );
+    }
+  });
+
   it('keeps head content and body attributes when the source has no <html> tag', () => {
     expect(
       jsonToHtml(
@@ -407,7 +435,7 @@ describe('lossless html', () => {
 
     expect(
       jsonToHtml(htmlToJson(`<!-- <!doctype a> --><!DOCTYPE html>${page}`)),
-    ).toBe(`<!DOCTYPE html><!-- <!doctype a> -->${page}`);
+    ).toBe(`<!-- <!doctype a> --><!DOCTYPE html>${page}`);
     expect(jsonToHtml(htmlToJson(`<!-- <!doctype a> -->${page}`))).toBe(
       `<!-- <!doctype a> -->${page}`,
     );
@@ -419,6 +447,70 @@ describe('lossless html', () => {
     const hostile = htmlToJson(page);
     hostile.content![0].attrs!.comments = [['--><img onerror=x>'], 'x', null];
     expect(jsonToHtml(hostile)).toBe(`<!---- ><img onerror=x>-->${page}`);
+  });
+
+  it('keeps comments that precede the doctype before it', () => {
+    const page = '<html><head></head><body><p>x</p></body></html>';
+    for (const lead of ['<!--[if IE]><![endif]-->', '<!-- saved -->']) {
+      const html = `${lead}<!DOCTYPE html>${page}`;
+      expect(jsonToHtml(htmlToJson(html))).toBe(html);
+      expect(jsonToHtml(edit(html).getJSON())).toBe(html);
+    }
+    const json = htmlToJson(`<!--a--><!DOCTYPE html>${page}`);
+    expect(jsonToHtml(htmlToJson(jsonToHtml(json)))).toBe(
+      `<!--a--><!DOCTYPE html>${page}`,
+    );
+  });
+
+  it('keeps a comment that a spec parser hoists above <html> in a fragment', () => {
+    const html =
+      '<!--[if mso]><table><tr><td><![endif]--><div>Hi</div><!--[if mso]></td></tr></table><![endif]-->';
+    const parse = () => {
+      const dom = new DOMParser().parseFromString('<div>Hi</div>', 'text/html');
+      dom.insertBefore(
+        dom.createComment('[if mso]><table><tr><td><![endif]'),
+        dom.documentElement,
+      );
+      dom.body.appendChild(
+        dom.createComment('[if mso]></td></tr></table><![endif]'),
+      );
+      return dom;
+    };
+    const json = htmlToJson(html, parse);
+    expect(jsonToHtml(json)).toBe(html);
+    editor = new Editor({ extensions: [EmailEngine], content: json });
+    expect(jsonToHtml(editor.getJSON())).toBe(html);
+  });
+
+  it.each([
+    '<table cellPadding="0"><tbody><tr><td><table cellpadding="0" cellspacing="0"><tbody><tr><td>x</td></tr></tbody></table></td></tr></tbody></table>',
+    '<table cellpadding="0"><tbody><tr><td><table cellPadding="0" cellSpacing="0"><tbody><tr><td>x</td></tr></tbody></table></td></tr></tbody></table>',
+  ])('keeps the attribute name case of each element: %s', (html) => {
+    expect(jsonToHtml(htmlToJson(html))).toBe(html);
+  });
+
+  it.each([
+    '<img alt="Banner Width=600" src="a.png" width="600"/>',
+    '<p title="x CellPadding=1">t</p><table cellpadding="4"><tbody><tr><td>b</td></tr></tbody></table>',
+    '<style>a>b{} <i Width="1"></style><img src="a.png" width="600"/>',
+  ])('reads attribute spellings only from the attribute names of real tags: %s', (html) => {
+    expect(jsonToHtml(htmlToJson(html))).toBe(html);
+  });
+
+  it('ignores tags inside comments when pairing attribute spellings', () => {
+    const html =
+      '<table cellPadding="0" cellSpacing="0"><tbody><tr><td>a</td></tr></tbody></table><!--[if mso]><table cellpadding="0"><tr><td><![endif]--><table cellpadding="4"><tbody><tr><td>b</td></tr></tbody></table><!--[if mso]></td></tr></table><![endif]-->';
+    const output = jsonToHtml(htmlToJson(html));
+    expect(output).toContain('<table cellPadding="0" cellSpacing="0">');
+    expect(output).toContain('<table cellpadding="4">');
+  });
+
+  it('shares one attribute spelling when the source and the elements disagree', () => {
+    const html =
+      '<table cellPadding="0" title="<a cellpadding=">"><tbody><tr><td><table cellPadding="0"><tbody><tr><td>x</td></tr></tbody></table></td></tr></tbody></table>';
+    expect(jsonToHtml(htmlToJson(html))).toContain(
+      '<td><table cellPadding="0">',
+    );
   });
 
   it('drops formatting whitespace between blocks', () => {
@@ -613,6 +705,44 @@ describe('untrusted content', () => {
     expect(jsonToHtml(instance.getJSON())).toBe(html);
   });
 
+  it.each([
+    `<svg><use href="data:image/svg+xml,&lt;svg id='x' xmlns='http://www.w3.org/2000/svg'&gt;&lt;image href='1' onerror='alert(1)' /&gt;&lt;/svg&gt;#x"/></svg>`,
+    '<svg><use xlink:href="data:image/svg+xml;base64,PHN2Zy#x"></use></svg>',
+    '<svg><use href=" da&#9;ta:image/svg+xml,x#x"></use></svg>',
+  ])('drops a use element that references a data url: %s', (html) => {
+    expect(jsonToHtml(htmlToJson(html))).toBe('<svg></svg>');
+  });
+
+  it('drops a use element with a data url from a hostile document', () => {
+    expect(
+      jsonToHtml({
+        type: 'doc',
+        content: [
+          {
+            type: 'element',
+            attrs: { tag: 'svg', attributes: {} },
+            content: [
+              {
+                type: 'element',
+                attrs: {
+                  tag: 'use',
+                  attributes: { HREF: ' Data:image/svg+xml,x#x' },
+                },
+                content: [],
+              },
+            ],
+          },
+        ],
+      }),
+    ).toBe('<svg></svg>');
+  });
+
+  it('keeps use elements that reference a fragment or a file', () => {
+    const html =
+      '<svg><use href="#a"></use><use xlink:href="/sprite.svg#a"></use><image href="data:image/png;base64,AA"></image></svg>';
+    expect(jsonToHtml(htmlToJson(html))).toBe(html);
+  });
+
   it('drops frames like iframes', () => {
     const frames = (frameset: string, frame: string) => ({
       type: 'doc',
@@ -692,8 +822,133 @@ describe('untrusted content', () => {
         ],
       }),
     ).toBe(
-      `<svg><div><svg><title><style>${payload}</style></title></svg></div></svg>`,
+      '<svg><div><svg><title><style>&lt;img src=x onerror=alert(1)></style></title></svg></div></svg>',
     );
+  });
+
+  it('filters the attributes of a mark, whichever shape they are supplied in', () => {
+    const bag = { href: 'javascript:alert(1)', onclick: 'alert(1)', id: 'k' };
+    for (const [attributes, expected] of [
+      [bag, '<p><a id="k">x</a></p>'],
+      [JSON.stringify(bag), '<p><a id="k">x</a></p>'],
+      ['"onclick"', '<p><a>x</a></p>'],
+      ['{"onclick"', '<p><a>x</a></p>'],
+    ] as const) {
+      const json = {
+        type: 'doc',
+        content: [
+          {
+            type: 'paragraph',
+            attrs: { tag: 'p', attributes: {} },
+            content: [
+              {
+                type: 'text',
+                text: 'x',
+                marks: [{ type: 'inline', attrs: { tag: 'a', attributes } }],
+              },
+            ],
+          },
+        ],
+      };
+      expect(jsonToHtml(json)).toBe(expected);
+      editor?.destroy();
+      editor = new Editor({ extensions: [EmailEngine], content: json });
+      expect(editor.view.dom.innerHTML).not.toMatch(/onclick|javascript/);
+      expect(jsonToHtml(editor.getJSON())).toBe(expected);
+    }
+  });
+
+  it('escapes style text below an svg even past desc, title or foreignObject', () => {
+    const el = (tag: string, content: JSONContent[]): JSONContent => ({
+      type: 'element',
+      attrs: { tag, attributes: {} },
+      content,
+    });
+    const style: JSONContent = {
+      type: 'paragraph',
+      attrs: { tag: 'style', attributes: {} },
+      content: [{ type: 'text', text: payload }],
+    };
+    for (const exit of ['desc', 'title', 'foreignObject']) {
+      for (const node of [
+        el('svg', [el('tr', [el(exit, [el('tr', []), style])])]),
+        el('svg', [el('form', [el(exit, [el('form', []), style])])]),
+        el('svg', [el('p', [el(exit, [el('p', [el('div', [])]), style])])]),
+        el('svg', [el(exit, [el('p', [el(exit, [el('p', [])])]), style])]),
+      ]) {
+        expect(jsonToHtml({ type: 'doc', content: [node] })).not.toContain(
+          '<img',
+        );
+      }
+    }
+    expect(
+      jsonToHtml({
+        type: 'doc',
+        content: [el('svg', [el('tr', [el('desc', [el('tr', []), style])])])],
+      }),
+    ).toBe(
+      '<svg><tr><desc><tr></tr><style>&lt;img src=x onerror=alert(1)></style></desc></tr></svg>',
+    );
+  });
+
+  it('keeps the end tags of elements nested in a same-named element under svg or math', () => {
+    const el = (tag: string, content: JSONContent[]): JSONContent => ({
+      type: 'element',
+      attrs: { tag, attributes: {} },
+      content,
+    });
+    const text = (value: string): JSONContent => ({
+      type: 'paragraph',
+      attrs: { tag: '', attributes: {} },
+      content: [{ type: 'text', text: value }],
+    });
+    const style: JSONContent = {
+      type: 'paragraph',
+      attrs: { tag: 'style', attributes: {} },
+      content: [{ type: 'text', text: payload }],
+    };
+    const html = (...content: JSONContent[]) =>
+      jsonToHtml({ type: 'doc', content });
+    expect(
+      html(el('svg', [el('title', [el('svg', [el('title', [text('a')])])])])),
+    ).toBe('<svg><title><svg><title>a</title></svg></title></svg>');
+    expect(
+      html(el('svg', [el('xmp', [el('xmp', [text('a')]), text('b')])])),
+    ).toBe('<svg><xmp><xmp>a</xmp>b</xmp></svg>');
+    for (const outer of ['g', 'select']) {
+      const inner = el('desc', [el('title', [text('x')])]);
+      const nested = el('mtext', [el('div', [el('svg', [el('g', [inner])])])]);
+      expect(
+        html(el('math', [el(outer, [el('title', [nested])])]), style),
+      ).toBe(
+        `<math><${outer}><title><mtext><div><svg><g><desc><title>x</title></desc></g></svg></div></mtext></title></${outer}></math><style>${payload}</style>`,
+      );
+    }
+    const evil = `</title></TITLE>${payload}`;
+    const comment: JSONContent = {
+      type: 'commentBlock',
+      attrs: { data: evil },
+    };
+    const guarded = `<!--<\\/title><\\/TITLE>${payload}-->`;
+    expect(html(el('title', [comment, el('b', [])]))).toBe(
+      `<title>${guarded}<b></b></title>`,
+    );
+    expect(
+      html(el('svg', [el('foreignObject', [el('title', [comment])])])),
+    ).toBe(
+      `<svg><foreignObject><title>${guarded}</title></foreignObject></svg>`,
+    );
+    expect(
+      html(
+        el('svg', [
+          {
+            type: 'paragraph',
+            attrs: { tag: 'title', attributes: {} },
+            content: [{ type: 'comment', attrs: { data: evil } }],
+          },
+        ]),
+      ),
+    ).toBe(`<svg><title>${guarded}</title></svg>`);
   });
 
   it.each([
@@ -823,7 +1078,7 @@ describe('untrusted content', () => {
     expect(styleIn(text, 'SVG', 'g')).toContain(escaped);
     expect(styleIn(text, 'math', 'foreignObject')).toContain(escaped);
     expect(styleIn(text, 'svg', 'foreignObject')).toBe(
-      `<svg><foreignObject><style>${text}</style></foreignObject></svg>`,
+      `<svg><foreignObject><style>${escaped}</style></foreignObject></svg>`,
     );
     expect(styleIn(text, 'div')).toBe(`<div><style>${text}</style></div>`);
   });
@@ -871,6 +1126,61 @@ describe('untrusted content', () => {
     const html =
       '<table cellPadding="0" data-X="1" aB-cD="2"><tbody><tr><td>x</td></tr></tbody></table>';
     expect(jsonToHtml(htmlToJson(html))).toBe(html);
+  });
+});
+
+describe('large documents', () => {
+  it('imports and writes a long-styled inline element around many text nodes', () => {
+    const style = `${'color:red;'.repeat(6000)}display:inline-block`;
+    const html = `<p><span style="${style}">${'a<b>b</b>'.repeat(6000)}</span></p>`;
+    expect(jsonToHtml(htmlToJson(html))).toBe(html);
+  });
+
+  it('writes marks whose attributes are shared between text nodes once each', () => {
+    const attributes = { style: 'color:red;'.repeat(2000) };
+    const content = Array.from({ length: 2000 }, (_, index) => ({
+      type: 'text',
+      text: 'a',
+      marks: [
+        {
+          type: 'inline',
+          attrs: { tag: 'span', attributes, key: 0, depth: 0 },
+        },
+        ...(index % 2
+          ? [{ type: 'inline', attrs: { tag: 'b', attributes: {}, depth: 1 } }]
+          : []),
+      ],
+    }));
+    const stringify = vi.spyOn(JSON, 'stringify');
+    const html = jsonToHtml({
+      type: 'doc',
+      content: [
+        { type: 'paragraph', attrs: { tag: 'p', attributes: {} }, content },
+      ],
+    });
+    const written = stringify.mock.calls.filter(
+      ([value]) => value === attributes,
+    ).length;
+    vi.restoreAllMocks();
+    expect(html).toBe(
+      `<p><span style="${attributes.style}">${'a<b>a</b>'.repeat(1000)}</span></p>`,
+    );
+    expect(written).toBe(1);
+  });
+
+  it('imports deeply nested inline elements in linear time', () => {
+    const depth = 400;
+    const html = `<p>${'<b>'.repeat(depth)}x${'</b>'.repeat(depth)}</p>`;
+    const dom = new DOMParser().parseFromString(html, 'text/html');
+    const childNodes = vi.spyOn(Node.prototype, 'childNodes', 'get');
+    const stringify = vi.spyOn(JSON, 'stringify');
+    const json = htmlToJson(html, () => dom);
+    const walked = childNodes.mock.calls.length;
+    const stringified = stringify.mock.calls.length;
+    vi.restoreAllMocks();
+    expect(jsonToHtml(json)).toBe(html);
+    expect(walked).toBeLessThan(depth * 20);
+    expect(stringified).toBeLessThan(depth * 20);
   });
 });
 
@@ -1012,5 +1322,358 @@ describe('editing', () => {
     expect(jsonToHtml(instance.getJSON())).toBe(
       '<h2 style="color:red">Title</h2><p>a <b>b</b></p><ul><li><p>one</p></li></ul>',
     );
+  });
+});
+
+describe('ISO-2022-JP escape sequences', () => {
+  const E = '\u001b';
+
+  it('drops U+001B from imported markup', () => {
+    const input = `<html><head><meta charset="ISO-2022-JP"></head><body><!--${E}$B--><p>hi</p><img src="x" ${E}(Bonerror="alert(1)"><a href="java${E}(Bscript:alert(1)">y</a><style>${E}(B--><img src=x onerror=alert(1)></style></body></html>`;
+    const out = jsonToHtml(htmlToJson(input));
+    expect(out).not.toContain(E);
+    expect(out).not.toContain('javascript:');
+    expect(out).toContain('<!--$B--><p>hi</p>');
+    expect(parse(out).querySelector('[onerror]')).toBeNull();
+  });
+
+  it('drops U+001B from a JSON document without re-forming markup', () => {
+    const out = jsonToHtml({
+      type: 'doc',
+      content: [
+        {
+          type: 'head',
+          attrs: { doctype: `<!doctype html${E}$B>` },
+          content: [
+            {
+              type: 'voidElement',
+              attrs: {
+                tag: 'meta',
+                attributes: {
+                  'http-equiv': `ref${E}resh`,
+                  content: '0;url=//x',
+                },
+              },
+            },
+          ],
+        },
+        { type: 'commentBlock', attrs: { data: `a-${E}-><img src=x>` } },
+        {
+          type: 'commentBlock',
+          attrs: { data: `[if x${E}]`, bogus: true },
+        },
+        {
+          type: 'paragraph',
+          attrs: { tag: 'style' },
+          content: [{ type: 'text', text: `<${E}/style><img src=x>` }],
+        },
+        {
+          type: 'paragraph',
+          attrs: { tag: 'p', attributes: { title: `a${E}(B"b` } },
+          content: [{ type: 'text', text: `t${E}$Bext` }],
+        },
+        {
+          type: 'voidElement',
+          attrs: {
+            tag: 'img',
+            attributes: {
+              src: 'x',
+              [`${E}(Bonerror`]: 'alert(1)',
+              [`${E}onclick`]: '1',
+            },
+          },
+        },
+      ],
+    });
+    expect(out).not.toContain(E);
+    expect(out).not.toMatch(/onerror|onclick|http-equiv|<!doctype/i);
+    expect(out).toContain('<!--a-- ><img src=x>-->');
+    expect(out).toContain('<![if x]>');
+    expect(out).toContain('<style><\\/style><img src=x></style>');
+    expect(out).toContain('<p title="a(B&quot;b">t$Bext</p>');
+  });
+});
+
+describe('attribute names the DOM refuses', () => {
+  it.each([
+    '<p -x="1">x</p>',
+    '<p><span -x="1">x</span><br -y="2"/></p>',
+    '<html><head></head><body -x="1"><p>x</p></body></html>',
+    '<h1 -x="1">x</h1>',
+    '<div -x="1"><p>x</p><hr -y="2"/></div>',
+    '<p><a -x="1" href="/a"><img -y="2" src="a.png"/></a></p>',
+  ])('mounts %s', (html) => {
+    const json = htmlToJson(html);
+    const mounted = new Editor({ extensions: [EmailEngine], content: json });
+    editor = mounted;
+    expect(mounted.view.dom.outerHTML).not.toMatch(/-[xy]=/);
+    expect(jsonToHtml(mounted.getJSON())).toBe(html);
+  });
+
+  it('mounts a JSON document whose attribute names setAttribute rejects', () => {
+    const attributes = {
+      '-x': '1',
+      '\u001b(Bonerror': 'alert(1)',
+      '1': 'a',
+      '@click': 'b',
+      '{{unsub}}': '',
+    };
+    editor = new Editor({
+      extensions: [EmailEngine],
+      content: {
+        type: 'doc',
+        content: [
+          {
+            type: 'paragraph',
+            attrs: { tag: 'p', attributes },
+            content: [{ type: 'text', text: 'x' }],
+          },
+        ],
+      },
+    });
+    expect(editor.view.dom.querySelector('p')?.attributes.length).toBe(0);
+    expect(jsonToHtml(editor.getJSON())).toBe(
+      '<p 1="a" -x="1" @click="b" {{unsub}}="">x</p>',
+    );
+  });
+});
+
+describe('comments not written as <!-- -->', () => {
+  const sources = [
+    '<div><![if !vml]><img src="a.png"/><![endif]></div>',
+    '<p class="MsoListParagraph"><![if !supportLists]><span style="mso-list:Ignore">·</span><![endif]>Item</p>',
+    '<![if !mso]><p>x</p><![endif]>',
+    '<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd"><html xmlns="http://www.w3.org/1999/xhtml"><head><title>x</title></head><body><p>a</p></body></html>',
+    '<!DOCTYPE html><html><head><![if !mso]><style>a{}</style><![endif]></head><body><p>x</p></body></html>',
+    '<div><!--[endif]--><p>x</p></div>',
+    '<div><!--[if mso]><i>x</i><![endif]--><p>x</p><!--[if !mso]><!--><b>y</b><!--<![endif]--></div>',
+  ];
+
+  it.each(sources)('keeps %s as written', (html) => {
+    expect(jsonToHtml(htmlToJson(html))).toBe(html);
+  });
+
+  it.each(sources)('keeps %s through the editor', (html) => {
+    expect(jsonToHtml(edit(html).getJSON())).toBe(html);
+  });
+
+  it('keeps them through Yjs', () => {
+    const schema = getSchema([EmailEngine]);
+    for (const html of sources) {
+      const doc = prosemirrorJSONToYDoc(schema, htmlToJson(html), 'default');
+      expect(jsonToHtml(yDocToProsemirrorJSON(doc, 'default'))).toBe(html);
+    }
+  });
+
+  it('writes one supplied as JSON as a plain comment unless it is inert', () => {
+    const html = (data: string) =>
+      jsonToHtml({
+        type: 'doc',
+        content: [
+          { type: 'commentBlock', attrs: { data, bogus: true, space: '' } },
+          {
+            type: 'paragraph',
+            attrs: { tag: 'p', attributes: {} },
+            content: [{ type: 'comment', attrs: { data, bogus: true } }],
+          },
+        ],
+      });
+    const plain = (data: string) => `<!--${data}--><p><!--${data}--></p>`;
+    expect(html('[if !vml]')).toBe('<![if !vml]><p><![if !vml]></p>');
+    for (const data of [
+      '[CDATA[x]',
+      '[if x]><script>alert(1)</script',
+      '?><img>',
+      'DOCTYPE html',
+      '[if x]<img src=x>]',
+    ]) {
+      expect(html(data)).toBe(plain(data));
+    }
+    expect(html('--><img src onerror=1>')).toBe(
+      plain('-- ><img src onerror=1>'),
+    );
+  });
+});
+
+describe('fragments starting with head-bound markup', () => {
+  it.each([
+    ['<style>.a{b:c}</style>', '<div class="a">x</div>'],
+    ['<meta charset="utf-8"/>', '<div class="a">x</div>'],
+    ['<title>Hi</title>', '<div class="a">x</div>'],
+    ['<link rel="icon" href="a.png"/>', '<div class="a">x</div>'],
+  ])('keeps %s%s a fragment', (head, body) => {
+    const source = `${head}${body}`;
+    const compliant = () =>
+      new DOMParser().parseFromString(
+        `<html><head>${head}</head><body>${body}</body></html>`,
+        'text/html',
+      );
+    expect(jsonToHtml(htmlToJson(source, compliant))).toBe(source);
+    expect(jsonToHtml(htmlToJson(source))).toBe(source);
+  });
+
+  it('keeps a comment the parser hoists along with them in place', () => {
+    const source =
+      '<!--a--><style>.a{b:c}</style><!--b--><div class="a">x</div><!--c-->';
+    const compliant = () =>
+      new DOMParser().parseFromString(
+        '<!--a--><html><head><style>.a{b:c}</style><!--b--></head><body><div class="a">x</div><!--c--></body></html>',
+        'text/html',
+      );
+    expect(jsonToHtml(htmlToJson(source, compliant))).toBe(source);
+  });
+
+  it('never keeps a hijacking element hoisted into the head', () => {
+    const source =
+      '<meta http-equiv="refresh" content="0;url=//x"/><base href="//x"/><script>x</script><div>x</div>';
+    const compliant = () =>
+      new DOMParser().parseFromString(
+        '<html><head><meta http-equiv="refresh" content="0;url=//x"/><base href="//x"/><script>x</script></head><body><div>x</div></body></html>',
+        'text/html',
+      );
+    expect(jsonToHtml(htmlToJson(source, compliant))).toBe('<div>x</div>');
+  });
+
+  it('still writes the document tags the source has', () => {
+    for (const html of [
+      '<html><head><style>.a{b:c}</style></head><body><div>x</div></body></html>',
+      '<html><head></head><body><div>x</div></body></html>',
+    ]) {
+      expect(jsonToHtml(htmlToJson(html))).toBe(html);
+    }
+  });
+});
+
+describe('hostile input size', () => {
+  it.each([
+    ['unterminated comments', '<!--'.repeat(40000)],
+    ['comment openers closed by >', '<!--a>'.repeat(40000)],
+    ['unterminated declarations', `<p>x</p>${'<!a'.repeat(32000)}`],
+    ['unterminated processing instructions', `<p>x</p>${'<?a'.repeat(32000)}`],
+  ])('imports %s in linear time', (_name, html) => {
+    const dom = new DOMParser().parseFromString(html, 'text/html');
+    const start = performance.now();
+    htmlToJson(html, () => dom);
+    expect(performance.now() - start).toBeLessThan(500);
+  });
+
+  it('still tells written comments from bogus ones', () => {
+    const html =
+      '<p>a<!--[if mso]>b<![endif]-->c<!-- > -->d</p><p><!--x--><!-- y --></p>';
+    expect(jsonToHtml(htmlToJson(html))).toBe(html);
+    const json = htmlToJson('<div><![if !mso]><p>a</p><![endif]></div>');
+    expect(JSON.stringify(json)).toContain('"bogus":true');
+  });
+});
+
+describe('forms whose controls shadow DOM properties', () => {
+  it.each([
+    'name="childNodes"',
+    'name="nodeType"',
+    'id="localName"',
+  ])('imports a form whose control has %s', (attribute) => {
+    const html = `<p>hello</p><form><p>inside</p><input ${attribute}/></form>`;
+    const clobbered = (source: string) => {
+      const dom = new DOMParser().parseFromString(source, 'text/html');
+      for (const form of Array.from(dom.querySelectorAll('form'))) {
+        for (const control of Array.from(form.querySelectorAll('input'))) {
+          for (const key of [
+            control.getAttribute('name'),
+            control.getAttribute('id'),
+          ]) {
+            if (key) Object.defineProperty(form, key, { get: () => control });
+          }
+        }
+      }
+      return dom;
+    };
+    expect(jsonToHtml(htmlToJson(html, clobbered))).toBe(html);
+  });
+});
+
+describe('optional document tags', () => {
+  it('keeps the doctype of a source without html and head tags', async () => {
+    const xhtml =
+      '<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">';
+    for (const html of [
+      '<!DOCTYPE html><div>a</div>',
+      '<!DOCTYPE html><title>t</title><p>a</p>',
+      `${xhtml}<div>x</div>`,
+    ]) {
+      expect(jsonToHtml(htmlToJson(html))).toBe(html);
+      expect(jsonToHtml(edit(html).getJSON())).toBe(html);
+    }
+    const rendered = (await render(createElement('div', null, 'x'))).replace(
+      /<!--\/?\$-->/g,
+      '',
+    );
+    expect(rendered).toBe(`${xhtml}<div>x</div>`);
+    expect(jsonToHtml(htmlToJson(rendered))).toBe(rendered);
+    expect(htmlToJson('<div>a</div>').content?.[0].type).toBe('paragraph');
+  });
+
+  it('writes nothing but the doctype for the head of a fragment', () => {
+    const json = htmlToJson('<!DOCTYPE html><div>a</div>');
+    const head = json.content?.[0];
+    expect(head?.type).toBe('head');
+    Object.assign(head ?? {}, {
+      attrs: { ...head?.attrs, doctype: '<!DOCTYPE html><script>' },
+      content: [
+        {
+          type: 'paragraph',
+          attrs: { tag: 'script', attributes: {} },
+          content: [{ type: 'text', text: 'alert(1)' }],
+        },
+      ],
+    });
+    expect(jsonToHtml(json)).toBe('<div>a</div>');
+  });
+
+  it.each([
+    '<html><body><p>a</p></body></html>',
+    '<html><head><title>t</title></head><p>a</p></html>',
+    '<html><p>a</p></html>',
+    '<html><title>t</title><p>a</p></html>',
+    '<!DOCTYPE html><html lang="en"><body style="margin:0"><p>a</p></body></html>',
+  ])('writes back only the head and body tags the source wrote: %s', (html) => {
+    expect(jsonToHtml(htmlToJson(html))).toBe(html);
+    expect(jsonToHtml(edit(html).getJSON())).toBe(html);
+  });
+
+  it('writes an omitted tag that carries attributes, and no tag it is not told about', () => {
+    const json = htmlToJson('<html><body><p>a</p></body></html>');
+    const head = json.content?.[0];
+    Object.assign(head?.attrs ?? {}, {
+      omit: ['head', '/head', 'body', '/body', '<script>'],
+      body: { bgcolor: '#eee' },
+    });
+    expect(jsonToHtml(json)).toBe('<html><body bgcolor="#eee"><p>a</p></html>');
+    Object.assign(head?.attrs ?? {}, { omit: 'head' });
+    expect(jsonToHtml(json)).toBe(
+      '<html><head></head><body bgcolor="#eee"><p>a</p></body></html>',
+    );
+  });
+});
+
+describe('leading newline of pre and textarea', () => {
+  const html =
+    '<div><pre>\n\nfirst\nsecond</pre><textarea>\n\nx</textarea></div>';
+
+  it('survives a parser that drops the first newline', () => {
+    const compliant = (source: string) =>
+      new DOMParser().parseFromString(
+        source.replace(/(<(?:pre|textarea|listing)\b[^>]*>)\n/gi, '$1'),
+        'text/html',
+      );
+    const output = jsonToHtml(htmlToJson(html, compliant));
+    expect(output).toBe(html);
+    expect(jsonToHtml(htmlToJson(output, compliant))).toBe(html);
+  });
+
+  it('survives a parser that keeps the first newline', () => {
+    const output = jsonToHtml(htmlToJson(html));
+    expect(output).toBe(html);
+    expect(jsonToHtml(edit(output).getJSON())).toBe(html);
+    expect(jsonToHtml(htmlToJson('<pre>a\nb</pre>'))).toBe('<pre>a\nb</pre>');
   });
 });

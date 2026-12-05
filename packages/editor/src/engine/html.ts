@@ -18,27 +18,52 @@ const RAW_TEXT_TAGS = set('style');
 const RAW_CONTENT_TAGS = set(
   'noembed noframes noscript plaintext style textarea title xmp',
 );
-// Under svg, math or select a style may be read as markup; only these lead back out.
-const SVG_HTML_TAGS = set('foreignobject desc title');
+const RAW_SOURCE_TAGS = set(
+  'iframe noembed noframes plaintext script style textarea title xmp',
+);
 const URL_ATTRIBUTES = set('href src action formaction xlink:href background');
 
 const ELEMENT = 1;
 const TEXT = 3;
 const COMMENT = 8;
 
+const TAG_NAME = /^[a-z][a-z0-9:_.-]*$/i;
+
 export const isSafeTag = (tag: unknown): tag is string =>
   typeof tag === 'string' &&
-  /^[a-z][a-z0-9:_.-]*$/i.test(tag) &&
+  TAG_NAME.test(tag) &&
   !DROPPED_TAGS.has(tag.toLowerCase().replace(/^.*:/, ''));
+
+// Yjs compares the attrs of a mark shallowly, so a mark carries its attributes
+// as one JSON string. Documents written before that carry an object.
+export const attributeBag = (attributes: unknown): Attributes => {
+  if (typeof attributes !== 'string') {
+    return (attributes as Attributes | null) ?? {};
+  }
+  try {
+    const parsed: unknown = JSON.parse(attributes);
+    return parsed && typeof parsed === 'object' ? (parsed as Attributes) : {};
+  } catch {
+    return {};
+  }
+};
+
+const ESC = '\u001b';
+const plain = (text: string) => text.replaceAll(ESC, '');
 
 const isHijack = (tag: unknown, attributes: unknown) => {
   const name = String(tag).toLowerCase().replace(/^.*:/, '');
   const values = (attribute: string) =>
-    Object.entries((attributes as Attributes | null) ?? {})
+    Object.entries(attributeBag(attributes))
       .filter(([key]) => key.toLowerCase() === attribute)
-      .map(([, value]) => String(value).trim().toLowerCase());
+      .map(([, value]) => plain(String(value)).trim().toLowerCase());
   if (name === 'meta') return values('http-equiv').includes('refresh');
   if (name === 'base') return values('href').length > 0;
+  if (name === 'use') {
+    return [...values('href'), ...values('xlink:href')].some((value) =>
+      /^data:/.test(value.replace(/[^!-\uffff]/g, '')),
+    );
+  }
   if (name !== 'animate' && name !== 'set') return false;
   const targets = values('attributename');
   return !targets.length || targets.some((target) => /(^|:)href$/.test(target));
@@ -47,9 +72,10 @@ const isHijack = (tag: unknown, attributes: unknown) => {
 // Browsers ignore whitespace and control characters in a URL scheme.
 export const safeAttributes = (attributes: unknown): Attributes =>
   Object.fromEntries(
-    Object.entries((attributes as Attributes | null) ?? {}).filter(
+    Object.entries(attributeBag(attributes)).filter(
       ([name, value]) =>
         /^[^\s"'<>/=]+$/.test(name) &&
+        !name.includes(ESC) &&
         !/^on/i.test(name) &&
         !(
           URL_ATTRIBUTES.has(name.toLowerCase()) &&
@@ -58,18 +84,84 @@ export const safeAttributes = (attributes: unknown): Attributes =>
     ),
   );
 
+// Reads the tags and attribute names the source is written with, skipping
+// comments, attribute values and the content of raw text elements.
+function scanSource(html: string) {
+  const tags = new Set<string>();
+  const names: string[] = [];
+  const open = /<!--|<(\/?[a-zA-Z][^\s/>]*)/g;
+  const attribute = /[\s/]*([^\s/>=]+)(\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]*))?/y;
+  for (let tag = open.exec(html); tag; tag = open.exec(html)) {
+    if (!tag[1]) {
+      const end = html.indexOf('-->', tag.index + 2);
+      if (end < 0) break;
+      open.lastIndex = end + 3;
+      continue;
+    }
+    const name = tag[1].toLowerCase();
+    tags.add(name);
+    let at = open.lastIndex;
+    attribute.lastIndex = at;
+    for (
+      let match = attribute.exec(html);
+      match;
+      match = attribute.exec(html)
+    ) {
+      if (match[2]) names.push(match[1]);
+      at = attribute.lastIndex;
+    }
+    if (RAW_SOURCE_TAGS.has(name)) {
+      const close = new RegExp(`</${name}`, 'gi');
+      close.lastIndex = at;
+      const end = close.exec(html);
+      if (!end) break;
+      at = end.index;
+    }
+    open.lastIndex = at;
+  }
+  return { tags, names };
+}
+
 // The DOM lowercases attribute names, React does not (cellPadding), so the
 // original spelling is recovered from the source.
-function attributeNameCase(html: string) {
-  const names = new Map<string, string>();
-  for (const [tag] of html.matchAll(/<[a-zA-Z][^<>]*>/g)) {
-    for (const [, name] of tag.matchAll(
-      /\s([^\s"'<>/=A-Z]*[A-Z][^\s"'<>/=]*)=/g,
-    )) {
-      names.set(name.toLowerCase(), name);
+// Spellings are paired with the elements carrying the attribute in document
+// order, and shared by the whole document when the two counts disagree.
+function attributeNameCase(source: string[], dom: Document) {
+  const spellings = new Map<string, string[]>();
+  for (const name of source) {
+    const key = name.toLowerCase();
+    const list = spellings.get(key);
+    if (list) list.push(name);
+    else spellings.set(key, [name]);
+  }
+  const mixed = new Map<string, string>();
+  for (const [key, list] of spellings) {
+    const name = list.findLast((spelling) => spelling !== key);
+    if (name) mixed.set(key, name);
+  }
+  const names = new WeakMap<Element, Map<string, string>>();
+  if (mixed.size) {
+    const owners = new Map<string, Element[]>();
+    for (const element of Array.from(dom.querySelectorAll('*'))) {
+      for (const { name } of Array.from(element.attributes)) {
+        if (!mixed.has(name)) continue;
+        const list = owners.get(name);
+        if (list) list.push(element);
+        else owners.set(name, [element]);
+      }
+    }
+    for (const [key, elements] of owners) {
+      const list = spellings.get(key) ?? [];
+      if (elements.length !== list.length) continue;
+      elements.forEach((element, index) => {
+        const own = names.get(element) ?? new Map<string, string>();
+        own.set(key, list[index]);
+        names.set(element, own);
+      });
     }
   }
-  return names;
+  return (element: Element, name: string) =>
+    names.get(element)?.get(name) ?? mixed.get(name) ?? name;
 }
 
 export function sourceDoctype(html: string) {
@@ -83,12 +175,62 @@ export function sourceDoctype(html: string) {
   return '';
 }
 
+const BOGUS = /^(\[[^[\]<>]*\]|\?[^<>]*)$/;
+
+function bogusComments(html: string) {
+  const bogus = new Set<string>();
+  const written = new Set<string>();
+  let closable = true;
+  for (let at = html.indexOf('<'); at !== -1; at = html.indexOf('<', at)) {
+    const mark = html[at + 1];
+    if (mark !== '!' && mark !== '?') {
+      at += 1;
+      continue;
+    }
+    const comment = html.startsWith('<!--', at);
+    const close = closable && comment ? html.indexOf('-->', at + 4) : -1;
+    if (close !== -1) {
+      written.add(html.slice(at + 4, close));
+      at = close + 3;
+      continue;
+    }
+    if (comment) closable = false;
+    const end = html.indexOf('>', at + 2);
+    if (end === -1) break;
+    const data = html.slice(at + 2, end);
+    bogus.add(mark === '?' ? `?${data}` : data);
+    at = end + 1;
+  }
+  return (data: string): { data: string; bogus?: true } =>
+    BOGUS.test(data) && bogus.has(data) && !written.has(data)
+      ? { data, bogus: true }
+      : { data };
+}
+
 const BLANK = /^[ \t\n\r\f]*$/;
 const PREFORMATTED = /white-space:\s*(pre|break-spaces)/i;
 const OWN_LINES =
   /display:\s*(inline-block|block|inline-flex|flex|inline-table|table)/i;
 const styleOf = (bag?: Record<string, any>) =>
-  String(bag?.attributes?.style ?? '');
+  String(attributeBag(bag?.attributes).style ?? '');
+
+function perObject<T>(compute: (bag?: Record<string, any>) => T) {
+  const cache = new WeakMap<object, T>();
+  return (bag?: Record<string, any>): T => {
+    if (!bag || typeof bag !== 'object') return compute(bag);
+    if (!cache.has(bag)) cache.set(bag, compute(bag));
+    return cache.get(bag) as T;
+  };
+}
+
+function interner() {
+  const ids = new Map<string, number>();
+  return perObject((bag) => {
+    const json = typeof bag === 'string' ? bag : JSON.stringify(bag);
+    if (!ids.has(json)) ids.set(json, ids.size);
+    return ids.get(json) as number;
+  });
+}
 
 // The editor needs white-space: pre-wrap where typing happens, so whitespace is
 // collapsed in the document the way an email client collapses it on screen.
@@ -112,11 +254,15 @@ function collapseWhitespace(
     text?: string;
     keep?: boolean;
   };
-  const content: JSONContent[] = JSON.parse(JSON.stringify(original));
+  const clone = (nodes: JSONContent[]): JSONContent[] =>
+    nodes.map((node) =>
+      node.content ? { ...node, content: clone(node.content) } : { ...node },
+    );
+  const content = clone(original);
   const tokens: Token[] = [];
-  const ownLines = (bag?: Record<string, any>) => OWN_LINES.test(styleOf(bag));
-  const preformatted = (bag?: Record<string, any>) =>
-    PREFORMATTED.test(styleOf(bag));
+  const ownLines = perObject((bag) => OWN_LINES.test(styleOf(bag)));
+  const preformatted = perObject((bag) => PREFORMATTED.test(styleOf(bag)));
+  const id = interner();
   // Inline-block elements lay their text out on lines of their own.
   const walk = (nodes: JSONContent[], outer: string, keep: boolean) => {
     for (const node of nodes) {
@@ -124,7 +270,7 @@ function collapseWhitespace(
         outer +
         (node.marks ?? [])
           .filter((mark) => ownLines(mark.attrs))
-          .map((mark) => JSON.stringify(mark.attrs))
+          .map((mark) => `@${id(mark.attrs)}`)
           .join();
       if (node.type === 'text') {
         if (
@@ -206,15 +352,60 @@ function collapseWhitespace(
 const parseWithDom = (html: string) =>
   new DOMParser().parseFromString(html, 'text/html');
 
+const pristine = <T extends Node, K extends keyof T>(node: T, key: K): T[K] =>
+  Reflect.get(Object.getPrototypeOf(node), key, node);
+
+function unclobber(dom: Document) {
+  for (const form of Array.from(dom.querySelectorAll('form'))) {
+    const twin = dom.createElementNS(null, 'form');
+    for (const attribute of Array.from(pristine(form, 'attributes'))) {
+      twin.setAttributeNode(attribute.cloneNode() as Attr);
+    }
+    twin.append(...Array.from(pristine(form, 'childNodes')));
+    pristine(form, 'parentNode')?.replaceChild(twin, form);
+  }
+  for (const element of Array.from(dom.querySelectorAll('*'))) {
+    if (!TAG_NAME.test(element.localName)) {
+      element.replaceWith(...Array.from(element.childNodes));
+    }
+  }
+  return dom;
+}
+
+const LEADING_NEWLINE_TAGS = set('pre textarea listing');
+const keepsNewline = new WeakMap<(html: string) => Document, boolean>();
+
+function dropLeadingNewlines(dom: Document, parse: (html: string) => Document) {
+  if (!keepsNewline.has(parse)) {
+    const probe = parse('<pre>\n</pre>').querySelector('pre');
+    keepsNewline.set(parse, probe?.textContent === '\n');
+  }
+  if (!keepsNewline.get(parse)) return;
+  for (const element of Array.from(
+    dom.querySelectorAll(Array.from(LEADING_NEWLINE_TAGS).join()),
+  )) {
+    const first = element.firstChild;
+    if (first?.nodeType === TEXT && (first as Text).data.startsWith('\n')) {
+      (first as Text).data = (first as Text).data.slice(1);
+    }
+  }
+}
+
+const OPTIONAL_TAGS = ['head', '/head', 'body', '/body'];
+
 export function htmlToJson(html: string, parse = parseWithDom): JSONContent {
-  const dom = parse(html);
-  const names = attributeNameCase(html);
+  const dom = unclobber(parse(html));
+  dropLeadingNewlines(dom, parse);
+  const source = scanSource(html);
+  const nameCase = attributeNameCase(source.names, dom);
+  const commentAttrs = bogusComments(html);
   const inlineCache = new WeakMap<Node, boolean>();
+  const textOnlyCache = new WeakMap<Node, boolean>();
 
   const attrs = (element: Element): Attributes =>
     Object.fromEntries(
       Array.from(element.attributes, (attribute) => [
-        names.get(attribute.name) ?? attribute.name,
+        nameCase(element, attribute.name),
         attribute.value,
       ]),
     );
@@ -243,19 +434,28 @@ export function htmlToJson(html: string, parse = parseWithDom): JSONContent {
           INLINE_LEVEL_TAGS.has(element.localName);
   };
 
-  const isTextOnly = (element: Element): boolean =>
-    element.childNodes.length > 0 &&
-    Array.from(element.childNodes).every(
-      (node) =>
-        node.nodeType === TEXT ||
-        (node.nodeType === ELEMENT &&
-          INLINE_TAGS.has((node as Element).localName) &&
-          isTextOnly(node as Element)),
-    );
+  const isTextOnly = (element: Element): boolean => {
+    let result = textOnlyCache.get(element);
+    if (result === undefined) {
+      const children = Array.from(element.childNodes);
+      result =
+        children.length > 0 &&
+        children.every(
+          (node) =>
+            node.nodeType === TEXT ||
+            (node.nodeType === ELEMENT &&
+              INLINE_TAGS.has((node as Element).localName) &&
+              isTextOnly(node as Element)),
+        );
+      textOnlyCache.set(element, result);
+    }
+    return result;
+  };
 
   const inline = (
     nodes: Node[],
     marks: NonNullable<JSONContent['marks']>,
+    taken = new Map<string, Set<number>>(),
   ): JSONContent[] => {
     let previous = '';
     let key = 0;
@@ -269,7 +469,7 @@ export function htmlToJson(html: string, parse = parseWithDom): JSONContent {
       }
       if (node.nodeType === COMMENT) {
         const data = (node as Comment).data;
-        return [{ type: 'comment', attrs: { data }, ...marked }];
+        return [{ type: 'comment', attrs: commentAttrs(data), ...marked }];
       }
       if (node.nodeType !== ELEMENT) return [];
       const element = node as Element;
@@ -298,23 +498,28 @@ export function htmlToJson(html: string, parse = parseWithDom): JSONContent {
       previous = JSON.stringify([tag, attributes]);
       key = previous === before ? key + 1 : 0;
       // Yjs keeps one mark per identical attrs, so an identical ancestor needs another key.
-      while (
-        marks.some(
-          (mark) =>
-            mark.attrs?.key === key &&
-            JSON.stringify([mark.attrs.tag, mark.attrs.attributes]) ===
-              previous,
-        )
-      ) {
-        key++;
-      }
-      return inline(children, [
-        ...marks,
-        {
-          type: 'inline',
-          attrs: { tag, attributes, key, depth: marks.length },
-        },
-      ]);
+      const keys = taken.get(previous) ?? new Set<number>();
+      taken.set(previous, keys);
+      while (keys.has(key)) key++;
+      keys.add(key);
+      const content = inline(
+        children,
+        [
+          ...marks,
+          {
+            type: 'inline',
+            attrs: {
+              tag,
+              attributes: JSON.stringify(attributes),
+              key,
+              depth: marks.length,
+            },
+          },
+        ],
+        taken,
+      );
+      keys.delete(key);
+      return content;
     });
   };
 
@@ -354,7 +559,10 @@ export function htmlToJson(html: string, parse = parseWithDom): JSONContent {
         for (const node of run) {
           const data = (node as CharacterData).data;
           if (node.nodeType === COMMENT) {
-            out.push({ type: 'commentBlock', attrs: { data, space: '' } });
+            out.push({
+              type: 'commentBlock',
+              attrs: { ...commentAttrs(data), space: '' },
+            });
           } else if (data && !data.includes('\n')) {
             out.push({
               type: 'commentBlock',
@@ -388,8 +596,11 @@ export function htmlToJson(html: string, parse = parseWithDom): JSONContent {
       return { type: 'voidElement', attrs: { tag, attributes } };
     }
     const children = Array.from(element.childNodes);
-    if (children.every(isInline) && children.some(hasContent)) {
-      const level = /^h([1-6])$/.exec(tag);
+    const level = /^h([1-6])$/.exec(tag);
+    if (
+      children.every(isInline) &&
+      (children.some(hasContent) || tag === 'p' || level)
+    ) {
       return level
         ? textblock(
             'heading',
@@ -405,18 +616,6 @@ export function htmlToJson(html: string, parse = parseWithDom): JSONContent {
     };
   };
 
-  const body = blocks(dom.body);
-  if (!body.length) {
-    body.push({ type: 'paragraph', attrs: { tag: 'p', attributes: {} } });
-  }
-  if (
-    !/<html[\s>]/i.test(html) &&
-    !dom.head.childNodes.length &&
-    !dom.head.attributes.length &&
-    !dom.body.attributes.length
-  ) {
-    return { type: 'doc', content: body };
-  }
   const comments = (nodes: Node[], from: Node | null, to: Node | null) =>
     nodes
       .slice(
@@ -424,9 +623,57 @@ export function htmlToJson(html: string, parse = parseWithDom): JSONContent {
         to ? nodes.indexOf(to) : undefined,
       )
       .filter((node) => node.nodeType === COMMENT)
-      .map((node) => (node as Comment).data);
+      .map((node) => commentAttrs((node as Comment).data))
+      .map((comment) => (comment.bogus ? comment : comment.data));
   const top = Array.from(dom.childNodes);
   const root = Array.from(dom.documentElement.childNodes);
+  const fragment =
+    !source.tags.has('html') &&
+    !source.tags.has('head') &&
+    !dom.head.attributes.length &&
+    !dom.body.attributes.length;
+  // A parser puts a comment that precedes any content above <html>.
+  const outer = (data: ReturnType<typeof comments>): JSONContent[] =>
+    fragment
+      ? data.map((data) => ({
+          type: 'commentBlock',
+          attrs: { ...(typeof data === 'string' ? { data } : data), space: '' },
+        }))
+      : [];
+  const body = [
+    ...outer([
+      ...comments(top, dom.doctype, dom.documentElement),
+      ...comments(root, null, dom.head),
+    ]),
+    ...(fragment ? blocks(dom.head) : []),
+    ...outer(comments(root, dom.head, dom.body)),
+    ...blocks(dom.body),
+    ...outer([
+      ...comments(root, dom.body, null),
+      ...comments(top, dom.documentElement, null),
+    ]),
+  ];
+  if (!body.length) {
+    body.push({ type: 'paragraph', attrs: { tag: 'p', attributes: {} } });
+  }
+  if (fragment) {
+    if (!dom.doctype) return { type: 'doc', content: body };
+    return {
+      type: 'doc',
+      content: [
+        {
+          type: 'head',
+          attrs: {
+            fragment: true,
+            doctype: sourceDoctype(html),
+            comments: [[], [], [], [], [], comments(top, null, dom.doctype)],
+          },
+        },
+        ...body,
+      ],
+    };
+  }
+  const omit = OPTIONAL_TAGS.filter((tag) => !source.tags.has(tag));
   return {
     type: 'doc',
     content: [
@@ -437,12 +684,14 @@ export function htmlToJson(html: string, parse = parseWithDom): JSONContent {
           html: attrs(dom.documentElement),
           attributes: attrs(dom.head),
           body: attrs(dom.body),
+          omit,
           comments: [
-            comments(top, null, dom.documentElement),
+            comments(top, dom.doctype, dom.documentElement),
             comments(root, null, dom.head),
             comments(root, dom.head, dom.body),
             comments(root, dom.body, null),
             comments(top, dom.documentElement, null),
+            dom.doctype ? comments(top, null, dom.doctype) : [],
           ],
         },
         content: blocks(dom.head),
@@ -460,10 +709,10 @@ const ESCAPES: Record<string, string> = {
   "'": '&#x27;',
 };
 const escapeHtml = (text: string) =>
-  text.replace(/[&<>"']/g, (character) => ESCAPES[character]);
+  plain(text).replace(/[&<>"']/g, (character) => ESCAPES[character]);
 const escapeMarkup = (text: string) =>
-  text.replace(/[&<]/g, (character) => ESCAPES[character]);
-const raw = (text: string) => text;
+  plain(text).replace(/[&<]/g, (character) => ESCAPES[character]);
+const raw = plain;
 type Escape = (text: string) => string;
 
 const attributesHtml = (attributes: unknown) =>
@@ -471,23 +720,59 @@ const attributesHtml = (attributes: unknown) =>
     .map(([name, value]) => ` ${name}="${escapeHtml(String(value))}"`)
     .join('');
 
-const elementHtml = (tag: unknown, attributes: unknown, content: string) => {
+// A parser that reads an element as raw text ends it at its first end tag.
+// Under svg or math it may be an ordinary element instead, whose children keep
+// their end tags, so only the text and comments written there are guarded.
+const rawWithin = (within: string[], tag: unknown) =>
+  isSafeTag(tag) && RAW_CONTENT_TAGS.has(tag.toLowerCase())
+    ? [...within, tag.toLowerCase()]
+    : within;
+const guard = (text: string, within: string[]) =>
+  within.length
+    ? text.replace(new RegExp(`</(?=${within.join('|')})`, 'gi'), '<\\/')
+    : text;
+
+const elementHtml = (
+  tag: unknown,
+  attributes: unknown,
+  content: string,
+  foreign = false,
+) => {
   if (!isSafeTag(tag) || isHijack(tag, attributes)) return '';
   if (VOID_TAGS.has(tag)) return `<${tag}${attributesHtml(attributes)}/>`;
-  // A parser that reads the element as raw text ends it at its first end tag.
-  const inner = RAW_CONTENT_TAGS.has(tag.toLowerCase())
-    ? content.replace(new RegExp(`</(?=${tag})`, 'gi'), '<\\/')
-    : content;
-  return `<${tag}${attributesHtml(attributes)}>${inner}</${tag}>`;
+  const inner = foreign ? content : guard(content, rawWithin([], tag));
+  const lead =
+    LEADING_NEWLINE_TAGS.has(tag.toLowerCase()) && inner.startsWith('\n')
+      ? '\n'
+      : '';
+  return `<${tag}${attributesHtml(attributes)}>${lead}${inner}</${tag}>`;
 };
 
 // A space is inserted rather than the terminator removed, so none can re-form.
-const commentHtml = (data: unknown) =>
-  `<!--${String(data ?? '').replace(/(^-?|--!?)>/g, '$1 >')}-->`;
+const commentHtml = (comment: unknown) => {
+  const { data, bogus } =
+    comment && typeof comment === 'object'
+      ? (comment as { data?: unknown; bogus?: unknown })
+      : { data: comment, bogus: false };
+  const text = plain(String(data ?? ''));
+  return bogus === true && BOGUS.test(text)
+    ? `<${text[0] === '?' ? '' : '!'}${text}>`
+    : `<!--${text.replace(/(^-?|--!?)>/g, '$1 >')}-->`;
+};
 
-function inlineHtml(nodes: JSONContent[] | undefined, encode: Escape) {
+function inlineHtml(
+  nodes: JSONContent[] | undefined,
+  encode: Escape,
+  within: string[] = [],
+  foreign = false,
+) {
   let out = '';
   let open: { tag: string; key: string }[] = [];
+  const id = interner();
+  const keyOf = perObject(
+    (attrs) =>
+      `${JSON.stringify({ ...attrs, attributes: undefined })}@${id(attrs?.attributes)}`,
+  );
   const close = (keep: number) => {
     for (let index = open.length - 1; index >= keep; index--) {
       out += `</${open[index].tag}>`;
@@ -504,7 +789,7 @@ function inlineHtml(nodes: JSONContent[] | undefined, encode: Escape) {
       .sort((a, b) => (a.attrs?.depth ?? 0) - (b.attrs?.depth ?? 0))
       .map((mark) => ({
         tag: mark.attrs?.tag as string,
-        key: JSON.stringify(mark.attrs),
+        key: keyOf(mark.attrs),
         attributes: mark.attrs?.attributes,
       }));
     let keep = 0;
@@ -521,16 +806,22 @@ function inlineHtml(nodes: JSONContent[] | undefined, encode: Escape) {
     }
     open = marks;
     if (node.type === 'text') {
-      out += encode(node.text ?? '');
+      out += guard(encode(node.text ?? ''), within);
     } else if (node.type === 'comment') {
-      out += commentHtml(node.attrs?.data);
+      out += guard(commentHtml(node.attrs), within);
     } else if (node.type === 'hardBreak') {
       out += elementHtml('br', node.attrs?.attributes, '');
     } else if (node.type === 'inlineElement') {
       out += elementHtml(node.attrs?.tag, node.attrs?.attributes, '');
     } else if (node.type === 'inlineContainer') {
-      const content = inlineHtml(node.content, encode);
-      out += elementHtml(node.attrs?.tag, node.attrs?.attributes, content);
+      const { tag, attributes } = node.attrs ?? {};
+      const content = inlineHtml(
+        node.content,
+        encode,
+        rawWithin(within, tag),
+        foreign,
+      );
+      out += elementHtml(tag, attributes, content, foreign);
     }
   }
   close(0);
@@ -538,27 +829,44 @@ function inlineHtml(nodes: JSONContent[] | undefined, encode: Escape) {
 }
 
 // An untouched block is written back with the whitespace it was imported with.
-function textblockHtml(node: JSONContent, encode: Escape) {
-  const html = inlineHtml(node.content, encode);
+function textblockHtml(
+  node: JSONContent,
+  encode: Escape,
+  within: string[],
+  foreign: boolean,
+) {
   const source = node.attrs?.source;
-  return source && source.html === html
-    ? inlineHtml(source.content, encode)
-    : html;
+  const untouched =
+    source && source.html === inlineHtml(node.content, escapeHtml);
+  return inlineHtml(
+    untouched ? source.content : node.content,
+    encode,
+    within,
+    foreign,
+  );
 }
 
-function blocksHtml(nodes: JSONContent[] | undefined, markup = ''): string {
+function blocksHtml(
+  nodes: JSONContent[] | undefined,
+  markup = '',
+  within: string[] = [],
+): string {
   let out = '';
+  const foreign = markup === 'foreign';
   for (const node of nodes ?? []) {
     const { tag, attributes } = node.attrs ?? {};
     if (node.type === 'element') {
       const name = String(tag).toLowerCase();
       const inside =
-        name === 'math' || name === 'select'
-          ? name
-          : markup === 'svg' && SVG_HTML_TAGS.has(name)
-            ? ''
-            : markup || (name === 'svg' ? 'svg' : '');
-      out += elementHtml(tag, attributes, blocksHtml(node.content, inside));
+        foreign || name === 'svg' || name === 'math'
+          ? 'foreign'
+          : markup || (name === 'select' ? 'select' : '');
+      out += elementHtml(
+        tag,
+        attributes,
+        blocksHtml(node.content, inside, rawWithin(within, tag)),
+        inside === 'foreign',
+      );
     } else if (node.type === 'voidElement') {
       out += elementHtml(tag, attributes, '');
     } else if (node.type === 'heading') {
@@ -566,7 +874,8 @@ function blocksHtml(nodes: JSONContent[] | undefined, markup = ''): string {
       out += elementHtml(
         `h${level}`,
         attributes,
-        textblockHtml(node, escapeHtml),
+        textblockHtml(node, escapeHtml, within, foreign),
+        foreign,
       );
     } else if (node.type === 'paragraph') {
       const encode = !RAW_TEXT_TAGS.has(tag)
@@ -574,14 +883,19 @@ function blocksHtml(nodes: JSONContent[] | undefined, markup = ''): string {
         : markup
           ? escapeMarkup
           : raw;
-      const content = textblockHtml(node, encode);
-      out += !tag ? content : elementHtml(tag, attributes, content);
+      const content = textblockHtml(
+        node,
+        encode,
+        rawWithin(within, tag),
+        foreign,
+      );
+      out += !tag ? content : elementHtml(tag, attributes, content, foreign);
     } else if (node.type === 'commentBlock') {
       const { data, space } = node.attrs ?? {};
       out +=
         data == null
           ? String(space ?? '').replace(/\S/g, '')
-          : commentHtml(data);
+          : guard(commentHtml(node.attrs), within);
     }
   }
   return out;
@@ -590,11 +904,21 @@ function blocksHtml(nodes: JSONContent[] | undefined, markup = ''): string {
 export function jsonToHtml(doc: JSONContent): string {
   const [first, ...rest] = doc.content ?? [];
   if (first?.type !== 'head') return blocksHtml(doc.content);
-  const { doctype, html, attributes, body, comments } = first.attrs ?? {};
-  const safeDoctype = /^<!doctype[^<>]*>$/i.test(doctype) ? doctype : '';
+  const { doctype, html, attributes, body, comments, omit, fragment } =
+    first.attrs ?? {};
+  const safeDoctype =
+    /^<!doctype[^<>]*>$/i.test(doctype) && !doctype.includes(ESC)
+      ? doctype
+      : '';
   const outer = (slot: number) =>
     (Array.isArray(comments?.[slot]) ? comments[slot] : [])
       .map(commentHtml)
       .join('');
-  return `${safeDoctype}${outer(0)}<html${attributesHtml(html)}>${outer(1)}<head${attributesHtml(attributes)}>${blocksHtml(first.content)}</head>${outer(2)}<body${attributesHtml(body)}>${blocksHtml(rest)}</body>${outer(3)}</html>${outer(4)}`;
+  if (fragment === true) {
+    return `${outer(5)}${safeDoctype}${blocksHtml(rest)}`;
+  }
+  const omitted = new Set(Array.isArray(omit) ? omit : []);
+  const tag = (name: string, attributes = '') =>
+    omitted.has(name) && !attributes ? '' : `<${name}${attributes}>`;
+  return `${outer(5)}${safeDoctype}${outer(0)}<html${attributesHtml(html)}>${outer(1)}${tag('head', attributesHtml(attributes))}${blocksHtml(first.content)}${tag('/head')}${outer(2)}${tag('body', attributesHtml(body))}${blocksHtml(rest)}${tag('/body')}${outer(3)}</html>${outer(4)}`;
 }

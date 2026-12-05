@@ -10,11 +10,14 @@ import {
 } from '@tiptap/core';
 import { Dropcursor, Gapcursor, UndoRedo } from '@tiptap/extensions';
 import { GapCursor } from '@tiptap/pm/gapcursor';
-import type {
-  Mark as ProseMirrorMark,
-  Node as ProseMirrorNode,
-  ResolvedPos,
+import {
+  Fragment,
+  type Mark as ProseMirrorMark,
+  type Node as ProseMirrorNode,
+  type ResolvedPos,
+  Slice,
 } from '@tiptap/pm/model';
+import type { Transaction } from '@tiptap/pm/state';
 import {
   type EditorState,
   NodeSelection,
@@ -27,6 +30,7 @@ import type { Mappable } from '@tiptap/pm/transform';
 import { Decoration, DecorationSet } from '@tiptap/pm/view';
 import {
   type Attributes,
+  attributeBag,
   INLINE_TAGS,
   isSafeTag,
   safeAttributes,
@@ -61,6 +65,11 @@ const GAPLESS_TAGS = new Set([
   'ol',
 ]);
 const CELL = /^t[dh]$/;
+const TEXT_ONLY_TAGS = new Set(
+  'noembed noframes noscript option plaintext style textarea title xmp'.split(
+    ' ',
+  ),
+);
 
 const tag = (fallback: string): Attribute => ({
   default: fallback,
@@ -70,7 +79,9 @@ const tag = (fallback: string): Attribute => ({
 
 const bag = (element: HTMLElement) =>
   Object.fromEntries(
-    Array.from(element.attributes, ({ name, value }) => [name, value]),
+    Array.from(element.attributes, ({ name, value }) => [name, value]).filter(
+      ([name]) => name !== 'data-pm-slice',
+    ),
   );
 
 const attributes = (keepOnSplit = true): Attribute => ({
@@ -86,6 +97,22 @@ const source: Attribute = {
   keepOnSplit: false,
 };
 
+const NAMED_IN_FORMS = new Set(
+  'button fieldset img input object output select textarea'.split(' '),
+);
+
+const canvasAttributes = (attributes: unknown, tag?: unknown) =>
+  Object.fromEntries(
+    Object.entries(safeAttributes(attributes)).filter(([name]) => {
+      const key = name.toLowerCase();
+      return (
+        /^[a-z_:][\w:.-]*$/i.test(name) &&
+        key !== 'name' &&
+        !(key === 'id' && NAMED_IN_FORMS.has(String(tag).toLowerCase()))
+      );
+    }),
+  );
+
 const canRender = (name: unknown): name is string =>
   isSafeTag(name) && !INERT_TAGS.has(name.toLowerCase());
 
@@ -96,6 +123,38 @@ const hidden = (hole: boolean) =>
 
 const selectors = (tags: string) =>
   tags.split(' ').map((name) => ({ tag: name }));
+
+const isRun = (element: Element): boolean =>
+  Array.from(element.children).every(
+    (child) =>
+      /^(img|br)$/.test(child.localName) ||
+      (INLINE_TAGS.has(child.localName) && isRun(child)),
+  );
+
+const isCopiedRun = (element: HTMLElement) => {
+  let root: Element = element;
+  while (root.parentElement) root = root.parentElement;
+  return (
+    element.hasChildNodes() &&
+    isRun(element) &&
+    root.querySelector('[data-pm-slice]') !== null
+  );
+};
+
+// A parser reads these as text (or, under svg and math, as foreign markup), so
+// an inline element or a line break written there would not come back.
+const isTextOnly = (node: ProseMirrorNode) =>
+  node.type.name === 'element'
+    ? /^(svg|math)$/i.test(node.attrs.tag)
+    : node.isTextblock &&
+      TEXT_ONLY_TAGS.has(String(node.attrs.tag).toLowerCase());
+
+const inTextOnly = ($position: ResolvedPos) => {
+  for (let depth = $position.depth; depth > 0; depth--) {
+    if (isTextOnly($position.node(depth))) return true;
+  }
+  return false;
+};
 
 const Document = Node.create({
   name: 'doc',
@@ -118,6 +177,8 @@ const Head = Node.create({
       attributes: { default: {}, ...plain },
       body: { default: {}, ...plain },
       comments: { default: [], ...plain },
+      omit: { default: [], ...plain },
+      fragment: { default: false, ...plain },
     };
   },
   renderHTML: () => ['div', { style: HIDDEN, 'data-email': 'head' }, 0],
@@ -128,8 +189,8 @@ const Head = Node.create({
           attributes: ({ doc }) => {
             const head = doc.firstChild;
             if (head?.type.name !== 'head') return {};
-            const { dir, lang } = safeAttributes(head.attrs.html);
-            const root = { dir, lang, ...safeAttributes(head.attrs.body) };
+            const { dir, lang } = canvasAttributes(head.attrs.html);
+            const root = { dir, lang, ...canvasAttributes(head.attrs.body) };
             return Object.fromEntries(
               Object.entries(root).filter(([, value]) => value != null),
             );
@@ -161,6 +222,10 @@ const Paragraph = Node.create({
   parseHTML: () => [
     { tag: 'p' },
     { tag: 'span[data-email="run"]', priority: 70 },
+    ...selectors(BLOCK_TAGS).map((rule) => ({
+      ...rule,
+      getAttrs: (element: HTMLElement) => isCopiedRun(element) && null,
+    })),
   ],
   renderHTML({ node }) {
     const name = node.attrs.tag;
@@ -168,17 +233,19 @@ const Paragraph = Node.create({
       return ['span', { style: 'display:contents', 'data-email': 'run' }, 0];
     }
     return canRender(name)
-      ? [name, safeAttributes(node.attrs.attributes), 0]
+      ? [name, canvasAttributes(node.attrs.attributes, name), 0]
       : hidden(true);
   },
   addKeyboardShortcuts() {
     return {
       Enter: ({ editor }) => {
-        const { parent } = editor.state.selection.$from;
+        const { $from } = editor.state.selection;
+        const { parent } = $from;
         return (
-          parent.type === this.type &&
-          !SPLITTABLE_TAGS.has(parent.attrs.tag) &&
-          editor.commands.insertContent({ type: 'hardBreak' })
+          inTextOnly($from) ||
+          (parent.type === this.type &&
+            !SPLITTABLE_TAGS.has(parent.attrs.tag) &&
+            editor.commands.insertContent({ type: 'hardBreak' }))
         );
       },
     };
@@ -202,7 +269,7 @@ const Heading = Node.create({
   parseHTML: () => selectors('h1 h2 h3 h4 h5 h6'),
   renderHTML: ({ node }) => [
     `h${Math.min(6, Math.max(1, Number(node.attrs.level) || 1))}`,
-    safeAttributes(node.attrs.attributes),
+    canvasAttributes(node.attrs.attributes),
     0,
   ],
 });
@@ -217,7 +284,11 @@ const Element = Node.create({
   parseHTML: () => selectors(BLOCK_TAGS),
   renderHTML: ({ node }) =>
     canRender(node.attrs.tag)
-      ? [node.attrs.tag, safeAttributes(node.attrs.attributes), 0]
+      ? [
+          node.attrs.tag,
+          canvasAttributes(node.attrs.attributes, node.attrs.tag),
+          0,
+        ]
       : hidden(true),
 });
 
@@ -231,7 +302,10 @@ const leaf = (name: string, inline: boolean, fallback: string) =>
     parseHTML: () => [{ tag: fallback }],
     renderHTML: ({ node }) =>
       canRender(node.attrs.tag)
-        ? [node.attrs.tag, safeAttributes(node.attrs.attributes)]
+        ? [
+            node.attrs.tag,
+            canvasAttributes(node.attrs.attributes, node.attrs.tag),
+          ]
         : hidden(false),
   });
 
@@ -253,7 +327,11 @@ const InlineContainer = Node.create({
     })),
   renderHTML: ({ node }) =>
     canRender(node.attrs.tag)
-      ? [node.attrs.tag, safeAttributes(node.attrs.attributes), 0]
+      ? [
+          node.attrs.tag,
+          canvasAttributes(node.attrs.attributes, node.attrs.tag),
+          0,
+        ]
       : hidden(true),
 });
 
@@ -265,10 +343,11 @@ const HardBreak = Node.create({
   linebreakReplacement: true,
   addAttributes: () => ({ attributes: attributes() }),
   parseHTML: () => [{ tag: 'br' }],
-  renderHTML: ({ node }) => ['br', safeAttributes(node.attrs.attributes)],
+  renderHTML: ({ node }) => ['br', canvasAttributes(node.attrs.attributes)],
   addKeyboardShortcuts() {
     return {
       'Shift-Enter': ({ editor }) =>
+        inTextOnly(editor.state.selection.$from) ||
         editor.commands.insertContent({ type: this.name }),
     };
   },
@@ -298,12 +377,18 @@ const Comment = Node.create({
         }
       },
     },
+    bogus: {
+      default: false,
+      rendered: false,
+      parseHTML: (element) => element.hasAttribute('data-email-bogus'),
+    },
   }),
   parseHTML: () => [{ tag: 'span[data-email-comment]', priority: 70 }],
   renderHTML: ({ node }) => [
     'span',
     {
       style: HIDDEN,
+      ...(node.attrs.bogus === true ? { 'data-email-bogus': '' } : {}),
       // JSON escapes a lone surrogate, which encodeURIComponent throws on.
       'data-email-comment': encodeURIComponent(
         JSON.stringify(String(node.attrs.data)),
@@ -326,6 +411,42 @@ const besideComment = (state: EditorState, direction: -1 | 1) => {
   );
 };
 
+const cellEdge = (state: EditorState, direction: -1 | 1) => {
+  const { $from, empty } = state.selection;
+  return (
+    empty &&
+    $from.parent.isTextblock &&
+    CELL.test($from.parent.attrs.tag) &&
+    $from.pos === (direction < 0 ? $from.start() : $from.end())
+  );
+};
+
+const insideInline = (state: EditorState, direction: -1 | 1) => {
+  const { $from, empty } = state.selection;
+  if (!empty || $from.parent.isTextblock) return false;
+  const depth = blockDepth($from);
+  const nested = $from.depth - depth;
+  return (
+    $from.pos !==
+    (direction < 0 ? $from.start(depth) + nested : $from.end(depth) - nested)
+  );
+};
+
+const hiddenInline = (node: ProseMirrorNode | null | undefined): boolean =>
+  node?.type.name === 'comment' ||
+  (node?.type.name === 'inlineContainer' &&
+    node.childCount > 0 &&
+    node.content.content.every(hiddenInline));
+
+const besideHidden = (state: EditorState, direction: -1 | 1) => {
+  const { $head, empty } = state.selection;
+  return (
+    empty &&
+    !$head.parent.isTextblock &&
+    hiddenInline(direction < 0 ? $head.nodeBefore : $head.nodeAfter)
+  );
+};
+
 const CommentBlock = Node.create({
   name: 'commentBlock',
   group: 'block',
@@ -333,6 +454,7 @@ const CommentBlock = Node.create({
   selectable: false,
   addAttributes: () => ({
     data: { default: null, rendered: false },
+    bogus: { default: false, rendered: false },
     space: { default: '', rendered: false },
   }),
   renderHTML: () => hidden(false),
@@ -341,9 +463,20 @@ const CommentBlock = Node.create({
   addCommands() {
     return {
       joinBackward: () => (props) =>
-        besideComment(props.state, -1) || coreCommands.joinBackward()(props),
+        besideComment(props.state, -1) ||
+        cellEdge(props.state, -1) ||
+        (!insideInline(props.state, -1) && coreCommands.joinBackward()(props)),
       joinForward: () => (props) =>
-        besideComment(props.state, 1) || coreCommands.joinForward()(props),
+        besideComment(props.state, 1) ||
+        cellEdge(props.state, 1) ||
+        (!insideInline(props.state, 1) && coreCommands.joinForward()(props)),
+      selectNodeBackward: () => (props) =>
+        besideHidden(props.state, -1) ||
+        coreCommands.selectNodeBackward()(props),
+      selectNodeForward: () => (props) =>
+        besideHidden(props.state, 1) || coreCommands.selectNodeForward()(props),
+      deleteCurrentNode: () => (props) =>
+        cellEdge(props.state, 1) || coreCommands.deleteCurrentNode()(props),
     };
   },
 });
@@ -378,6 +511,12 @@ function linkNode(
   };
   const $from = linkDepth(selection.$from) ? selection.$from : selection.$to;
   const depth = linkDepth($from);
+  const { $to } = selection;
+  const apart =
+    $from !== $to &&
+    linkDepth($to) > 0 &&
+    $to.before(linkDepth($to)) !== $from.before(depth);
+  if (apart && bag) return false;
   const image =
     selection instanceof NodeSelection && selection.node.isInline
       ? selection.node
@@ -391,7 +530,10 @@ function linkNode(
       attributes: { ...parent.attrs.attributes, ...bag },
     });
   } else if (depth) {
-    tr.replaceWith($from.before(depth), $from.after(depth), parent.content);
+    for (const $end of apart ? [$to, $from] : [$from]) {
+      const at = linkDepth($end);
+      tr.replaceWith($end.before(at), $end.after(at), $end.node(at).content);
+    }
   } else if (image) {
     tr.replaceWith(
       selection.from,
@@ -404,14 +546,17 @@ function linkNode(
 
 function inlineMarks(
   { state }: CommandProps,
-  name: string,
+  name: string | string[],
   match: (mark: ProseMirrorMark) => boolean = () => true,
 ): { marks: ProseMirrorMark[]; all: boolean } {
+  const names = [name].flat();
   const { from, to, empty, $from } = state.selection;
   const find = (marks: readonly ProseMirrorMark[]) =>
     marks.filter(
       (mark) =>
-        mark.type.name === 'inline' && mark.attrs.tag === name && match(mark),
+        mark.type.name === 'inline' &&
+        names.includes(mark.attrs.tag) &&
+        match(mark),
     );
   if (empty) {
     const marks = find(state.storedMarks ?? $from.marks());
@@ -420,6 +565,7 @@ function inlineMarks(
   const marks: ProseMirrorMark[] = [];
   let all = true;
   state.doc.nodesBetween(from, to, (node) => {
+    if (isTextOnly(node)) return false;
     if (!node.isText) return;
     const found = find(node.marks);
     if (found.length) marks.push(...found);
@@ -433,24 +579,42 @@ const Inline = Mark.create({
   excludes: '',
   addAttributes: () => ({
     tag: tag('span'),
-    attributes: attributes(),
+    attributes: {
+      default: '{}',
+      rendered: false,
+      parseHTML: (element) => JSON.stringify(bag(element)),
+    },
     key: { default: 0, rendered: false },
-    depth: { default: 0, rendered: false },
+    depth: { default: null, rendered: false },
   }),
   parseHTML: () => selectors(Array.from(INLINE_TAGS).join(' ')),
   renderHTML: ({ mark }) =>
     canRender(mark.attrs.tag)
-      ? [mark.attrs.tag, safeAttributes(mark.attrs.attributes), 0]
+      ? [
+          mark.attrs.tag,
+          canvasAttributes(mark.attrs.attributes, mark.attrs.tag),
+          0,
+        ]
       : ['span', 0],
   addCommands() {
     const toggleInline =
-      (name: string, bag: Attributes = {}) =>
+      (name: string, bag: Attributes = {}, names = [name]) =>
       (props: CommandProps) => {
         const { tr, dispatch, state } = props;
-        const { from, to, empty } = state.selection;
-        const { marks, all } = inlineMarks(props, name);
+        const { from, to, empty, $from } = state.selection;
+        for (let depth = $from.depth; depth > 0; depth--) {
+          const { type, attrs } = $from.node(depth);
+          if (type.name === 'inlineContainer' && names.includes(attrs.tag)) {
+            return false;
+          }
+        }
+        if (empty && inTextOnly($from)) return false;
+        const { marks, all } = inlineMarks(props, names);
         if (!dispatch) return true;
-        const mark = this.type.create({ tag: name, attributes: bag });
+        const mark = this.type.create({
+          tag: name,
+          attributes: JSON.stringify(bag),
+        });
         if (empty) {
           if (all) for (const existing of marks) tr.removeStoredMark(existing);
           else tr.addStoredMark(mark);
@@ -458,6 +622,7 @@ const Inline = Mark.create({
           for (const existing of marks) tr.removeMark(from, to, existing);
         } else {
           state.doc.nodesBetween(from, to, (node, position) => {
+            if (isTextOnly(node)) return false;
             if (!node.isText || node.marks.some((own) => marks.includes(own)))
               return;
             tr.addMark(
@@ -479,17 +644,25 @@ const Inline = Mark.create({
       }
       return true;
     };
-    const toggle = (name: string) => () => toggleInline(name);
+    const toggle = (name: string, legacy: string) => () =>
+      toggleInline(name, {}, LEGACY[legacy]);
     return {
       toggleInline,
       unsetInline,
-      toggleBold: toggle('strong'),
-      toggleItalic: toggle('em'),
-      toggleUnderline: toggle('u'),
-      toggleStrike: toggle('s'),
-      toggleCode: toggle('code'),
-      unsetLink: () => (props) =>
-        linkNode(props, null) || unsetInline('a')(props),
+      toggleBold: toggle('strong', 'bold'),
+      toggleItalic: toggle('em', 'italic'),
+      toggleUnderline: toggle('u', 'underline'),
+      toggleStrike: toggle('s', 'strike'),
+      toggleCode: toggle('code', 'code'),
+      unsetLink: () => (props) => {
+        const { empty, from } = props.state.selection;
+        if (empty && props.dispatch && props.commands.extendMarkRange('link')) {
+          return props.chain().unsetInline('a').setTextSelection(from).run();
+        }
+        unsetInline('a')(props);
+        linkNode(props, null);
+        return true;
+      },
       setLink:
         ({ href, target, rel }) =>
         (props) => {
@@ -507,8 +680,8 @@ const Inline = Mark.create({
           if (!dispatch) return true;
           // The link goes outermost, re-adding it last would nest it inside
           // the other inline elements and split it at each of them.
-          const link = this.type.create({ tag: 'a', attributes: bag });
           state.doc.nodesBetween(from, to, (node, position) => {
+            if (isTextOnly(node)) return false;
             if (
               node.type.name === 'inlineContainer' &&
               node.attrs.tag === 'a'
@@ -522,6 +695,16 @@ const Inline = Mark.create({
             if (!node.isText) return;
             const start = Math.max(from, position);
             const end = Math.min(to, position + node.nodeSize);
+            const own = node.marks.find(
+              (mark) => mark.type === this.type && mark.attrs.tag === 'a',
+            );
+            const link = this.type.create({
+              tag: 'a',
+              attributes: JSON.stringify({
+                ...attributeBag(own?.attrs.attributes),
+                ...bag,
+              }),
+            });
             const rest = node.marks.filter(
               (mark) => mark.type === this.type && mark.attrs.tag !== 'a',
             );
@@ -597,25 +780,85 @@ const Inline = Mark.create({
               transaction.getMeta('y-sync$') || transaction.getMeta('history$'),
           );
           const { tr } = state;
-          state.doc.descendants((node, position) => {
-            if (!node.isText || !node.marks.length) return;
-            const ordered = remote
-              ? [...node.marks].sort((a, b) => a.attrs.depth - b.attrs.depth)
-              : node.marks;
+          const single = (marks: readonly ProseMirrorMark[]) => {
             let linked = false;
-            const kept = ordered.filter((mark) => {
+            return marks.filter((mark) => {
               if (mark.attrs.tag !== 'a') return true;
               const first = !linked;
               linked = true;
               return first;
             });
+          };
+          const added: { mark: ProseMirrorMark; low: number; high: number }[] =
+            [];
+          const placed = new Set<ProseMirrorMark>();
+          if (!remote) {
+            state.doc.descendants((node) => {
+              if (!node.isText) return;
+              const kept = single(node.marks);
+              kept.forEach((mark, index) => {
+                if (mark.attrs.depth != null) {
+                  placed.add(mark);
+                  return;
+                }
+                let entry = added.find((other) => other.mark.eq(mark));
+                if (!entry) {
+                  entry = {
+                    mark,
+                    low: Number.NEGATIVE_INFINITY,
+                    high: Number.POSITIVE_INFINITY,
+                  };
+                  added.push(entry);
+                }
+                const before = kept[index - 1]?.attrs.depth;
+                const after = kept[index + 1]?.attrs.depth;
+                if (before != null) entry.low = Math.max(entry.low, before);
+                if (after != null) entry.high = Math.min(entry.high, after);
+              });
+            });
+          }
+          const depths = new Map(
+            added.map(({ mark, low, high }) => {
+              const twin = Array.from(placed).find(
+                (other) =>
+                  other.attrs.depth > low &&
+                  other.attrs.depth < high &&
+                  other.type.create({ ...other.attrs, depth: null }).eq(mark),
+              );
+              const between =
+                low === Number.NEGATIVE_INFINITY
+                  ? high === Number.POSITIVE_INFINITY
+                    ? 0
+                    : high - 1
+                  : high === Number.POSITIVE_INFINITY
+                    ? low + 1
+                    : (low + high) / 2;
+              return [mark, twin ? twin.attrs.depth : between];
+            }),
+          );
+          const depthOf = (mark: ProseMirrorMark): number =>
+            mark.attrs.depth ??
+            Array.from(depths).find(([other]) => other.eq(mark))?.[1] ??
+            0;
+          state.doc.descendants((node, position) => {
+            if (!node.isText || !node.marks.length) return;
+            const kept = single(
+              remote
+                ? [...node.marks].sort((a, b) => a.attrs.depth - b.attrs.depth)
+                : node.marks,
+            );
+            const depths = kept.map(depthOf);
+            const rising = depths.every(
+              (depth, index) => index === 0 || depth > depths[index - 1],
+            );
             const marks = remote
               ? kept
-              : kept.map((mark, depth) =>
-                  mark.attrs.depth === depth
+              : kept.map((mark, index) => {
+                  const depth = rising ? depths[index] : index;
+                  return mark.attrs.depth === depth
                     ? mark
-                    : mark.type.create({ ...mark.attrs, depth }),
-                );
+                    : mark.type.create({ ...mark.attrs, depth });
+                });
             if (
               marks.length === node.marks.length &&
               marks.every((mark, index) => mark === node.marks[index])
@@ -636,8 +879,8 @@ const Inline = Mark.create({
   },
   addKeyboardShortcuts() {
     return {
-      'Mod-b': ({ editor }) => editor.commands.toggleInline('strong'),
-      'Mod-i': ({ editor }) => editor.commands.toggleInline('em'),
+      'Mod-b': ({ editor }) => editor.commands.toggleBold(),
+      'Mod-i': ({ editor }) => editor.commands.toggleItalic(),
       'Mod-u': ({ editor }) => editor.commands.toggleInline('u'),
     };
   },
@@ -711,15 +954,159 @@ class BlockSelection extends Selection {
   }
 }
 
+const headEnd = (doc: ProseMirrorNode, from: number, to: number) => {
+  let end = -1;
+  doc.nodesBetween(from, to, (node, position) => {
+    if (node.type.name === 'head') end = position + node.nodeSize;
+    return false;
+  });
+  return end;
+};
+
+// The head is not on the canvas, a selection there would edit it unseen.
+function leaveHead(state: EditorState) {
+  const { doc, selection } = state;
+  const end = headEnd(doc, selection.from, selection.to);
+  if (end < 0) return null;
+  const $end = doc.resolve(end);
+  const next = [
+    selection.to > end ? TextSelection.between($end, selection.$to) : null,
+    Selection.findFrom($end, 1),
+    Selection.findFrom(doc.resolve(selection.from), -1),
+    $end.nodeAfter && NodeSelection.isSelectable($end.nodeAfter)
+      ? NodeSelection.create(doc, end)
+      : null,
+  ].find((found) => found && headEnd(doc, found.from, found.to) < 0);
+  return next ? state.tr.setSelection(next) : null;
+}
+
+// A cell or list item holding only text is one textblock, a block inserted
+// there would land next to it, straight inside the row or list.
+const runDepth = ($from: ResolvedPos) => {
+  const depth = blockDepth($from);
+  const block = depth ? $from.node(depth) : null;
+  return block?.type.name === 'paragraph' &&
+    /^(td|th|li|dt|dd)$/.test(block.attrs.tag)
+    ? depth
+    : 0;
+};
+
+const LIST = /^[uo]l$/;
+
+const openList = (content: Fragment, open: number, end: boolean) => {
+  let fragment = content;
+  for (let depth = 0; depth < open; depth++) {
+    const node = end ? fragment.lastChild : fragment.firstChild;
+    if (!node) break;
+    if (LIST.test(node.attrs.tag)) return depth;
+    fragment = node.content;
+  }
+  return -1;
+};
+
+const cssText = (value: string) => {
+  const probe = document.createElement('span');
+  probe.style.cssText = value;
+  return probe.style.cssText;
+};
+
+const isLink = ({ attrs }: ProseMirrorNode | ProseMirrorMark) =>
+  attrs.tag === 'a';
+
+const rendersAs = (
+  pasted: ProseMirrorNode | ProseMirrorMark,
+  held: ProseMirrorNode,
+) => {
+  const normal = (bag: Attributes) =>
+    JSON.stringify(
+      Object.entries(bag)
+        .map(([name, value]) => [
+          name,
+          name === 'style' ? cssText(value) : value,
+        ])
+        .sort(([a], [b]) => (a < b ? -1 : 1)),
+    );
+  return (
+    pasted.attrs.tag === held.attrs.tag &&
+    normal(attributeBag(pasted.attrs.attributes)) ===
+      normal(canvasAttributes(held.attrs.attributes, held.attrs.tag))
+  );
+};
+
+// The clipboard carries the inline elements around the copied text. Pasted
+// into the same element they would nest in it, and a link in a link is invalid.
+function unnest(slice: Slice, $from: ResolvedPos) {
+  const held: ProseMirrorNode[] = [];
+  for (
+    let depth = $from.depth;
+    depth > 0 && $from.node(depth).type.name === 'inlineContainer';
+    depth--
+  ) {
+    held.push($from.node(depth));
+  }
+  if (!held.length) return slice;
+  const linked = held.some(isLink);
+  const twin = (pasted: ProseMirrorNode | ProseMirrorMark) =>
+    (pasted.type.name === 'inlineContainer' || pasted.type.name === 'inline') &&
+    ((linked && isLink(pasted)) ||
+      held.some((other) => rendersAs(pasted, other)));
+  const strip = (
+    fragment: Fragment,
+    start: number,
+    end: number,
+  ): [Fragment, number, number] => {
+    const nodes: ProseMirrorNode[] = [];
+    let openStart = start;
+    let openEnd = end;
+    fragment.forEach((node, _, index) => {
+      const first = index === 0 && start > 0;
+      const last = index === fragment.childCount - 1 && end > 0;
+      const [content, innerStart, innerEnd] = strip(
+        node.content,
+        first ? start - 1 : 0,
+        last ? end - 1 : 0,
+      );
+      const unwrap = twin(node);
+      if (unwrap) nodes.push(...content.content);
+      else if (node.isText)
+        nodes.push(node.mark(node.marks.filter((mark) => !twin(mark))));
+      else nodes.push(node.copy(content));
+      if (first) openStart = innerStart + (unwrap ? 0 : 1);
+      if (last) openEnd = innerEnd + (unwrap ? 0 : 1);
+    });
+    return [Fragment.from(nodes), openStart, openEnd];
+  };
+  return new Slice(...strip(slice.content, slice.openStart, slice.openEnd));
+}
+
+function wrapRun($from: ResolvedPos, tr: Transaction) {
+  const depth = runDepth($from);
+  if (!depth) return false;
+  const block = $from.node(depth);
+  const position = $from.before(depth);
+  const { tag, attributes } = block.attrs;
+  tr.setNodeMarkup(position, null, { tag: '', attributes: {} });
+  const range = tr.doc
+    .resolve(position)
+    .blockRange(tr.doc.resolve(position + block.nodeSize));
+  if (range) {
+    tr.wrap(range, [
+      { type: tr.doc.type.schema.nodes.element, attrs: { tag, attributes } },
+    ]);
+  }
+  return true;
+}
+
 const StructuredSelection = Extension.create({
   name: 'structuredSelection',
   addProseMirrorPlugins() {
     return [
       new Plugin({
-        // Remote changes already passed this check where they were made.
+        // Remote changes already passed this check where they were made, and
+        // undo only goes back to a document that did.
         filterTransaction: (tr) =>
           !tr.docChanged ||
-          Boolean(tr.getMeta('y-sync$')) ||
+          Boolean(tr.getMeta('y-sync$') || tr.getMeta('history$')) ||
           tr.steps.every((step, index) => {
             const { from, to } = step as { from?: number; to?: number };
             if (from == null || to == null || from === to) return true;
@@ -733,8 +1120,92 @@ const StructuredSelection = Extension.create({
               return true;
             },
           },
+          transformCopied: (slice) => {
+            let { content } = slice;
+            let depth = 0;
+            while (
+              content.childCount === 1 &&
+              content.firstChild &&
+              !content.firstChild.isTextblock
+            ) {
+              content = content.firstChild.content;
+              depth++;
+            }
+            const block = content.firstChild;
+            if (
+              content.childCount !== 1 ||
+              block?.type.name !== 'paragraph' ||
+              block.attrs.tag === 'p' ||
+              slice.openStart <= depth ||
+              slice.openEnd <= depth
+            ) {
+              return slice;
+            }
+            return new Slice(
+              Fragment.from(block.type.create({ tag: '' }, block.content)),
+              1,
+              1,
+            );
+          },
+          transformPasted: (pasted, view) => {
+            const slice = unnest(pasted, view.state.selection.$from);
+            const start = openList(slice.content, slice.openStart, false);
+            const end = openList(slice.content, slice.openEnd, true);
+            if (start < 0 && end < 0) return slice;
+            const { $from } = view.state.selection;
+            const depth = runDepth($from);
+            const list = slice.content.firstChild;
+            if (
+              start === 0 &&
+              end === 0 &&
+              slice.content.childCount === 1 &&
+              list?.content.content.every((item) => item.isTextblock) &&
+              depth &&
+              $from.parent.attrs.tag === 'li' &&
+              LIST.test($from.node(depth - 1).attrs.tag)
+            ) {
+              return slice;
+            }
+            return new Slice(
+              slice.content,
+              start < 0 ? slice.openStart : start,
+              end < 0 ? slice.openEnd : end,
+            );
+          },
+          handlePaste: (view, _, slice) => {
+            const { state } = view;
+            const { $from } = state.selection;
+            const depth = runDepth($from);
+            if (!depth || openList(slice.content, slice.openStart, false) >= 0)
+              return false;
+            const block = $from.node(depth);
+            const $trial = state.tr
+              .replaceSelection(slice)
+              .doc.resolve($from.before(depth));
+            const grown =
+              $trial.parent.childCount !== $from.node(depth - 1).childCount ||
+              $trial.nodeAfter?.type !== block.type ||
+              $trial.nodeAfter.attrs.tag !== block.attrs.tag;
+            const { tr } = state;
+            if (!grown || !wrapRun($from, tr)) return false;
+            view.dispatch(
+              tr
+                .replaceSelection(slice)
+                .scrollIntoView()
+                .setMeta('paste', true)
+                .setMeta('uiEvent', 'paste'),
+            );
+            return true;
+          },
+        },
+        view: (view) => {
+          const outside = leaveHead(view.state);
+          if (outside) view.dispatch(outside);
+          return {};
         },
         appendTransaction: (_, oldState, state) => {
+          const outside = leaveHead(state);
+          if (outside) return outside;
           const { selection } = state;
           if (
             selection instanceof GapCursor &&
@@ -770,8 +1241,25 @@ const StructuredSelection = Extension.create({
       selectAll:
         () =>
         ({ state, tr, dispatch }) => {
-          const { $from } = state.selection;
+          const { $from, to: end } = state.selection;
           const block = blockDepth($from);
+          if (block && $from.depth > block && end <= $from.end()) {
+            let start = $from.start();
+            let stop = $from.end();
+            $from.parent.forEach((child, offset) => {
+              if (!/^(inlineContainer|comment)$/.test(child.type.name)) return;
+              const before = $from.start() + offset;
+              const after = before + child.nodeSize;
+              if (after <= $from.pos) start = after;
+              else if (before >= end && before < stop) stop = before;
+            });
+            if (start < stop && ($from.pos > start || end < stop)) {
+              if (dispatch) {
+                tr.setSelection(TextSelection.create(tr.doc, start, stop));
+              }
+              return true;
+            }
+          }
           const depth = block || $from.depth + 1;
           let from = -1;
           let to = -1;
@@ -826,7 +1314,9 @@ const WRAPPERS = {
 };
 const UPPERCASE = 'text-transform:uppercase';
 const uppercase = (mark: ProseMirrorMark) =>
-  /text-transform\s*:\s*uppercase/.test(mark.attrs.attributes.style ?? '');
+  /text-transform\s*:\s*uppercase/.test(
+    attributeBag(mark.attrs.attributes).style ?? '',
+  );
 
 function listDepth($position: ResolvedPos, tag: string) {
   for (let depth = $position.depth - 1; depth > 0; depth--) {
@@ -849,18 +1339,32 @@ function legacyAttributes(state: EditorState, name: string): Attributes | null {
     marks.find(
       (mark) => mark.type.name === 'inline' && tags.includes(mark.attrs.tag),
     );
-  if (empty) {
-    return find(state.storedMarks ?? $from.marks())?.attrs.attributes ?? null;
-  }
+  const own = (mark?: ProseMirrorMark) =>
+    mark ? attributeBag(mark.attrs.attributes) : null;
+  if (empty) return own(find(state.storedMarks ?? $from.marks()));
   let found: Attributes | null = null;
   let all = true;
   state.doc.nodesBetween(from, to, (node) => {
     if (!node.isText) return;
     const mark = find(node.marks);
-    if (mark) found ??= mark.attrs.attributes;
+    if (mark) found ??= own(mark);
     else all = false;
   });
   return all ? found : null;
+}
+
+const isPlain = (node: ProseMirrorNode) =>
+  node.type.name === 'heading' ||
+  (node.type.name === 'paragraph' && node.attrs.tag === 'p');
+
+function plainBlocks(tr: Transaction) {
+  const blocks: [number, ProseMirrorNode][] = [];
+  for (const range of tr.selection.ranges) {
+    tr.doc.nodesBetween(range.$from.pos, range.$to.pos, (node, position) => {
+      if (isPlain(node)) blocks.push([position, node]);
+    });
+  }
+  return blocks;
 }
 
 const Compatibility = Extension.create({
@@ -917,10 +1421,14 @@ const Compatibility = Extension.create({
             if ($from.node(level).childCount !== 1) return false;
           }
           if (dispatch) {
+            const position = $from.before(depth);
             tr.replaceWith(
-              $from.before(depth),
+              position,
               $from.after(depth),
               paragraph.create({ ...block.attrs, tag: 'p' }, block.content),
+            );
+            tr.setSelection(
+              TextSelection.create(tr.doc, position + 1 + $from.parentOffset),
             );
           }
           return true;
@@ -946,51 +1454,72 @@ const Compatibility = Extension.create({
       // Lifting a block out of its ancestors would pull text out of the
       // layout tables an email is made of.
       clearNodes: () => () => true,
-      // A cell or list item holding only text is one textblock, a block
-      // inserted there would land next to it, straight inside the row or list.
-      insertContent: (value, options) => (props) => {
+      insertContentAt: (position, value, options) => (props) => {
         const { state, tr, dispatch } = props;
-        const { $from } = state.selection;
-        const depth = blockDepth($from);
-        const block = depth ? $from.node(depth) : null;
-        if (
-          dispatch &&
-          block?.type.name === 'paragraph' &&
-          /^(td|th|li|dt|dd)$/.test(block.attrs.tag)
-        ) {
-          const content = createNodeFromContent(value, state.schema, {
-            parseOptions: options?.parseOptions,
-          });
-          const nodes = 'isBlock' in content ? [content] : content.content;
-          if (nodes.some((node) => node.isBlock)) {
-            const position = $from.before(depth);
-            const { tag, attributes } = block.attrs;
-            tr.setNodeMarkup(position, null, { tag: '', attributes: {} });
-            const range = tr.doc
-              .resolve(position)
-              .blockRange(tr.doc.resolve(position + block.nodeSize));
-            if (range) {
-              tr.wrap(range, [
-                {
-                  type: state.schema.nodes.element,
-                  attrs: { tag, attributes },
-                },
-              ]);
+        const range =
+          typeof position === 'number'
+            ? { from: position, to: position }
+            : position;
+        const insert = (at: typeof position) =>
+          coreCommands.insertContentAt(at, value, options)(props);
+        const $from = tr.doc.resolve(range.from);
+        if (!dispatch || !runDepth($from)) return insert(position);
+        const content = createNodeFromContent(value, state.schema, {
+          parseOptions: options?.parseOptions,
+        });
+        const nodes = 'isBlock' in content ? [content] : content.content;
+        if (!nodes.some((node) => node.isBlock)) return insert(position);
+        const steps = tr.steps.length;
+        wrapRun($from, tr);
+        const mapping = tr.mapping.slice(steps);
+        return insert({
+          from: mapping.map(range.from),
+          to: mapping.map(range.to),
+        });
+      },
+      setNode:
+        (typeOrName, attributes = {}) =>
+        ({ tr, dispatch }) => {
+          const { nodes } = tr.doc.type.schema;
+          const type =
+            typeof typeOrName === 'string' ? nodes[typeOrName] : typeOrName;
+          if (type !== nodes.heading && type !== nodes.paragraph) return false;
+          const blocks = plainBlocks(tr);
+          if (!blocks.length) return false;
+          if (dispatch) {
+            for (const [position, node] of blocks) {
+              tr.setNodeMarkup(
+                position,
+                type,
+                type === nodes.paragraph
+                  ? { ...node.attrs, tag: 'p' }
+                  : { ...node.attrs, ...attributes },
+              );
             }
           }
-        }
-        return coreCommands.insertContent(value, options)(props);
-      },
+          return true;
+        },
+      // Only <p> and headings change, each keeping its own attributes: a
+      // cell or list item turned into a heading would leave its row or list.
       toggleHeading:
         ({ level }) =>
-        (props) => {
-          const { parent } = props.state.selection.$from;
-          const plain =
-            parent.type.name === 'heading' || parent.attrs.tag === 'p';
-          return (
-            plain &&
-            coreCommands.toggleNode('heading', 'paragraph', { level })(props)
+        ({ tr, dispatch }) => {
+          const { heading, paragraph } = tr.doc.type.schema.nodes;
+          if (!isPlain(tr.selection.$from.parent)) return false;
+          const blocks = plainBlocks(tr);
+          const active = blocks.every(
+            ([, node]) => node.type === heading && node.attrs.level === level,
           );
+          if (dispatch) {
+            for (const [position, node] of blocks) {
+              tr.setNodeMarkup(
+                position,
+                active ? paragraph : heading,
+                active ? { ...node.attrs, tag: 'p' } : { ...node.attrs, level },
+              );
+            }
+          }
+          return true;
         },
       toggleBlockquote: () => toggleList('blockquote', 'p'),
       toggleCodeBlock:
@@ -1022,7 +1551,7 @@ const Compatibility = Extension.create({
             to,
             state.schema.marks.inline.create({
               tag: 'span',
-              attributes: { style: UPPERCASE },
+              attributes: JSON.stringify({ style: UPPERCASE }),
             }),
           );
         }

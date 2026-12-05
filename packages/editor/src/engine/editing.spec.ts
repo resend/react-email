@@ -1,6 +1,6 @@
 import { Editor, Extension } from '@tiptap/core';
 import { NodeSelection, TextSelection } from '@tiptap/pm/state';
-import { ySyncPlugin } from 'y-prosemirror';
+import { ySyncPlugin, yUndoPlugin, yUndoPluginKey } from 'y-prosemirror';
 import { applyUpdate, Doc, encodeStateAsUpdate } from 'yjs';
 import { setTextAlignment } from '../utils/set-text-alignment';
 import { renderTemplate } from './baseline';
@@ -105,6 +105,48 @@ describe('untrusted json', () => {
   });
 });
 
+describe('untrusted names', () => {
+  it('keeps clobbering attributes off the canvas', () => {
+    const html =
+      '<p>hello <img name="getSelection" id="pic" alt="x"/><a name="top" id="top">a</a></p><form name="createElement" id="f"><p id="keep">inside</p><input name="parentNode" id="childNodes"/></form>';
+    const instance = edit(html);
+    const tags = (selector: string) =>
+      Array.from(
+        instance.view.dom.querySelectorAll(selector),
+        (element) => element.localName,
+      );
+    expect(output(instance)).toBe(html);
+    expect(tags('[name]')).toEqual([]);
+    expect(tags('[id]')).toEqual(['a', 'form', 'p']);
+  });
+
+  it('keeps them off whatever the case of a supplied tag or attribute', () => {
+    const instance = new Editor({
+      extensions: [EmailEngine],
+      content: {
+        type: 'doc',
+        content: [
+          {
+            type: 'element',
+            attrs: { tag: 'FORM', attributes: { NAME: 'head' } },
+            content: [
+              {
+                type: 'voidElement',
+                attrs: { tag: 'INPUT', attributes: { ID: 'nodeType' } },
+              },
+            ],
+          },
+        ],
+      },
+    });
+    editors.push(instance);
+    expect(instance.view.dom.querySelectorAll('[name], [id]')).toHaveLength(0);
+    expect(output(instance)).toBe(
+      '<FORM NAME="head"><INPUT ID="nodeType"></INPUT></FORM>',
+    );
+  });
+});
+
 describe('untrusted forms', () => {
   it('never submits a form in the canvas', () => {
     const html =
@@ -203,6 +245,17 @@ describe('inline elements', () => {
     expect(output(middle)).toBe('<p><i><u><b>abc</b></u></i></p>');
   });
 
+  it('keeps the other attributes of a text link when its href changes', () => {
+    const html =
+      '<p><a href="/x" style="color:red" target="_blank" class="k">a<b>b</b></a> c</p>';
+    const instance = edit(html);
+    instance.commands.setTextSelection(2);
+    instance.chain().extendMarkRange('link').setLink({ href: '/y' }).run();
+    expect(output(instance)).toBe(html.replace('/x', '/y'));
+    instance.commands.undo();
+    expect(output(instance)).toBe(html);
+  });
+
   it('edits the enclosing link when the selection is inside an <a> container', () => {
     const html = '<p><a href="/x"><img src="/a.png"/>label</a></p>';
     const linked = edit(html);
@@ -245,9 +298,84 @@ describe('inline elements', () => {
     );
     expect(jsonToHtml(htmlToJson(linked))).toBe(linked);
   });
+
+  it('applies to the whole range when it runs from one <a> container into another', () => {
+    const html =
+      '<p>aa <a href="one" class="k"><img src="i.png"/>in1</a> mid <a href="two" style="s">t2</a> <a href="three"><img src="j.png"/>in3</a> zz</p>';
+    const range = (instance: Editor) =>
+      instance.commands.setTextSelection({
+        from: at(instance, 'in1'),
+        to: at(instance, 'in3') + 3,
+      });
+    const linked = edit(html);
+    range(linked);
+    expect(linked.commands.setLink({ href: 'N' })).toBe(true);
+    const result = output(linked);
+    expect(result).toBe(
+      '<p>aa <a href="N" class="k"><img src="i.png"/>in1</a><a href="N"> mid </a><a href="N" style="s">t2</a><a href="N"> </a><a href="N"><img src="j.png"/>in3</a> zz</p>',
+    );
+    expect(jsonToHtml(htmlToJson(result))).toBe(result);
+    linked.commands.undo();
+    expect(output(linked)).toBe(html);
+
+    const unlinked = edit(html);
+    range(unlinked);
+    expect(unlinked.can().unsetLink()).toBe(true);
+    expect(output(unlinked)).toBe(html);
+    expect(unlinked.commands.unsetLink()).toBe(true);
+    expect(output(unlinked)).toBe(
+      '<p>aa <img src="i.png"/>in1 mid t2 <img src="j.png"/>in3 zz</p>',
+    );
+    unlinked.commands.undo();
+    expect(output(unlinked)).toBe(html);
+  });
 });
 
 describe('block commands', () => {
+  it('keeps attributes and structure when the node selector sets text over several blocks', () => {
+    const html =
+      '<p style="font-size:14px;color:red" class="a">one</p><p style="font-size:16px">two</p><ul><li class="k">i1</li><li style="x:y">i2</li></ul><h2 id="h">head</h2><div style="d:e">dv</div>';
+    const text = (from: string, to: string, quote = false) => {
+      const instance = edit(html);
+      instance.view.dispatch(
+        instance.state.tr.setSelection(
+          TextSelection.create(
+            instance.state.doc,
+            at(instance, from) + 1,
+            at(instance, to) + 1,
+          ),
+        ),
+      );
+      const chain = instance
+        .chain()
+        .focus()
+        .clearNodes()
+        .toggleNode('paragraph', 'paragraph');
+      if (quote) chain.toggleBlockquote();
+      chain.run();
+      return output(instance);
+    };
+    expect(text('one', 'two')).toBe(html);
+    expect(text('i1', 'i2')).toBe(html);
+    expect(text('head', 'dv')).toBe(
+      html.replace('<h2 id="h">head</h2>', '<p id="h">head</p>'),
+    );
+    expect(text('one', 'two', true)).toBe(
+      html.replace(
+        /^<p[^>]*>one<\/p>/,
+        (first) => `<blockquote>${first}</blockquote>`,
+      ),
+    );
+
+    const heading = edit(html);
+    heading.commands.selectAll();
+    expect(heading.commands.setNode('heading', { level: 3 })).toBe(true);
+    expect(output(heading)).toBe(
+      '<h3 style="font-size:14px;color:red" class="a">one</h3><h3 style="font-size:16px">two</h3><ul><li class="k">i1</li><li style="x:y">i2</li></ul><h3 id="h">head</h3><div style="d:e">dv</div>',
+    );
+    expect(heading.commands.setNode('codeBlock')).toBe(false);
+  });
+
   it('merges styles into every block of a range selection', () => {
     const html =
       '<table><tbody><tr><td><p>one</p><p>two</p><h2>three</h2></td></tr></tbody></table>';
@@ -313,6 +441,49 @@ describe('block commands', () => {
     }
   });
 
+  it('keeps the divider when typing after inserting it', () => {
+    for (const [html, expected] of [
+      ['<p>hello /</p><p>next</p>', `<p>hello </p>${DIVIDER}<p>anext</p>`],
+      ['<p>hello /</p>', `<p>hello </p>${DIVIDER}<p>a</p>`],
+      [
+        '<table><tbody><tr><td>hello /</td></tr></tbody></table>',
+        `<table><tbody><tr><td>hello ${DIVIDER}<p>a</p></td></tr></tbody></table>`,
+      ],
+      [
+        '<ul><li>hello /</li></ul>',
+        `<ul><li>hello ${DIVIDER}<p>a</p></li></ul>`,
+      ],
+    ]) {
+      const instance = edit(html);
+      const from = at(instance, '/');
+      instance.commands.setTextSelection(from + 1);
+      slashCommands
+        .find((item) => item.title === 'Divider')
+        ?.command({ editor: instance, range: { from, to: from + 1 } });
+      expect(instance.state.selection instanceof NodeSelection).toBe(false);
+      instance.view.dispatch(instance.state.tr.insertText('a'));
+      expect(output(instance)).toBe(expected);
+    }
+  });
+
+  it('toggles a heading over several blocks without touching cells, items or attributes', () => {
+    const html =
+      '<p style="color:red">one</p><table><tbody><tr><td style="padding:8px">c</td></tr></tbody></table><ul><li>i</li></ul><div>d</div><p class="k">two</p>';
+    const instance = edit(html);
+    instance.commands.setTextSelection({
+      from: at(instance, 'one'),
+      to: at(instance, 'two') + 3,
+    });
+    expect(instance.commands.toggleHeading({ level: 2 })).toBe(true);
+    const heading = output(instance);
+    expect(heading).toBe(
+      '<h2 style="color:red">one</h2><table><tbody><tr><td style="padding:8px">c</td></tr></tbody></table><ul><li>i</li></ul><div>d</div><h2 class="k">two</h2>',
+    );
+    expect(jsonToHtml(htmlToJson(heading))).toBe(heading);
+    instance.commands.toggleHeading({ level: 2 });
+    expect(output(instance)).toBe(html);
+  });
+
   it('keeps pasted blocks inside a cell that held a link', () => {
     const instance = edit(
       '<table><tbody><tr><td>one <a href="/x"><img src="/a.png"/>label</a></td></tr></tbody></table>',
@@ -329,7 +500,85 @@ describe('block commands', () => {
   });
 });
 
+describe('selection stays out of the head', () => {
+  const html =
+    '<!DOCTYPE html><html><head><title>T</title><style>p{color:red}</style></head><body><p>hi</p></body></html>';
+  const inHead = (instance: Editor) => {
+    const { doc, selection } = instance.state;
+    let found = false;
+    doc.nodesBetween(selection.from, selection.to, (node) => {
+      found ||= node.type.name === 'head';
+      return false;
+    });
+    return found;
+  };
+
+  it('starts in the body and inserts there', () => {
+    const instance = edit(html);
+    expect(inHead(instance)).toBe(false);
+    instance.commands.insertContent('x');
+    expect(output(instance)).toBe(html.replace('<p>hi', '<p>xhi'));
+  });
+
+  it('keeps focus and select all in the body', () => {
+    const instance = edit(html);
+    for (const position of ['start', 'all'] as const) {
+      instance.commands.focus(position);
+      expect(inHead(instance)).toBe(false);
+    }
+    instance.commands.selectAll();
+    instance.commands.insertContent('x');
+    expect(output(instance)).toBe(html.replace('<p>hi', '<p>x'));
+  });
+
+  it('does not move into the head when the body loses its last textblock', () => {
+    const instance = edit(html.replace('<p>hi</p>', '<div><p>hi</p></div>'));
+    select(instance, 'hi');
+    press(instance, 'Delete');
+    press(instance, 'Delete');
+    expect(inHead(instance)).toBe(false);
+    instance.commands.insertContent('x');
+    expect(output(instance)).toContain(
+      '<head><title>T</title><style>p{color:red}</style></head>',
+    );
+  });
+
+  it('leaves a template head alone on a fresh editor', async () => {
+    const source = await renderTemplate(
+      '01-Barebone/subscription-confirmation.tsx',
+    );
+    const head = source.slice(0, source.indexOf('</head>'));
+    const instance = edit(source);
+    expect(inHead(instance)).toBe(false);
+    instance.commands.insertContent({
+      type: 'voidElement',
+      attrs: { tag: 'hr' },
+    });
+    expect(output(instance).startsWith(head)).toBe(true);
+    press(instance, 'a', true);
+    expect(inHead(instance)).toBe(false);
+  });
+});
+
 describe('selection', () => {
+  it('keeps a button when its label is replaced after Mod-a', () => {
+    const html =
+      '<table><tbody><tr><td><a href="https://example.com/" style="display:inline-block;padding:14px 20px" target="_blank"><span><!--[if mso]><i style="mso-font-width:500%;mso-text-raise:21px" hidden>&#8202;&#8202;</i><![endif]--></span><span style="max-width:100%;display:inline-block;line-height:120%;mso-padding-alt:0px;mso-text-raise:10.5px">Confirm Email</span><span><!--[if mso]><i style="mso-font-width:500%" hidden>&#8202;&#8202;&#8203;</i><![endif]--></span></a></td></tr></tbody></table>';
+    const instance = edit(html);
+    instance.commands.setTextSelection(at(instance, 'Confirm') + 3);
+    press(instance, 'a', true);
+    instance.view.dispatch(instance.state.tr.insertText('Go'));
+    expect(output(instance)).toBe(html.replace('Confirm Email', 'Go'));
+    instance.commands.undo();
+    expect(output(instance)).toBe(html);
+
+    instance.commands.setTextSelection(at(instance, 'Confirm') + 3);
+    press(instance, 'a', true);
+    press(instance, 'a', true);
+    expect(instance.state.selection.from).toBe(4);
+    expect(instance.state.selection.to).toBe(25);
+  });
+
   it('selects the focused cell with Mod-a', () => {
     for (const cell of ['td', 'th']) {
       const instance = edit(
@@ -463,6 +712,44 @@ describe('selection', () => {
     expect(output(divider)).toBe('<div><p>hi</p></div>');
   });
 
+  it('keeps a text-only cell and its neighbours on Backspace and Delete', () => {
+    const row = (cells: string) =>
+      `<table><tbody><tr>${cells}</tr></tbody></table>`;
+    for (const key of ['Backspace', 'Delete']) {
+      for (const [before, after] of [
+        ['<td><p>x</p></td>', '<td><p>y</p></td>'],
+        ['<td>aa</td>', '<td>cc</td>'],
+        ['', ''],
+      ]) {
+        const cleared = edit(row(`${before}<td>bb</td>${after}`));
+        const end = at(cleared, 'bb') + 2;
+        cleared.commands.setTextSelection(end);
+        cleared.view.dispatch(cleared.state.tr.delete(end - 2, end));
+        press(cleared, key);
+        expect(output(cleared)).toBe(row(`${before}<td></td>${after}`));
+        cleared.view.dispatch(cleared.state.tr.insertText('z'));
+        expect(output(cleared)).toBe(row(`${before}<td>z</td>${after}`));
+      }
+
+      for (const tag of ['td', 'th']) {
+        const html = row(
+          `<${tag}><p>x</p></${tag}><${tag}>bb</${tag}><${tag}><p>y</p></${tag}>`,
+        );
+        const intact = edit(html);
+        const edge = at(intact, 'bb') + (key === 'Backspace' ? 0 : 2);
+        intact.commands.setTextSelection(edge);
+        press(intact, key);
+        expect(intact.state.selection.toJSON()).toEqual({
+          type: 'text',
+          anchor: edge,
+          head: edge,
+        });
+        press(intact, key);
+        expect(output(intact)).toBe(html);
+      }
+    }
+  });
+
   it('joins paragraphs separated by whitespace on Backspace and Delete', () => {
     for (const html of ['<div><p>a</p> <p>b</p></div>', '<p>a</p> <p>b</p>']) {
       const joined = html.replace('</p> <p>', '');
@@ -481,6 +768,94 @@ describe('selection', () => {
       expect(output(forward)).toBe(joined);
     }
   });
+  it('keeps a hidden conditional span on Backspace and Delete at a button label edge', () => {
+    const html =
+      '<div>before <a href="https://b/" style="display:inline-block"><span><!--[if mso]><i hidden>&#8202;</i><![endif]--></span><span style="display:inline-block">Click me</span><span><!--[if mso]><i hidden>&#8203;</i><![endif]--></span></a> after</div>';
+    const instance = edit(html);
+    expect(output(instance)).toBe(html);
+    for (const [key, offset] of [
+      ['Backspace', 0],
+      ['Delete', 'Click me'.length],
+    ] as const) {
+      const position = at(instance, 'Click me') + offset;
+      instance.commands.setTextSelection(position);
+      for (let count = 0; count < 3; count++) {
+        expect(press(instance, key)).toBe(true);
+        expect(instance.state.selection.empty).toBe(true);
+        expect(instance.state.selection.from).toBe(position);
+        expect(output(instance)).toBe(html);
+      }
+    }
+
+    const image = edit(
+      '<p>a <a href="https://b/"><img src="x.png"/>text</a></p>',
+    );
+    image.commands.setTextSelection(at(image, 'text'));
+    press(image, 'Backspace');
+    expect(image.state.selection).toBeInstanceOf(NodeSelection);
+  });
+});
+
+describe('delete keys at the inner edge of an inline container', () => {
+  const caret = (instance: Editor, text: string, end = false) =>
+    instance.commands.setTextSelection(
+      at(instance, text) + (end ? text.length : 0),
+    );
+
+  it.each([
+    [
+      '<p>Hello and welcome, <strong>@<!-- -->alanturing</strong>, a token was created.</p>',
+      '@',
+      'alanturing',
+    ],
+    ['<p>aa <a href="#">first<br/>label</a> zz</p>', 'first', 'label'],
+    [
+      '<p>x<img src="a.png"/><a href="#">first<br/>label</a> zz</p>',
+      'first',
+      'label',
+    ],
+  ])('leaves the siblings of %s alone', (html, first, last) => {
+    const backward = edit(html);
+    caret(backward, first);
+    expect(press(backward, 'Backspace')).toBeFalsy();
+    expect(output(backward)).toBe(html);
+
+    const forward = edit(html);
+    caret(forward, last, true);
+    expect(press(forward, 'Delete')).toBeFalsy();
+    expect(output(forward)).toBe(html);
+  });
+
+  it('never merges two adjacent links', () => {
+    const html = '<p><a href="#">one<br/>1</a><a href="#b">two<br/>2</a></p>';
+    const forward = edit(html);
+    caret(forward, '1', true);
+    press(forward, 'Delete');
+    expect(output(forward)).toBe(html);
+
+    const backward = edit(html);
+    caret(backward, 'two');
+    press(backward, 'Backspace');
+    expect(output(backward)).toBe(html);
+  });
+
+  it('still joins at the edge of the enclosing textblock', () => {
+    const html =
+      '<p>before</p><p><strong>@<!-- -->alan</strong></p><p>after</p>';
+    const backward = edit(html);
+    caret(backward, '@');
+    press(backward, 'Backspace');
+    expect(output(backward)).toBe(
+      '<p>before<strong>@<!-- -->alan</strong></p><p>after</p>',
+    );
+
+    const forward = edit(html);
+    caret(forward, 'alan', true);
+    press(forward, 'Delete');
+    expect(output(forward)).toBe(
+      '<p>before</p><p><strong>@<!-- -->alan</strong>after</p>',
+    );
+  });
 });
 
 describe('document comments', () => {
@@ -488,6 +863,106 @@ describe('document comments', () => {
     const html =
       '<!DOCTYPE html><html><!--[if mso]><xml>x</xml><![endif]--><head></head><!--mid--><body><p>x</p></body><!--after--></html><!--end-->';
     expect(output(edit(html))).toBe(html);
+  });
+});
+
+describe('empty textblocks', () => {
+  it('reloads an empty line the editor wrote as a paragraph', () => {
+    const first = edit('<p>a</p><p>b</p>');
+    first.commands.setTextSelection(2);
+    press(first, 'Enter');
+    const html = output(first);
+    expect(html).toBe('<p>a</p><p></p><p>b</p>');
+
+    const instance = edit(html);
+    const types: string[] = [];
+    instance.state.doc.forEach((node) => {
+      types.push(node.type.name);
+    });
+    expect(types).toEqual(['paragraph', 'paragraph', 'paragraph']);
+    instance.commands.setTextSelection(4);
+    instance.view.dispatch(instance.state.tr.insertText('x'));
+    expect(output(instance)).toBe('<p>a</p><p>x</p><p>b</p>');
+    expect(jsonToHtml(htmlToJson(output(instance)))).toBe(output(instance));
+    instance.commands.undo();
+    expect(output(instance)).toBe(html);
+  });
+
+  it.each([
+    '<p>a</p><p> </p><p>b</p>',
+    '<p>a</p><p><!--c--></p><p>b</p>',
+    '<h1></h1><p>b</p>',
+  ])('keeps %s a textblock and byte exact', (html) => {
+    const instance = edit(html);
+    expect(output(instance)).toBe(html);
+    let elements = 0;
+    instance.state.doc.descendants((node) => {
+      if (node.type.name === 'element') elements++;
+    });
+    expect(elements).toBe(0);
+  });
+});
+
+describe('inline nesting order', () => {
+  it('joins a new element with its twin left behind by a removed ancestor', () => {
+    const instance = edit('<p><i><u><b>a</b></u>c</i></p>');
+    select(instance, 'a');
+    instance.commands.unsetInline('u');
+    expect(output(instance)).toBe('<p><i><b>a</b>c</i></p>');
+    select(instance, 'c');
+    instance.commands.toggleInline('b');
+    expect(output(instance)).toBe('<p><i><b>ac</b></i></p>');
+    instance.commands.undo();
+    instance.commands.undo();
+    expect(output(instance)).toBe('<p><i><u><b>a</b></u>c</i></p>');
+  });
+});
+
+describe('alias tags', () => {
+  it('turns off bold, italic and strike written with their alias tags', () => {
+    const part = edit('<p><b>bold</b> x</p>');
+    select(part, 'bo');
+    expect(part.isActive('bold')).toBe(true);
+    part.commands.toggleBold();
+    expect(output(part)).toBe('<p>bo<b>ld</b> x</p>');
+    expect(part.isActive('bold')).toBe(false);
+    part.commands.undo();
+    expect(output(part)).toBe('<p><b>bold</b> x</p>');
+
+    for (const [html, text, command, plain] of [
+      ['<p><b>bold</b> x</p>', 'bold', 'toggleBold', '<p>bold x</p>'],
+      ['<p><i>it</i> x</p>', 'it', 'toggleItalic', '<p>it x</p>'],
+      ['<p><del>gone</del> x</p>', 'gone', 'toggleStrike', '<p>gone x</p>'],
+      [
+        '<p><strike>gone</strike> x</p>',
+        'gone',
+        'toggleStrike',
+        '<p>gone x</p>',
+      ],
+    ] as const) {
+      const instance = edit(html);
+      select(instance, text);
+      instance.commands[command]();
+      expect(output(instance)).toBe(plain);
+    }
+
+    const mixed = edit('<p>x <b>bold</b></p>');
+    mixed.commands.setTextSelection({ from: 1, to: 7 });
+    mixed.commands.toggleBold();
+    expect(output(mixed)).toBe('<p><strong>x </strong><b>bold</b></p>');
+    mixed.commands.toggleBold();
+    expect(output(mixed)).toBe('<p>x bold</p>');
+
+    const keyed = edit('<p><b>bold</b> x</p>');
+    select(keyed, 'bold');
+    press(keyed, 'b', true);
+    expect(output(keyed)).toBe('<p>bold x</p>');
+
+    const container = '<p><strong><img src="a.png"/>bold</strong> x</p>';
+    const inside = edit(container);
+    select(inside, 'bo');
+    inside.commands.toggleBold();
+    expect(output(inside)).toBe(container);
   });
 });
 
@@ -502,6 +977,37 @@ describe('clipboard', () => {
       instance.state.selection.content(),
     ).dom.innerHTML;
   };
+
+  it('pastes copied list items as items of a list', () => {
+    const source = edit('<ul><li>one</li><li>two</li><li>three</li></ul>');
+    const copied = copy(source, at(source, 'ne'), at(source, 'tw') + 2);
+    const paste = (html: string, clipboard = copied) => {
+      const target = edit(html);
+      target.commands.setTextSelection(at(target, 'xy') + 1);
+      target.view.pasteHTML(clipboard);
+      const pasted = output(target);
+      expect(jsonToHtml(htmlToJson(pasted)), html).toBe(pasted);
+      return pasted;
+    };
+    expect(paste('<ul><li>q</li><li>xy</li></ul>')).toBe(
+      '<ul><li>q</li><li>xne</li><li>twy</li></ul>',
+    );
+    expect(paste('<p>xy</p>')).toBe(
+      '<p>x</p><ul><li>ne</li><li>tw</li></ul><p>y</p>',
+    );
+    expect(paste('<ol><li><p>xy</p></li></ol>')).toBe(
+      '<ol><li><p>x</p><ul><li>ne</li><li>tw</li></ul><p>y</p></li></ol>',
+    );
+    expect(paste('<table><tbody><tr><td>xy</td></tr></tbody></table>')).toBe(
+      '<table><tbody><tr><td>x<ul><li>ne</li><li>tw</li></ul>y</td></tr></tbody></table>',
+    );
+
+    const divs = edit('<div>one</div><div>two</div>');
+    const copiedDivs = copy(divs, at(divs, 'ne'), at(divs, 'tw') + 2);
+    expect(paste('<div>xy</div>', copiedDivs)).toBe(
+      '<div>xne</div><div>twy</div>',
+    );
+  });
 
   it('pastes a copied text run without its canvas wrapper', () => {
     const source = edit(
@@ -531,6 +1037,311 @@ describe('clipboard', () => {
     expect(
       html.match(/<!--\[if mso\]><i hidden>&#820[23];<\/i><!\[endif\]-->/g),
     ).toHaveLength(4);
+  });
+
+  it('pastes text copied inside a td, li or div as inline text', () => {
+    const html =
+      '<table><tbody><tr><td style="color:red">cell text</td></tr></tbody></table><ul><li>item one</li></ul><div>div text</div><p>dest</p>';
+    for (const text of ['cell', 'item', 'div ']) {
+      const instance = edit(html);
+      const from = at(instance, text);
+      const copied = copy(instance, from, from + text.length);
+      expect(copied).not.toMatch(/<(td|li|div)/);
+      instance.view.pasteHTML(copied);
+      expect(output(instance), text).toBe(html);
+    }
+
+    const middle = edit(html);
+    const el = at(middle, 'cell') + 1;
+    const copiedEl = copy(middle, el, el + 2);
+    middle.commands.setTextSelection(at(middle, 'dest') + 2);
+    middle.view.pasteHTML(copiedEl);
+    expect(output(middle)).toBe(html.replace('<p>dest</p>', '<p>deelst</p>'));
+
+    const end = edit(html);
+    const cell = at(end, 'cell');
+    const copiedCell = copy(end, cell, cell + 4);
+    end.commands.setTextSelection(cell + 9);
+    end.view.pasteHTML(copiedCell);
+    expect(output(end)).toBe(html.replace('cell text', 'cell textcell'));
+  });
+
+  it('still copies a whole cell or several blocks as blocks', () => {
+    const instance = edit(
+      '<table><tbody><tr><td>cell</td></tr></tbody></table><p>one</p><p>two</p>',
+    );
+    instance.commands.setNodeSelection(at(instance, 'cell') - 1);
+    expect(
+      instance.view.serializeForClipboard(instance.state.selection.content())
+        .dom.innerHTML,
+    ).toContain('<td');
+    expect(
+      copy(instance, at(instance, 'one') + 1, at(instance, 'two') + 1),
+    ).toMatch(/<p[^>]*>ne<\/p><p>t<\/p>/);
+  });
+
+  it('never keeps data-pm-slice from a multi-block paste', () => {
+    const instance = edit('<div>aa</div><div>bb</div><p>dest</p>');
+    const copied = copy(
+      instance,
+      at(instance, 'aa') + 1,
+      at(instance, 'bb') + 1,
+    );
+    expect(copied).toContain('data-pm-slice');
+    instance.commands.setTextSelection(at(instance, 'dest') + 2);
+    instance.view.pasteHTML(copied);
+    expect(output(instance)).not.toContain('data-pm-slice');
+  });
+
+  it('copies and pastes a comment not written as <!-- -->', () => {
+    const html = '<p>a<![if !vml]><img src="a.png"/><![endif]>b</p><p>x</p>';
+    const instance = edit(html);
+    const copied = copy(instance, 1, instance.state.doc.child(0).nodeSize - 1);
+    instance.commands.setTextSelection(at(instance, 'x') + 1);
+    instance.view.pasteHTML(copied);
+    expect(output(instance)).toBe(
+      html.replace(
+        '<p>x</p>',
+        `<p>x${html.slice(3, html.indexOf('</p>'))}</p>`,
+      ),
+    );
+  });
+  it('keeps the cell or item when blocks are pasted at its start', () => {
+    for (const source of [
+      '<table><tbody><tr><td><p>one</p><p>two</p></td></tr></tbody></table>',
+      '<div><hr/><p>one</p><p>two</p></div>',
+    ]) {
+      const from = edit(source);
+      from.commands.setTextSelection(at(from, 'one') + 1);
+      press(from, 'a', true);
+      const copied = from.view.serializeForClipboard(
+        from.state.selection.content(),
+      ).dom.innerHTML;
+      for (const html of [
+        '<table><tbody><tr><td>q</td><td>xy</td><td>r</td></tr></tbody></table>',
+        '<ul><li>q</li><li>xy</li></ul>',
+      ]) {
+        for (const offset of [0, 1, 2]) {
+          const target = edit(html);
+          target.commands.setTextSelection(at(target, 'xy') + offset);
+          target.view.pasteHTML(copied);
+          const pasted = output(target);
+          expect(pasted, `${html} ${offset}`).not.toMatch(
+            /<\/(td|li)><(table|div|hr|p)/,
+          );
+          expect(pasted, `${html} ${offset}`).toMatch(
+            /<td>q<\/td><td>.*<\/td><td>r<\/td>|<li>q<\/li><li>.*<\/li><\/ul>/,
+          );
+          expect(jsonToHtml(htmlToJson(pasted)), html).toBe(pasted);
+        }
+      }
+    }
+  });
+
+  it('pastes text cut inside an inline container back without nesting it', () => {
+    for (const [html, text] of [
+      ['<p>See <a href="https://o/">docs<br/>and guides</a> now</p>', 'and'],
+      ['<p>See <a href="https://o/">docs<br/>and guides</a> now</p>', 'guides'],
+      ['<p><strong>y<br/>label</strong></p>', 'lab'],
+      ['<p><span style="color:red" class="c">y<br/>label</span></p>', 'lab'],
+      ['<p><a href="#"><b class="x">y<br/>label</b> z</a></p>', 'lab'],
+    ]) {
+      const instance = edit(html);
+      const from = at(instance, text);
+      instance.commands.setTextSelection({ from, to: from + text.length });
+      const cut = instance.view.serializeForClipboard(
+        instance.state.selection.content(),
+      ).dom.innerHTML;
+      instance.commands.deleteSelection();
+      instance.view.pasteHTML(cut);
+      expect(output(instance), html).toBe(html);
+      instance.commands.undo();
+      instance.commands.undo();
+      expect(output(instance), html).toBe(html);
+    }
+  });
+
+  it('never pastes a link inside a link', () => {
+    const html = '<p>See <a href="https://o/">docs<br/>and guides</a> now</p>';
+    for (const [clipboard, expected] of [
+      ['<a href="https://b/">ext</a>', 'aextnd'],
+      ['<p>t <a href="https://b/">e<br>xt</a> u</p>', 'at e<br/>xt und'],
+      ['<p>t <b><a href="https://b/">ext</a></b> u</p>', 'at <b>ext</b> und'],
+    ]) {
+      const instance = edit(html);
+      instance.commands.setTextSelection(at(instance, 'and') + 1);
+      instance.view.pasteHTML(clipboard);
+      const pasted = output(instance);
+      expect(pasted).toBe(html.replace('and', expected));
+      expect(jsonToHtml(htmlToJson(pasted))).toBe(pasted);
+    }
+    const button =
+      '<p>x</p><a href="#" style="display:inline-block"><span><!--[if mso]><i hidden>&#8202;</i><![endif]--></span><span style="display:inline-block">Click me</span><span><!--[if mso]><i hidden>&#8203;</i><![endif]--></span></a>';
+    const instance = edit(button);
+    const from = at(instance, 'Cli');
+    instance.commands.setTextSelection({ from, to: from + 3 });
+    const cut = instance.view.serializeForClipboard(
+      instance.state.selection.content(),
+    ).dom.innerHTML;
+    instance.commands.deleteSelection();
+    instance.view.pasteHTML(cut);
+    expect(output(instance).match(/<a /g)).toHaveLength(1);
+  });
+});
+
+describe('positioned inserts', () => {
+  it('keeps a block inserted at a position inside its text-only cell or list item', () => {
+    const cases: [string, string, number, string][] = [
+      [
+        '<table><tbody><tr><td>q</td><td>xy</td><td>r</td></tr></tbody></table>',
+        'xy',
+        1,
+        '<table><tbody><tr><td>q</td><td>x<p>new</p>y</td><td>r</td></tr></tbody></table>',
+      ],
+      [
+        '<table><tbody><tr><td>hello</td><td>n</td></tr></tbody></table>',
+        'hello',
+        0,
+        '<table><tbody><tr><td><p>new</p>hello</td><td>n</td></tr></tbody></table>',
+      ],
+      [
+        '<table><tbody><tr><td>hello</td><td>n</td></tr></tbody></table>',
+        'hello',
+        5,
+        '<table><tbody><tr><td>hello<p>new</p></td><td>n</td></tr></tbody></table>',
+      ],
+      [
+        '<ul><li>hello</li><li>n</li></ul>',
+        'hello',
+        5,
+        '<ul><li>hello<p>new</p></li><li>n</li></ul>',
+      ],
+    ];
+    for (const [html, text, offset, expected] of cases) {
+      const instance = edit(html);
+      instance.commands.insertContentAt(
+        at(instance, text) + offset,
+        '<p>new</p>',
+      );
+      expect(output(instance)).toBe(expected);
+      expect(jsonToHtml(htmlToJson(expected))).toBe(expected);
+      instance.commands.undo();
+      expect(output(instance)).toBe(html);
+    }
+  });
+});
+
+describe('text-only blocks', () => {
+  const page = (body: string) =>
+    `<!DOCTYPE html><html lang="en"><head></head><body>${body}</body></html>`;
+  const blocks = [
+    '<style>.c>d{color:blue}</style>',
+    '<textarea>t</textarea><select><option>a</option></select>',
+    '<svg width="10" height="10"><title>logo</title><text>hi</text></svg>',
+  ];
+
+  it('never receive inline marks from a selection crossing them', () => {
+    for (const block of blocks) {
+      const html = page(`<p>hello</p>${block}<p>world</p>`);
+      const bold = edit(html);
+      bold.commands.setTextSelection(at(bold, 'hello') + 1);
+      bold.commands.selectAll();
+      bold.commands.toggleBold();
+      expect(output(bold)).toBe(
+        page(
+          `<p><strong>hello</strong></p>${block}<p><strong>world</strong></p>`,
+        ),
+      );
+      bold.commands.toggleBold();
+      expect(output(bold)).toBe(html);
+
+      const link = edit(html);
+      link.commands.setTextSelection(at(link, 'hello') + 1);
+      link.commands.selectAll();
+      link.commands.setLink({ href: 'https://x.test' });
+      expect(output(link)).toBe(
+        page(
+          `<p><a href="https://x.test">hello</a></p>${block}<p><a href="https://x.test">world</a></p>`,
+        ),
+      );
+    }
+  });
+
+  it('never receive a hard break or a stored mark', () => {
+    for (const [block, text] of [
+      ['<style>.c{}</style>', '.c{}'],
+      ['<textarea>t</textarea>', 't'],
+      ['<select><option>a</option></select>', 'a'],
+      ['<svg><text>hi</text></svg>', 'hi'],
+    ]) {
+      for (const key of ['Enter', 'Shift-Enter']) {
+        const html = page(`<p>x</p>${block}`);
+        const instance = edit(html);
+        instance.commands.setTextSelection(at(instance, text));
+        instance.commands.keyboardShortcut(key);
+        expect(output(instance)).toBe(html);
+        expect(instance.commands.toggleBold()).toBe(false);
+      }
+    }
+  });
+});
+
+describe('pasted blocks', () => {
+  const cell =
+    '<table><tbody><tr><td class="c">xy</td><td>z</td></tr></tbody></table><p>keep</p>';
+
+  it('keeps pasted blocks inside a text-only cell or list item and undoes them', () => {
+    for (const [html, clipboard, expected] of [
+      [
+        cell,
+        '<p>one</p><p>two</p>',
+        '<table><tbody><tr><td class="c">xone<p>twoy</p></td><td>z</td></tr></tbody></table><p>keep!</p>',
+      ],
+      [
+        cell,
+        '<hr>',
+        '<table><tbody><tr><td class="c">x<hr/>y</td><td>z</td></tr></tbody></table><p>keep!</p>',
+      ],
+      [
+        '<ul><li>xy</li><li>z</li></ul><p>keep</p>',
+        '<p>one</p><p>two</p>',
+        '<ul><li>xone<p>twoy</p></li><li>z</li></ul><p>keep!</p>',
+      ],
+    ]) {
+      const instance = edit(html);
+      instance.view.dispatch(
+        instance.state.tr.insertText('!', at(instance, 'keep') + 4),
+      );
+      const typed = output(instance);
+      instance.commands.setTextSelection(at(instance, 'xy') + 1);
+      instance.view.pasteHTML(clipboard);
+      expect(output(instance)).toBe(expected);
+      expect(jsonToHtml(htmlToJson(expected))).toBe(expected);
+      instance.commands.undo();
+      expect(output(instance)).toBe(typed);
+      instance.commands.undo();
+      expect(output(instance)).toBe(html);
+    }
+  });
+
+  it('leaves a paste that stays inside the textblock alone', () => {
+    const instance = edit(cell);
+    instance.commands.setTextSelection(at(instance, 'xy') + 1);
+    instance.view.pasteHTML('<p>one</p>');
+    expect(output(instance)).toBe(cell.replace('xy', 'xoney'));
+  });
+
+  it('undoes a change whose inverse spans two cells', () => {
+    const instance = edit(cell);
+    instance.view.dispatch(
+      instance.state.tr.insertText('!', at(instance, 'keep') + 4),
+    );
+    instance.view.dispatch(instance.state.tr.split(at(instance, 'xy') + 1));
+    expect(output(instance)).not.toBe(cell.replace('keep', 'keep!'));
+    instance.commands.undo();
+    expect(output(instance)).toBe(cell.replace('keep', 'keep!'));
+    instance.commands.undo();
+    expect(output(instance)).toBe(cell);
   });
 });
 
@@ -566,6 +1377,101 @@ describe('collaboration', () => {
     applyUpdate(two.doc, fromOne);
   };
   const html = (side: Side) => output(side.instance);
+  const undoable = () => {
+    const doc = new Doc();
+    const sync = Extension.create({
+      name: 'collaboration',
+      addProseMirrorPlugins: () => [
+        ySyncPlugin(doc.getXmlFragment('default')),
+        yUndoPlugin(),
+      ],
+    });
+    const instance = new Editor({
+      extensions: [EmailEngine.configure({ undoRedo: false }), sync],
+    });
+    editors.push(instance);
+    return { doc, instance };
+  };
+  const pair = () => {
+    const one = undoable();
+    const two = undoable();
+    one.doc.on('update', (update, origin) => {
+      if (origin !== two) applyUpdate(two.doc, update, one);
+    });
+    two.doc.on('update', (update, origin) => {
+      if (origin !== one) applyUpdate(one.doc, update, two);
+    });
+    return { one, two };
+  };
+  const manager = (side: Side) =>
+    yUndoPluginKey.getState(side.instance.state as never)?.undoManager;
+  const undoLast = (side: Side) => manager(side)?.undo();
+  const settle = (side: Side) => manager(side)?.stopCapturing();
+
+  it('undoes a mark that crosses another one after the other client typed', () => {
+    const cases: [string, 'toggleBold' | 'toggleUnderline', number, number][] =
+      [
+        [
+          '<p>one <a href="https://x.test">link</a> two</p>',
+          'toggleBold',
+          2,
+          12,
+        ],
+        ['<p>bch<b>e p</b></p>', 'toggleUnderline', 2, 7],
+      ];
+    for (const [source, command, from, to] of cases) {
+      const { one, two } = pair();
+      one.instance.commands.setContent(htmlToJson(source));
+      settle(one);
+      one.instance.chain().setTextSelection({ from, to })[command]().run();
+      settle(one);
+      two.instance.chain().setTextSelection(1).insertContent('Q').run();
+      undoLast(one);
+      expect(html(one)).toBe(source.replace('<p>', '<p>Q'));
+      expect(html(two)).toBe(html(one));
+    }
+  });
+
+  it('keeps the depth of the marks an edit does not touch', () => {
+    const { one, two } = pair();
+    one.instance.commands.setContent(
+      htmlToJson('<p><i><u><b>abc</b></u></i> x</p>'),
+    );
+    settle(one);
+    one.instance
+      .chain()
+      .setTextSelection({ from: 1, to: 4 })
+      .unsetInline('u')
+      .run();
+    settle(one);
+    expect(html(two)).toBe('<p><i><b>abc</b></i> x</p>');
+    two.instance
+      .chain()
+      .setTextSelection(two.instance.state.doc.content.size - 1)
+      .insertContent('Q')
+      .run();
+    undoLast(one);
+    expect(html(one)).not.toContain('<b> xQ');
+    expect(html(two)).toBe(html(one));
+
+    one.instance.commands.setContent(
+      htmlToJson('<p>aa <strong>bold</strong> zz</p>'),
+    );
+    settle(one);
+    one.instance
+      .chain()
+      .setTextSelection({ from: 2, to: 10 })
+      .setLink({ href: 'https://x.y' })
+      .run();
+    settle(one);
+    expect(html(one)).toBe(
+      '<p>a<a href="https://x.y">a <strong>bold</strong> z</a>z</p>',
+    );
+    two.instance.chain().setTextSelection(7).insertContent('Q').run();
+    undoLast(one);
+    expect(html(one)).not.toContain('<strong><strong>');
+    expect(html(two)).toBe(html(one));
+  });
 
   it('keeps inline nesting on the other client', () => {
     const { one, two } = live();

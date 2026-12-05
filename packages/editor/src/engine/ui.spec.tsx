@@ -29,6 +29,30 @@ const edit = (html: string) => {
 const output = (editor: Editor) => jsonToHtml(editor.getJSON());
 
 describe('the existing menus drive the new engine', () => {
+  it('keeps the cursor in a list item or quote turned back into text', () => {
+    const html =
+      '<p>before</p><ul><li>item</li></ul><p>after</p><blockquote><p>quote</p></blockquote><p>end</p>';
+    const typed = (
+      text: string,
+      command: 'toggleBulletList' | 'toggleBlockquote',
+    ) => {
+      const editor = edit(html);
+      editor.state.doc.descendants((node, position) => {
+        if (node.text === text) editor.commands.setTextSelection(position + 2);
+      });
+      expect(editor.commands[command]()).toBe(true);
+      editor.view.dispatch(editor.state.tr.insertText('X'));
+      return output(editor);
+    };
+
+    expect(typed('item', 'toggleBulletList')).toBe(
+      '<p>before</p><p>itXem</p><p>after</p><blockquote><p>quote</p></blockquote><p>end</p>',
+    );
+    expect(typed('quote', 'toggleBlockquote')).toBe(
+      '<p>before</p><ul><li>item</li></ul><p>after</p><p>quXote</p><p>end</p>',
+    );
+  });
+
   it('answers for the mark names they ask about', () => {
     const editor = edit(
       '<p>a <b>bold</b> <a href="/x"><img src="/a.png"/></a> <a href="/y">link</a></p>',
@@ -70,6 +94,30 @@ describe('the existing menus drive the new engine', () => {
     expect(editor.state.selection.empty).toBe(true);
     editor.chain().extendMarkRange('link').unsetLink().run();
     expect(output(editor)).toBe('<p>a li<em>nk</em> b</p>');
+  });
+
+  it('removes the whole text link the cursor is in, as the unlink menus ask', () => {
+    const html = '<p>a <a href="/x" style="color:red">link</a> b</p>';
+    const editor = edit(html);
+    editor.state.doc.descendants((node, position) => {
+      if (node.text === 'link') editor.commands.setTextSelection(position + 2);
+    });
+    expect(editor.isActive('link')).toBe(true);
+    expect(editor.can().unsetLink()).toBe(true);
+    expect(output(editor)).toBe(html);
+    expect(editor.chain().focus().unsetLink().run()).toBe(true);
+    expect(output(editor)).toBe('<p>a link b</p>');
+    expect(editor.isActive('link')).toBe(false);
+    editor.view.dispatch(editor.state.tr.insertText('X'));
+    expect(output(editor)).toBe('<p>a liXnk b</p>');
+    editor.commands.undo();
+    editor.commands.undo();
+    expect(output(editor)).toBe(html);
+
+    const nested = edit('<p>a <a href="/x">li<em>nk</em></a> b</p>');
+    nested.commands.setTextSelection(5);
+    setLinkHref(nested, '');
+    expect(output(nested)).toBe('<p>a li<em>nk</em> b</p>');
   });
 
   it('turns text into headings and lists and back, only where that is safe', () => {

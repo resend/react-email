@@ -181,6 +181,42 @@ describe('editing in the canvas', () => {
   });
 });
 
+describe('names that shadow DOM properties', () => {
+  it.each([
+    '<p>hello</p><form name="getSelection"><p>inside</p></form>',
+    '<p>hello <img name="getSelection" alt="x"></p>',
+    '<p>hello <img name="createElement" id="head" alt="x"></p>',
+    '<p>hello</p><form><p>inside</p><input name="childNodes"></form>',
+    '<p>hello</p><form><p>inside</p><input id="nodeType"></form>',
+    '<p>hello</p><form><p>inside</p><input name="parentNode"></form>',
+    '<p>hello</p><form><p>inside</p><input name="other"></form>',
+  ])('opens and edits %s', async (html) => {
+    let editor: Editor | undefined;
+    const screen = await render(
+      <EmailFrame
+        content={html}
+        css="p{margin:0}"
+        style={{ width: WIDTH, height: HEIGHT, border: 0 }}
+        onReady={(instance) => {
+          editor = instance;
+        }}
+      />,
+    );
+    await expect.poll(() => editor?.view.dom.childElementCount).toBeTruthy();
+    const instance = editor!;
+    const source = html.replace(/(<(?:img|input)[^>]*)>/g, '$1/>');
+    expect(jsonToHtml(instance.getJSON())).toBe(source);
+    instance.commands.setTextSelection(6);
+    instance.view.focus();
+    await expect.poll(() => document.activeElement?.tagName).toBe('IFRAME');
+    await userEvent.keyboard('XY{Enter}Z');
+    expect(jsonToHtml(instance.getJSON())).toBe(
+      source.replace('hello', 'helloXY</p><p>Z'),
+    );
+    await screen.unmount();
+  });
+});
+
 // Tiptap's bubble menu repositions on a 250ms debounce that it does not cancel
 // when the editor is destroyed, so it has to run out before unmounting.
 const idle = () => new Promise((resolve) => setTimeout(resolve, 400));

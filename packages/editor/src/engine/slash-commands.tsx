@@ -1,4 +1,6 @@
 import type { JSONContent } from '@tiptap/core';
+import { GapCursor } from '@tiptap/pm/gapcursor';
+import { NodeSelection, TextSelection } from '@tiptap/pm/state';
 import {
   BUTTON,
   DIVIDER,
@@ -32,6 +34,19 @@ const insert = (item: SlashCommandItem, markup: string): SlashCommandItem => ({
       .focus()
       .deleteRange(range)
       .insertContent((htmlToJson(markup).content ?? []).map(editable))
+      // A divider left selected would be replaced by the next keystroke.
+      .command(({ tr }) => {
+        const { selection } = tr;
+        if (selection instanceof NodeSelection && selection.node.isBlock) {
+          const $after = tr.doc.resolve(selection.to);
+          tr.setSelection(
+            $after.nodeAfter?.isTextblock
+              ? TextSelection.create(tr.doc, selection.to + 1)
+              : new GapCursor($after),
+          );
+        }
+        return true;
+      })
       .run();
   },
 });
