@@ -1,6 +1,6 @@
 {
   "name": "@react-email/editor",
-  "version": "1.8.14",
+  "version": "1.8.15",
   "description": "A rich text editor for editing and building email templates",
   "sideEffects": [
     "**/*.css"
@@ -136,7 +136,6 @@
     "@tiptap/starter-kit": "^3.32.2",
     "@tiptap/suggestion": "^3.32.2",
     "happy-dom": "^21.0.4",
-    "hast-util-from-html": "^2.0.3",
     "prismjs": "^1.30.0"
   },
   "devDependencies": {
