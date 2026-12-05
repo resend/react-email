@@ -1603,10 +1603,9 @@ describe('optional document tags', () => {
       expect(jsonToHtml(htmlToJson(html))).toBe(html);
       expect(jsonToHtml(edit(html).getJSON())).toBe(html);
     }
-    const rendered = (await render(createElement('div', null, 'x'))).replace(
-      /<!--\/?\$-->/g,
-      '',
-    );
+    const rendered = (await render(createElement('div', null, 'x')))
+      .split(/<!--\/?\$-->/)
+      .join('');
     expect(rendered).toBe(`${xhtml}<div>x</div>`);
     expect(jsonToHtml(htmlToJson(rendered))).toBe(rendered);
     expect(htmlToJson('<div>a</div>').content?.[0].type).toBe('paragraph');
