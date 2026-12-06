@@ -50,6 +50,11 @@ export const Divider: EmailNode<HorizontalRuleOptions, any> = EmailNode.from(
 
             if (!isDividerNodeSelection || !tr.docChanged) return true;
 
+            const isCollaborationSync = Object.keys(tr['meta']).some((key) =>
+              key.startsWith('y-sync$'),
+            );
+            if (isCollaborationSync) return true;
+
             const isTypingOverDivider = tr.steps.some(
               (step) =>
                 step instanceof ReplaceStep && step.slice.content.size > 0,

@@ -104,7 +104,6 @@
   },
   "dependencies": {
     "@floating-ui/react-dom": "^2.1.8",
-    "react-email": "workspace:*",
     "@radix-ui/react-popover": "^1.0.0",
     "@radix-ui/react-slot": "^1.2.3",
     "@tiptap/core": "^3.32.2",
@@ -133,7 +132,8 @@
     "@tiptap/react": "^3.32.2",
     "@tiptap/starter-kit": "^3.32.2",
     "@tiptap/suggestion": "^3.32.2",
-    "prismjs": "^1.30.0"
+    "prismjs": "^1.30.0",
+    "react-email": "workspace:*"
   },
   "devDependencies": {
     "@testing-library/react": "16.3.2",
@@ -147,7 +147,10 @@
     "tsconfig": "workspace:*",
     "tsx": "catalog:",
     "typescript": "5.9.3",
-    "vitest-browser-react": "2.2.0"
+    "vitest-browser-react": "2.2.0",
+    "y-prosemirror": "^1.3.7",
+    "y-protocols": "^1.0.7",
+    "yjs": "^13.6.33"
   },
   "publishConfig": {
     "access": "public"
