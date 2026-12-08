@@ -2,17 +2,14 @@ import fs from 'node:fs';
 
 const maxLength = 250;
 
-const eventPath = process.env.GITHUB_EVENT_PATH;
+const repository = process.env.GITHUB_REPOSITORY;
+const pullRequestNumber = process.env.PULL_REQUEST_NUMBER;
 const token = process.env.GITHUB_TOKEN;
-if (!eventPath || !token) {
+if (!repository || !pullRequestNumber || !token) {
   throw new Error(
-    'GITHUB_EVENT_PATH and GITHUB_TOKEN must be set. This script is only meant to run in a GitHub workflow.',
+    'GITHUB_REPOSITORY, PULL_REQUEST_NUMBER and GITHUB_TOKEN must be set. This script is only meant to run in a GitHub workflow.',
   );
 }
-
-const event = JSON.parse(fs.readFileSync(eventPath, 'utf8'));
-const pullRequestNumber: number = event.pull_request.number;
-const repository: string = event.repository.full_name;
 
 const changesetPaths: string[] = [];
 for (let page = 1; ; page++) {
@@ -49,13 +46,19 @@ for (let page = 1; ; page++) {
 const problems: string[] = [];
 for (const path of changesetPaths) {
   const content = fs.readFileSync(path, 'utf8').replaceAll('\r\n', '\n');
-  const summary = content.replace(/^---\n[\s\S]*?\n---\n/, '').trim();
+  const match = /\s*---([\s\S]*?)\n\s*---(\s*(?:\n|$)[\s\S]*)/.exec(content);
+  if (!match) {
+    problems.push(`${path}: the frontmatter could not be parsed.`);
+    continue;
+  }
+  const summary = match[2]!.trim();
+  const length = [...summary].length;
   if (summary.includes('\n')) {
     problems.push(`${path}: the summary has more than one line.`);
   }
-  if (summary.length > maxLength) {
+  if (length > maxLength) {
     problems.push(
-      `${path}: the summary has ${summary.length} characters, the limit is ${maxLength}.`,
+      `${path}: the summary has ${length} characters, the limit is ${maxLength}.`,
     );
   }
 }
@@ -65,8 +68,9 @@ if (problems.length > 0) {
     `${problems.join('\n')}
 
 A changeset summary goes into the changelog as one entry. Write one or two sentences
-about what a user of the package sees, on one line. Leave out implementation details,
-lists of affected classes or options, and caveats. Those belong in the pull request.`,
+about what a user of the package sees, on one line of at most ${maxLength} characters.
+Put implementation details, lists of affected classes or options, and caveats in the
+pull request description.`,
   );
   process.exit(1);
 }
