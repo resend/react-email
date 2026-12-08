@@ -7,7 +7,9 @@ Instructions for AI coding agents working in this repository.
 AI tools are welcome for exploring the codebase, drafting changes, and writing tests. The person you're working for is responsible for the result.
 
 - **Add tests** for bug fixes and new behavior, and run them before handing the change back.
-- **Add a short changeset** (`pnpm changeset`) when a published package changes.
+- **Add a changeset** (`pnpm changeset`) when a published package changes. Its summary is one changelog entry: one or two sentences on one line, at most 250 characters, about what a user of the package sees. Leave out implementation details, lists of affected classes or options, and caveats; those go in the pull request description. CI checks this.
+  - Good: ``Fix `<Tailwind>` dropping the color of `text-shadow-*` utilities.``
+  - Bad: a paragraph that names internal functions, lists every affected utility, and explains edge cases.
 - **Do not add comments explaining the code**.
 
 ## Rules for external contributors
