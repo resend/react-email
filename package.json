@@ -6,7 +6,7 @@
     "build": "turbo run build",
     "canary:enter": "changeset pre enter canary",
     "canary:exit": "changeset pre exit",
-    "lint": "biome check && node --import tsx/esm ./scripts/check-changesets.mts",
+    "lint": "biome check",
     "lint:fix": "biome check --write .",
     "release:build": "turbo run build --filter=./packages/*",
     "release:dry-run": "node --import tsx/esm ./scripts/release.mts --dry-run",

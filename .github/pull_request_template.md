@@ -20,4 +20,4 @@ See our AI policy: https://github.com/resend/react-email/blob/canary/CONTRIBUTIN
 
 - [ ] I understand the code in this PR and the problem it solves.
 - [ ] I read this description, and it accurately describes the change.
-- [ ] I added a changeset with a one-line summary of at most 250 characters, or this change doesn't affect a published package.
+- [ ] I added a changeset with a one- or two-sentence summary, or this change doesn't affect a published package.
