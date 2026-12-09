@@ -1,5 +1,15 @@
 # @react-email/ui
 
+## 6.11.19
+
+### Patch Changes
+
+- 5615c4d: Bump `next` to 16.5.0.
+
+## 6.11.18
+
+## 6.11.17
+
 ## 6.11.16
 
 ### Patch Changes

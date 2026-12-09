@@ -1,6 +1,7 @@
 import { parse, type StyleSheet } from 'css-tree';
 import { compile } from 'tailwindcss';
 import type { TailwindConfig } from '../../tailwind.js';
+import { parseNestedRules } from '../css/parse-nested-rules.js';
 import indexCss from './tailwind-stylesheets/index.js';
 import preflightCss from './tailwind-stylesheets/preflight.js';
 import themeCss from './tailwind-stylesheets/theme.js';
@@ -115,7 +116,9 @@ ${cssConfigs?.utility ? '@import "custom-utilities.css" layer(utilities);' : ''}
       css = compiler.build(candidates);
     },
     getStyleSheet: function getCss() {
-      return parse(css) as StyleSheet;
+      const styleSheet = parse(css) as StyleSheet;
+      parseNestedRules(styleSheet);
+      return styleSheet;
     },
   };
 }

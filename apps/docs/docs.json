@@ -128,7 +128,8 @@
               "integrations/mailtrap",
               "integrations/zeptomail",
               "integrations/mailchimp-transactional",
-              "integrations/rasket"
+              "integrations/rasket",
+              "integrations/sendora"
             ]
           },
           {
