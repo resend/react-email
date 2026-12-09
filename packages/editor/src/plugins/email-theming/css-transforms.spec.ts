@@ -3,6 +3,7 @@ import {
   injectGlobalPlainCss,
   injectThemeCss,
   mergeCssJs,
+  splitTopLevelAtRules,
   transformToCssJs,
 } from './css-transforms';
 import { DEFAULT_INBOX_FONT_SIZE_PX } from './themes';
@@ -591,5 +592,61 @@ describe('prototype pollution resistance', () => {
     const merged = mergeCssJs({} as CssJs, hostile);
 
     expect(merged.body).toEqual({ color: 'blue' });
+  });
+});
+
+describe('injectGlobalPlainCss at-rules', () => {
+  const STYLE_ID = 'inject-global-plain-css-at-rules-test';
+  const SCOPE = '.editor-scope';
+
+  afterEach(() => {
+    document.getElementById(STYLE_ID)?.remove();
+  });
+
+  it('keeps @font-face and @import outside the scope so they apply', () => {
+    injectGlobalPlainCss(
+      `@import url("https://fonts.example.com/serif.css");
+@font-face { font-family: "Instrument Serif"; src: url("a.woff2") format("woff2"); }
+h1 { font-family: "Instrument Serif", serif; }`,
+      { styleId: STYLE_ID, scopeSelector: SCOPE },
+    );
+
+    expect(document.getElementById(STYLE_ID)?.textContent).toBe(
+      `@import url("https://fonts.example.com/serif.css");
+@font-face { font-family: "Instrument Serif"; src: url("a.woff2") format("woff2"); }
+${SCOPE} { h1 { font-family: "Instrument Serif", serif; } }`,
+    );
+  });
+
+  it('keeps @media rules scoped, since nesting supports them', () => {
+    injectGlobalPlainCss('@media (max-width: 600px) { .foo { color: red; } }', {
+      styleId: STYLE_ID,
+      scopeSelector: SCOPE,
+    });
+
+    expect(document.getElementById(STYLE_ID)?.textContent).toBe(
+      `${SCOPE} { @media (max-width: 600px) { .foo { color: red; } } }`,
+    );
+  });
+});
+
+describe('splitTopLevelAtRules', () => {
+  it('ignores braces and at-signs inside strings and comments', () => {
+    const css = `.a::before { content: "@font-face {"; } /* @import "x"; */
+@keyframes spin { from { transform: rotate(0); } to { transform: rotate(1turn); } }`;
+
+    expect(splitTopLevelAtRules(css)).toEqual({
+      hoisted:
+        '@keyframes spin { from { transform: rotate(0); } to { transform: rotate(1turn); } }',
+      scoped: `.a::before { content: "@font-face {"; } /* @import "x"; */
+`,
+    });
+  });
+
+  it('leaves css without hoistable at-rules untouched', () => {
+    expect(splitTopLevelAtRules('.a { color: red; }')).toEqual({
+      hoisted: '',
+      scoped: '.a { color: red; }',
+    });
   });
 });
