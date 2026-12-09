@@ -9,7 +9,10 @@ import {
 import { getReactProperty } from '../compatibility/get-react-property.js';
 import type { CustomProperties } from './get-custom-properties.js';
 import { resolveCalcExpressions } from './resolve-calc-expressions.js';
-import { sanitizeDeclarations } from './sanitize-declarations.js';
+import {
+  resolveDerivedColors,
+  sanitizeDeclarations,
+} from './sanitize-declarations.js';
 import { stripEmptyTailwindVars } from './strip-empty-tailwind-vars.js';
 import { unwrapValue } from './unwrap-value.js';
 
@@ -105,6 +108,7 @@ export function makeInlineStylesFor(
           value = resolveValue(value);
           resolveCalcExpressions(value);
           stripEmptyTailwindVars(value);
+          resolveDerivedColors(value);
         }
 
         styles[getReactProperty(declaration.property)] =
