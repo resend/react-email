@@ -643,6 +643,28 @@ describe('splitTopLevelAtRules', () => {
     });
   });
 
+  it('leaves escaped at-signs in selectors in place', () => {
+    const css = '.\\@font-face { color: red; }';
+
+    expect(splitTopLevelAtRules(css)).toEqual({ hoisted: '', scoped: css });
+  });
+
+  it('keeps semicolons inside an unquoted import url', () => {
+    const css =
+      '@import url(https://fonts.example.com/css?family=A;B);\n.a { color: red; }';
+
+    expect(splitTopLevelAtRules(css)).toEqual({
+      hoisted: '@import url(https://fonts.example.com/css?family=A;B);',
+      scoped: '\n.a { color: red; }',
+    });
+  });
+
+  it('hoists font-palette-values', () => {
+    const css = '@font-palette-values --brand { font-family: A; }';
+
+    expect(splitTopLevelAtRules(css)).toEqual({ hoisted: css, scoped: '' });
+  });
+
   it('leaves css without hoistable at-rules untouched', () => {
     expect(splitTopLevelAtRules('.a { color: red; }')).toEqual({
       hoisted: '',

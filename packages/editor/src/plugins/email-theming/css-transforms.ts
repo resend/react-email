@@ -218,6 +218,7 @@ const HOISTED_AT_RULES = new Set([
   'property',
   'counter-style',
   'font-feature-values',
+  'font-palette-values',
   'namespace',
 ]);
 
@@ -232,9 +233,14 @@ function skipString(css: string, start: number): number {
 
 function endOfAtRule(css: string, start: number): number {
   let depth = 0;
+  let parens = 0;
   let i = start;
   while (i < css.length) {
     const char = css[i];
+    if (char === '\\') {
+      i += 2;
+      continue;
+    }
     if (char === '"' || char === "'") {
       i = skipString(css, i);
       continue;
@@ -242,6 +248,14 @@ function endOfAtRule(css: string, start: number): number {
     if (char === '/' && css[i + 1] === '*') {
       const close = css.indexOf('*/', i + 2);
       i = close === -1 ? css.length : close + 2;
+      continue;
+    }
+    if (char === '(') {
+      parens++;
+    } else if (char === ')') {
+      parens = Math.max(0, parens - 1);
+    } else if (parens > 0) {
+      i++;
       continue;
     }
     if (char === ';' && depth === 0) {
@@ -272,6 +286,10 @@ export function splitTopLevelAtRules(css: string): {
 
   while (i < css.length) {
     const char = css[i];
+    if (char === '\\') {
+      i += 2;
+      continue;
+    }
     if (char === '"' || char === "'") {
       i = skipString(css, i);
       continue;
