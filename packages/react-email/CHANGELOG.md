@@ -1,5 +1,17 @@
 # react-email
 
+## 6.11.19
+
+### Patch Changes
+
+- 5281e8b: Bump `next` to 16.5.0.
+
+## 6.11.18
+
+### Patch Changes
+
+- f468f95: Fix `email export` failing with "Cannot find module 'css-tree/dist/csstree.esm'" for `<Tailwind>` templates when `--outDir` is outside the project.
+
 ## 6.11.17
 
 ### Patch Changes

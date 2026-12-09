@@ -58,6 +58,23 @@ describe('Tailwind component', () => {
     expect(styleContent).not.toContain('}}');
   });
 
+  it('writes the default color of variant shadows in the <style> as rgb() with commas so Gmail keeps every rule', async () => {
+    const actualOutput = await render(
+      <Tailwind>
+        <Html>
+          <Head />
+          <Body>
+            <div className="md:shadow-md md:inset-shadow-sm">box</div>
+          </Body>
+        </Html>
+      </Tailwind>,
+    );
+    const styleContent = actualOutput.match(/<style>(.*?)<\/style>/)?.[1];
+
+    expect(styleContent).toContain('rgb(0,0,0,0.1)');
+    expect(styleContent).not.toContain('rgb(0 0 0');
+  });
+
   describe('variants that Tailwind writes as nested CSS', () => {
     async function styleFor(className: string) {
       const html = await render(
@@ -197,6 +214,87 @@ describe('Tailwind component', () => {
       expect(await styleFor(className)).toBe(expected);
     });
 
+    it.each([
+      [
+        '[&_p]:underline',
+        '__p_underline',
+        '.__p_underline p{text-decoration-line:underline!important}',
+      ],
+      [
+        '[&>p]:underline',
+        '_gtp_underline',
+        '._gtp_underline>p{text-decoration-line:underline!important}',
+      ],
+      [
+        'aria-hidden:hidden',
+        'aria-hidden_hidden',
+        '.aria-hidden_hidden[aria-hidden="true"]{display:none!important}',
+      ],
+      [
+        '[&.active]:underline',
+        '__active_underline',
+        '.__active_underline.active{text-decoration-line:underline!important}',
+      ],
+    ])('keeps %s conditional instead of inlining it', async (className, sanitizedClassName, expectedStyle) => {
+      const html = await render(
+        <Tailwind>
+          <Html>
+            <Head />
+            <Body>
+              <div className={className}>content</div>
+            </Body>
+          </Html>
+        </Tailwind>,
+      );
+
+      expect(html).toContain(
+        `<div class="${sanitizedClassName}">content</div>`,
+      );
+      expect(html.match(/<style>(.*?)<\/style>/)?.[1]).toBe(expectedStyle);
+    });
+
+    it.each([
+      [
+        '*:underline',
+        '__underline',
+        ':is(.__underline>*){text-decoration-line:underline!important}',
+      ],
+      [
+        '**:underline',
+        '___underline',
+        ':is(.___underline *){text-decoration-line:underline!important}',
+      ],
+      [
+        'in-focus:underline',
+        'in-focus_underline',
+        ':where(*:focus) .in-focus_underline{text-decoration-line:underline!important}',
+      ],
+      [
+        'sm:*:underline',
+        'sm___underline',
+        '@media (min-width:40rem){:is(.sm___underline>*){text-decoration-line:underline!important} }',
+      ],
+      [
+        'divide-[#f00]',
+        'divide-_f00',
+        ':where(.divide-_f00>:not(:last-child)){border-color:rgb(255,0,0)!important}',
+      ],
+    ])('keeps %s, whose nested rule does not start with &', async (className, residualClass, expected) => {
+      const html = await render(
+        <Tailwind>
+          <Html>
+            <Head />
+            <Body>
+              <div className={className}>content</div>
+            </Body>
+          </Html>
+        </Tailwind>,
+      );
+
+      expect(html).toContain(`<div class="${residualClass}">content</div>`);
+      expect(html.match(/<style>(.*?)<\/style>/)?.[1]).toBe(expected);
+    });
+
     it('inlines the declarations of a custom utility and flattens its nested rules', async () => {
       const html = await render(
         <Tailwind utility=".link-swap { color: #f00; &:hover { color: #00f; } }">
@@ -266,12 +364,39 @@ describe('Tailwind component', () => {
       "<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
       <!--$-->
       <div
-        style="box-shadow:0 0 rgb(0,0,0,0),0 0 rgb(0,0,0,0),0 0 rgb(0,0,0,0),0 0 rgb(0,0,0,0),0 1px 3px 0 rgb(85,85,85,100%),0 1px 2px -1px rgb(85,85,85,100%)">
+        style="box-shadow:0 0 rgb(0,0,0,0),0 0 rgb(0,0,0,0),0 0 rgb(0,0,0,0),0 0 rgb(0,0,0,0),0 1px 3px 0 rgb(85,85,85),0 1px 2px -1px rgb(85,85,85)">
         shadow around here
       </div>
       <!--/$-->
       "
     `);
+  });
+
+  it('inlines colors with an alpha or an opacity as a plain rgb()', async () => {
+    const html = await render(
+      <Tailwind>
+        <div className="shadow-lg shadow-[#ff000080]">alpha color</div>
+        <div className="shadow-lg/50 shadow-red-500/40">opacity modifier</div>
+        <div className="bg-[#ff000080]/50">background</div>
+        <div className="shadow-lg/20">default color</div>
+      </Tailwind>,
+    );
+    const document = new DOMParser().parseFromString(html, 'text/html');
+    const [alphaColor, opacityModifier, background, defaultColor] =
+      document.querySelectorAll('div');
+
+    expect(html).not.toContain('color-mix');
+    expect(html).not.toContain('oklab');
+    expect(alphaColor?.getAttribute('style')).toContain(
+      'rgb(255,0,0,0.5019607843137255)',
+    );
+    expect(opacityModifier?.getAttribute('style')).toContain(
+      'rgb(251,44,54,0.2)',
+    );
+    expect(background?.getAttribute('style')).toBe(
+      'background-color:rgb(255,0,0,0.25098039215686274)',
+    );
+    expect(defaultColor?.getAttribute('style')).toContain('rgb(0,0,0,0.2)');
   });
 
   it('resolves variables nested inside the definitions of other variables', async () => {
@@ -343,6 +468,50 @@ describe('Tailwind component', () => {
     expect(colored?.getAttribute('style')).toContain('rgb(43,127,255)');
     expect(transformed?.getAttribute('style')).toContain('filter:blur(8px)');
     expect(transformed?.getAttribute('style')).toContain('translate:0.5rem 0');
+  });
+
+  it('uses values that another class on the element defines', async () => {
+    const html = await render(
+      <Tailwind>
+        <p className="text-shadow-lg text-shadow-red-500">colored</p>
+        <p className="text-shadow-lg">default</p>
+        <p className="leading-[24px] text-sm">leading</p>
+        <div className="bg-radial-[at_25%_25%] from-red-500 to-blue-500">
+          gradient
+        </div>
+      </Tailwind>,
+    );
+    const document = new DOMParser().parseFromString(html, 'text/html');
+    const [colored, defaultShadow, leading] = document.querySelectorAll('p');
+    const gradient = document.querySelector('div');
+
+    expect(html).not.toContain('var(');
+    expect(colored?.getAttribute('style')).toContain('rgb(251,44,54');
+    expect(defaultShadow?.getAttribute('style')).toContain('rgb(0,0,0,0.1)');
+    expect(defaultShadow?.getAttribute('style')).not.toContain('rgb(251,44,54');
+    expect(leading?.getAttribute('style')).toContain('line-height:24px');
+    expect(gradient?.getAttribute('style')).toContain(
+      'radial-gradient(at 25% 25%,rgb(251,44,54) 0%,rgb(43,127,255) 100%)',
+    );
+  });
+
+  it('does not depend on classes added by earlier renders', async () => {
+    const config: TailwindConfig = { theme: { extend: {} } };
+    const defaults = (
+      <Tailwind config={config}>
+        <p className="text-shadow-lg">text</p>
+        <p className="text-sm">leading</p>
+      </Tailwind>
+    );
+    const before = await render(defaults);
+    await render(
+      <Tailwind config={config}>
+        <p className="text-shadow-lg text-shadow-red-500">text</p>
+        <p className="leading-[24px] text-sm">leading</p>
+      </Tailwind>,
+    );
+
+    expect(await render(defaults)).toBe(before);
   });
 
   it('does not use hover shadow colors for the inline default', async () => {

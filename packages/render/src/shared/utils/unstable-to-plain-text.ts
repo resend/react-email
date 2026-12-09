@@ -9,6 +9,7 @@ const SKIPPED_TAGS = new Set([
   'script',
   'style',
   'template',
+  'title',
 ]);
 
 const WHITESPACE_RUN = /([ \t\n\r\f\u200b]+)/;

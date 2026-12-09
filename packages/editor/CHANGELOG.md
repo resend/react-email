@@ -1,5 +1,27 @@
 # @react-email/editor
 
+## 1.8.15
+
+### Patch Changes
+
+- 2781ba8: Remove the `hast-util-from-html` dependency.
+- Updated dependencies [5281e8b]
+  - react-email@6.11.19
+
+## 1.8.14
+
+### Patch Changes
+
+- 16c633f: Add `appendTo` and `options` props to `BubbleMenu.Root`. Since 1.8.10 they were no longer forwarded to the TipTap menu when passed as extra props.
+
+## 1.8.13
+
+### Patch Changes
+
+- e77461c: Fix theme font sizes rendering larger or smaller than the size typed. They are still emitted in `em`, now relative to the parent size instead of a fixed 14px.
+- Updated dependencies [f468f95]
+  - react-email@6.11.18
+
 ## 1.8.12
 
 ### Patch Changes
