@@ -236,6 +236,48 @@ describe('Tailwind component', () => {
       expect(html.match(/<style>(.*?)<\/style>/)?.[1]).toBe(expectedStyle);
     });
 
+    it.each([
+      [
+        '*:underline',
+        '__underline',
+        ':is(.__underline>*){text-decoration-line:underline!important}',
+      ],
+      [
+        '**:underline',
+        '___underline',
+        ':is(.___underline *){text-decoration-line:underline!important}',
+      ],
+      [
+        'in-focus:underline',
+        'in-focus_underline',
+        ':where(*:focus) .in-focus_underline{text-decoration-line:underline!important}',
+      ],
+      [
+        'sm:*:underline',
+        'sm___underline',
+        '@media (min-width:40rem){:is(.sm___underline>*){text-decoration-line:underline!important} }',
+      ],
+      [
+        'divide-[#f00]',
+        'divide-_f00',
+        ':where(.divide-_f00>:not(:last-child)){border-color:rgb(255,0,0)!important}',
+      ],
+    ])('keeps %s, whose nested rule does not start with &', async (className, residualClass, expected) => {
+      const html = await render(
+        <Tailwind>
+          <Html>
+            <Head />
+            <Body>
+              <div className={className}>content</div>
+            </Body>
+          </Html>
+        </Tailwind>,
+      );
+
+      expect(html).toContain(`<div class="${residualClass}">content</div>`);
+      expect(html.match(/<style>(.*?)<\/style>/)?.[1]).toBe(expected);
+    });
+
     it('inlines the declarations of a custom utility and flattens its nested rules', async () => {
       const html = await render(
         <Tailwind utility=".link-swap { color: #f00; &:hover { color: #00f; } }">
