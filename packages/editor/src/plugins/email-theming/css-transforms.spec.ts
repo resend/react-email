@@ -675,7 +675,7 @@ h1 { font-family: "Instrument Serif", serif; }`,
     expect(document.getElementById(STYLE_ID)?.textContent).toBe(
       `@import url("https://fonts.example.com/serif.css");
 @font-face { font-family: "Instrument Serif"; src: url("a.woff2") format("woff2"); }
-${SCOPE} { h1 { font-family: "Instrument Serif", serif; } }`,
+:where(${SCOPE}) { h1 { font-family: "Instrument Serif", serif; } }`,
     );
   });
 
@@ -686,7 +686,7 @@ ${SCOPE} { h1 { font-family: "Instrument Serif", serif; } }`,
     });
 
     expect(document.getElementById(STYLE_ID)?.textContent).toBe(
-      `${SCOPE} { @media (max-width: 600px) { .foo { color: red; } } }`,
+      `:where(${SCOPE}) { @media (max-width: 600px) { .foo { color: red; } } }`,
     );
   });
 });
