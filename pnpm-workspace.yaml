@@ -13,6 +13,8 @@ allowBuilds:
 
 autoInstallPeers: true
 
+linkWorkspacePackages: true
+
 trustPolicy: no-downgrade
 
 trustPolicyExclude:
