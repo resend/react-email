@@ -690,3 +690,62 @@ describe('pretty option', () => {
     expect(result.html).toBe(result.unformattedHtml);
   }, 60_000);
 });
+
+describe('Blank lines the canvas shows', () => {
+  async function bodyHtml(content: JSONContent['content']) {
+    const editor = createEditorWithContent(docWithGlobalContent(content));
+    const { unformattedHtml } = await composeReactEmail({
+      editor,
+      pretty: false,
+    });
+    return unformattedHtml;
+  }
+
+  it('keeps the extra line after a hard break that ends a paragraph', async () => {
+    const html = await bodyHtml([
+      {
+        type: 'paragraph',
+        content: [{ type: 'text', text: 'Hello' }, { type: 'hardBreak' }],
+      },
+    ]);
+
+    expect(html).toMatch(/Hello<br\/><br\/><\/p>/);
+  });
+
+  it('keeps the line of an empty heading', async () => {
+    const html = await bodyHtml([
+      { type: 'heading', attrs: { level: 2 } },
+      { type: 'paragraph', content: [{ type: 'text', text: 'After' }] },
+    ]);
+
+    expect(html).toMatch(/<h2[^>]*><br\/><\/h2>/);
+  });
+
+  it('keeps the line of a paragraph with only spaces', async () => {
+    const html = await bodyHtml([
+      { type: 'paragraph', content: [{ type: 'text', text: '  ' }] },
+      { type: 'paragraph', content: [{ type: 'text', text: 'After' }] },
+    ]);
+
+    expect(html).toMatch(/<p[^>]*> {2}<br\/><\/p>/);
+  });
+
+  it('keeps the empty paragraph of an empty bullet', async () => {
+    const html = await bodyHtml([
+      {
+        type: 'bulletList',
+        content: [
+          {
+            type: 'listItem',
+            content: [
+              { type: 'paragraph', content: [{ type: 'text', text: 'One' }] },
+            ],
+          },
+          { type: 'listItem', content: [{ type: 'paragraph' }] },
+        ],
+      },
+    ]);
+
+    expect(html).toMatch(/<li[^>]*><p[^>]*><br\/><\/p><\/li>/);
+  });
+});

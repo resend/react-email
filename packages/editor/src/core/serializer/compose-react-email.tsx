@@ -8,6 +8,8 @@ import { EmailMark } from './email-mark';
 import { EmailNode } from './email-node';
 import type { SerializerPlugin } from './serializer-plugin';
 
+const KEEP_LONE_EMPTY_PARAGRAPH = new Set(['listItem', 'div']);
+
 const NODES_WITH_INCREMENTED_CHILD_DEPTH = new Set([
   'bulletList',
   'orderedList',
@@ -85,7 +87,11 @@ export const composeReactEmail = async ({
     extensions.map((extension) => [extension.name, extension]),
   );
 
-  function parseContent(_content: JSONContent[] | undefined, depth = 0) {
+  function parseContent(
+    _content: JSONContent[] | undefined,
+    depth = 0,
+    parentType?: string,
+  ) {
     let content = _content;
     if (!content) {
       return;
@@ -98,7 +104,12 @@ export const composeReactEmail = async ({
       if (node.type !== 'paragraph' || node.content?.length) {
         return true;
       }
-      if (index !== nodes.length - 1) {
+      if (
+        index !== nodes.length - 1 ||
+        (index === 0 &&
+          parentType !== undefined &&
+          KEEP_LONE_EMPTY_PARAGRAPH.has(parentType))
+      ) {
         return true;
       }
       const previousNode = nodes[index - 1];
@@ -139,7 +150,7 @@ export const composeReactEmail = async ({
           style={style}
           extension={emailNode}
         >
-          {parseContent(node.content, childDepth)}
+          {parseContent(node.content, childDepth, node.type)}
         </NodeComponent>
       );
       if (node.marks) {
