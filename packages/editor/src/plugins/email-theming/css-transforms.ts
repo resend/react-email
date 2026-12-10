@@ -201,6 +201,121 @@ export function injectGlobalPlainCss(
     '',
   );
 
-  // TODO: Figure out a way to extract the body and apply the styles out of the nested .tiptap-extended
-  styleElement.textContent = `${container} { ${cleanedCSS} }`;
+  const { hoisted, scoped } = splitTopLevelAtRules(cleanedCSS);
+  const scopedCss = scoped.trim() ? `:where(${container}) { ${scoped.trim()} }` : '';
+  styleElement.textContent = hoisted
+    ? `${hoisted}\n${scopedCss}`.trim()
+    : scopedCss;
+}
+
+const HOISTED_AT_RULES = new Set([
+  'charset',
+  'import',
+  'font-face',
+  'keyframes',
+  '-webkit-keyframes',
+  'property',
+  'counter-style',
+  'font-feature-values',
+  'font-palette-values',
+  'namespace',
+]);
+
+function skipString(css: string, start: number): number {
+  const quote = css[start];
+  let i = start + 1;
+  while (i < css.length && css[i] !== quote) {
+    i += css[i] === '\\' ? 2 : 1;
+  }
+  return i + 1;
+}
+
+function endOfAtRule(css: string, start: number): number {
+  let depth = 0;
+  let parens = 0;
+  let i = start;
+  while (i < css.length) {
+    const char = css[i];
+    if (char === '\\') {
+      i += 2;
+      continue;
+    }
+    if (char === '"' || char === "'") {
+      i = skipString(css, i);
+      continue;
+    }
+    if (char === '/' && css[i + 1] === '*') {
+      const close = css.indexOf('*/', i + 2);
+      i = close === -1 ? css.length : close + 2;
+      continue;
+    }
+    if (char === '(') {
+      parens++;
+    } else if (char === ')') {
+      parens = Math.max(0, parens - 1);
+    } else if (parens > 0) {
+      i++;
+      continue;
+    }
+    if (char === ';' && depth === 0) {
+      return i + 1;
+    }
+    if (char === '{') {
+      depth++;
+    } else if (char === '}') {
+      depth--;
+      if (depth === 0) {
+        return i + 1;
+      }
+    }
+    i++;
+  }
+  return css.length;
+}
+
+export function splitTopLevelAtRules(css: string): {
+  hoisted: string;
+  scoped: string;
+} {
+  const hoisted: string[] = [];
+  let scoped = '';
+  let depth = 0;
+  let i = 0;
+  let chunkStart = 0;
+
+  while (i < css.length) {
+    const char = css[i];
+    if (char === '\\') {
+      i += 2;
+      continue;
+    }
+    if (char === '"' || char === "'") {
+      i = skipString(css, i);
+      continue;
+    }
+    if (char === '/' && css[i + 1] === '*') {
+      const close = css.indexOf('*/', i + 2);
+      i = close === -1 ? css.length : close + 2;
+      continue;
+    }
+    if (char === '{') {
+      depth++;
+    } else if (char === '}') {
+      depth--;
+    } else if (char === '@' && depth === 0) {
+      const name = /^@([-\w]+)/.exec(css.slice(i))?.[1]?.toLowerCase();
+      if (name && HOISTED_AT_RULES.has(name)) {
+        const end = endOfAtRule(css, i);
+        scoped += css.slice(chunkStart, i);
+        hoisted.push(css.slice(i, end).trim());
+        i = end;
+        chunkStart = end;
+        continue;
+      }
+    }
+    i++;
+  }
+  scoped += css.slice(chunkStart);
+
+  return { hoisted: hoisted.join('\n'), scoped };
 }
