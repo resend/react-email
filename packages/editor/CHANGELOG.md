@@ -1,5 +1,19 @@
 # @react-email/editor
 
+## 1.8.16
+
+### Patch Changes
+
+- 135f817: Give Inspector property controls and side and corner inputs accessible names.
+- Updated dependencies [da5924f]
+- Updated dependencies [efafe18]
+- Updated dependencies [7ca4be4]
+- Updated dependencies [48e223b]
+- Updated dependencies [98723e4]
+- Updated dependencies [aa76665]
+- Updated dependencies [4963206]
+  - react-email@6.11.20
+
 ## 1.8.15
 
 ### Patch Changes
