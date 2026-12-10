@@ -743,7 +743,7 @@ describe('Blank lines the canvas shows', () => {
       { type: 'paragraph', content: [{ type: 'text', text: 'After' }] },
     ]);
 
-    expect(html).toMatch(/<p[^>]*> {2}<br\/><\/p>/);
+    expect(html).toMatch(/<p[^>]*>\u00A0 <br\/><\/p>/);
   });
 
   it('keeps the empty paragraph of an empty bullet', async () => {
