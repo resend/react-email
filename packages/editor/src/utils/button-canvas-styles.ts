@@ -1,6 +1,7 @@
 import type { CSSProperties } from 'react';
 
 const EMAIL_EM_PX = 16;
+const BUTTON_TEXT_LINE_HEIGHT = 1.2;
 const PADDING_PROPS = [
   'padding',
   'paddingTop',
@@ -17,6 +18,15 @@ function emToPx(value: string): string {
   );
 }
 
+function textLineHeight(value: unknown): string | undefined {
+  const match = /^([\d.]+)(%?)$/.exec(String(value ?? '').trim());
+  if (!match) {
+    return undefined;
+  }
+  const ratio = Number.parseFloat(match[1]) / (match[2] ? 100 : 1);
+  return ratio < BUTTON_TEXT_LINE_HEIGHT ? '120%' : undefined;
+}
+
 export function getButtonCanvasStyles(
   styles: CSSProperties | Record<string, unknown>,
   { isBase = false }: { isBase?: boolean } = {},
@@ -30,12 +40,15 @@ export function getButtonCanvasStyles(
       changed = true;
     }
   }
-  if (
-    (isBase || result.lineHeight !== undefined) &&
-    result.lineHeight !== '120%'
-  ) {
+  if (isBase && result.lineHeight === undefined) {
     result.lineHeight = '120%';
     changed = true;
+  } else if (result.lineHeight !== undefined) {
+    const lineHeight = textLineHeight(result.lineHeight);
+    if (lineHeight) {
+      result.lineHeight = lineHeight;
+      changed = true;
+    }
   }
   return changed ? result : (styles as Record<string, unknown>);
 }
