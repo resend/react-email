@@ -10,6 +10,15 @@ import type { SerializerPlugin } from './serializer-plugin';
 
 const KEEP_LONE_EMPTY_PARAGRAPH = new Set(['listItem', 'div']);
 
+const REPEATED_SPACES = / {2,}/g;
+
+function keepRepeatedSpaces(text: string) {
+  return text.replace(
+    REPEATED_SPACES,
+    (spaces) => `${'\u00A0'.repeat(spaces.length - 1)} `,
+  );
+}
+
 const NODES_WITH_INCREMENTED_CHILD_DEPTH = new Set([
   'bulletList',
   'orderedList',
@@ -136,7 +145,7 @@ export const composeReactEmail = async ({
         : depth;
 
       let renderedNode: React.ReactNode = node.text ? (
-        node.text
+        keepRepeatedSpaces(node.text)
       ) : (
         <NodeComponent
           node={
