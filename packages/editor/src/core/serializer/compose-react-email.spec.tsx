@@ -297,6 +297,22 @@ describe('Text marks', () => {
   });
 });
 
+describe('Repeated spaces', () => {
+  it('keeps the spaces the canvas shows, since email clients collapse them', async () => {
+    const content = docWithGlobalContent([
+      {
+        type: 'paragraph',
+        content: [{ type: 'text', text: 'TOTAL   $14.99 and one space' }],
+      },
+    ]);
+
+    const editor = createEditorWithContent(content);
+    const result = await composeReactEmail({ editor, preview: '' });
+
+    expect(result.html).toContain('TOTAL\u00A0\u00A0 $14.99 and one space');
+  });
+});
+
 describe('StarterKit node wrappers', () => {
   it('renders bullet lists using the extension renderer', async () => {
     const content = docWithGlobalContent([
