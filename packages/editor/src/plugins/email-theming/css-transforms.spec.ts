@@ -385,6 +385,30 @@ describe('injectThemeCss', () => {
     expect(styleTag?.textContent).not.toContain('.editor-scope .node-body');
   });
 
+  it('puts the divider defaults under the theme divider styles', () => {
+    injectThemeCss(
+      {
+        hr: { borderWidth: 0, borderTopWidth: '2px' },
+      } as CssJs,
+      { styleId: STYLE_ID, scopeSelector: '.editor-scope' },
+    );
+
+    expect(document.getElementById(STYLE_ID)?.textContent).toContain(
+      '.editor-scope .node-hr{width:100%;border:none;border-color:transparent;border-top:1px solid #eaeaea;border-width:0;border-top-width:2px;}',
+    );
+  });
+
+  it('gives the divider its email defaults when the theme has no divider styles', () => {
+    injectThemeCss({} as CssJs, {
+      styleId: STYLE_ID,
+      scopeSelector: '.editor-scope',
+    });
+
+    expect(document.getElementById(STYLE_ID)?.textContent).toContain(
+      '.editor-scope .node-hr{width:100%;border:none;border-color:transparent;border-top:1px solid #eaeaea;}',
+    );
+  });
+
   it('applies reset styles through concrete node selectors', () => {
     injectThemeCss(
       {
