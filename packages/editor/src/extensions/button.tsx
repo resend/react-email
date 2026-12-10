@@ -1,7 +1,10 @@
 import { mergeAttributes } from '@tiptap/core';
 import { Column, Button as ReactEmailButton, Row } from 'react-email';
 import { EmailNode } from '../core/serializer/email-node';
-import { getButtonCanvasStyles } from '../utils/button-canvas-styles';
+import {
+  getButtonCanvasStyles,
+  getButtonTextLineHeight,
+} from '../utils/button-canvas-styles';
 import { protectButtonColors } from '../utils/dark-mode';
 import { inlineCssToJs } from '../utils/styles';
 
@@ -125,18 +128,27 @@ export const Button = EmailNode.create<EditorButtonOptions>({
 
   renderToReactEmail({ children, node, style }) {
     const inlineStyles = inlineCssToJs(node.attrs?.style);
+    const buttonStyle = protectButtonColors({
+      ...style,
+      ...inlineStyles,
+    });
+    const textLineHeight = getButtonTextLineHeight(
+      buttonStyle.lineHeight,
+      buttonStyle.fontSize,
+    );
     return (
       <Row>
         <Column align={node.attrs?.align || node.attrs?.alignment}>
           <ReactEmailButton
             className={node.attrs?.class || undefined}
             href={node.attrs?.href}
-            style={protectButtonColors({
-              ...style,
-              ...inlineStyles,
-            })}
+            style={buttonStyle}
           >
-            {children}
+            {textLineHeight ? (
+              <span style={{ lineHeight: textLineHeight }}>{children}</span>
+            ) : (
+              children
+            )}
           </ReactEmailButton>
         </Column>
       </Row>

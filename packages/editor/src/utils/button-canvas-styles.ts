@@ -52,3 +52,22 @@ export function getButtonCanvasStyles(
   }
   return changed ? result : (styles as Record<string, unknown>);
 }
+
+export function getButtonTextLineHeight(
+  lineHeight: unknown,
+  fontSize: unknown,
+): string | undefined {
+  const value = String(lineHeight ?? '').trim();
+  const match = /^([\d.]+)(%|px)?$/.exec(value);
+  if (!match) {
+    return undefined;
+  }
+  const amount = Number.parseFloat(match[1]);
+  if (match[2] === 'px') {
+    const size = /^([\d.]+)px$/.exec(String(fontSize ?? '').trim());
+    const base = size ? Number.parseFloat(size[1]) : EMAIL_EM_PX;
+    return amount > base * BUTTON_TEXT_LINE_HEIGHT ? value : undefined;
+  }
+  const ratio = match[2] === '%' ? amount / 100 : amount;
+  return ratio > BUTTON_TEXT_LINE_HEIGHT ? value : undefined;
+}
