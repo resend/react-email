@@ -20,7 +20,7 @@ describe('getButtonCanvasStyles', () => {
     expect(getButtonCanvasStyles(styles)).toBe(styles);
   });
 
-  it('gives the text the 120% line height the sent button wraps it in', () => {
+  it('always gives the text the 120% line height the sent button wraps it in', () => {
     expect(getButtonCanvasStyles({ lineHeight: '100%' })).toEqual({
       lineHeight: '120%',
     });
@@ -28,7 +28,10 @@ describe('getButtonCanvasStyles', () => {
       lineHeight: '120%',
     });
     expect(getButtonCanvasStyles({ lineHeight: '150%' })).toEqual({
-      lineHeight: '150%',
+      lineHeight: '120%',
+    });
+    expect(getButtonCanvasStyles({ lineHeight: '24px' })).toEqual({
+      lineHeight: '120%',
     });
   });
 
