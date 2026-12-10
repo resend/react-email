@@ -71,9 +71,13 @@ export const Divider: EmailNode<HorizontalRuleOptions, any> = EmailNode.from(
           style: inlineCssToJs(node.attrs.style),
         };
 
+        const hasTheming = props.editor.extensionManager.extensions.some(
+          (extension) => extension.name === 'theming',
+        );
+
         return (
           <NodeViewWrapper>
-            <Hr {...attrs} />
+            {hasTheming ? <hr {...attrs} /> : <Hr {...attrs} />}
           </NodeViewWrapper>
         );
       });
