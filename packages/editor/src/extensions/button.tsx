@@ -1,6 +1,7 @@
 import { mergeAttributes } from '@tiptap/core';
 import { Column, Button as ReactEmailButton, Row } from 'react-email';
 import { EmailNode } from '../core/serializer/email-node';
+import { getButtonCanvasStyles } from '../utils/button-canvas-styles';
 import { protectButtonColors } from '../utils/dark-mode';
 import { inlineCssToJs } from '../utils/styles';
 
@@ -16,6 +17,23 @@ declare module '@tiptap/core' {
       updateButton: (attributes: Record<string, unknown>) => ReturnType;
     };
   }
+}
+
+function getButtonCanvasStyleAttribute(style: unknown) {
+  if (typeof style !== 'string' || !style) {
+    return style;
+  }
+  const parsed = inlineCssToJs(style);
+  const canvasStyles = getButtonCanvasStyles(parsed);
+  if (canvasStyles === parsed) {
+    return style;
+  }
+  return Object.entries(canvasStyles)
+    .map(
+      ([prop, value]) =>
+        `${prop.replace(/[A-Z]/g, (match) => `-${match.toLowerCase()}`)}:${value}`,
+    )
+    .join(';');
 }
 
 export const Button = EmailNode.create<EditorButtonOptions>({
@@ -72,7 +90,7 @@ export const Button = EmailNode.create<EditorButtonOptions>({
         'a',
         mergeAttributes({
           class: `node-button ${HTMLAttributes?.class}`,
-          style: HTMLAttributes?.style,
+          style: getButtonCanvasStyleAttribute(HTMLAttributes?.style),
           'data-id': 'react-email-button',
           'data-href': HTMLAttributes?.href,
         }),
