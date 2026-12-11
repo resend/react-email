@@ -75,6 +75,27 @@ describe('Divider node selection protection', () => {
     editor.destroy();
   });
 
+  it('applies style changes to the divider while it is node-selected', () => {
+    const editor = createDividerEditor();
+    const hrPos = getHrPosition(editor);
+    editor.commands.setNodeSelection(hrPos);
+
+    const { state } = editor;
+    const hr = state.doc.nodeAt(hrPos)!;
+    editor.view.dispatch(
+      state.tr.setNodeMarkup(hrPos, null, {
+        ...hr.attrs,
+        style: 'padding-top:30px;',
+      }),
+    );
+
+    expect(editor.state.doc.nodeAt(hrPos)?.attrs.style).toBe(
+      'padding-top:30px;',
+    );
+
+    editor.destroy();
+  });
+
   it('still deletes the divider when Backspace is pressed while it is node-selected', () => {
     const editor = createDividerEditor();
     const hrPos = getHrPosition(editor);
