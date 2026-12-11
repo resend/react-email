@@ -468,14 +468,14 @@ describe('font sizes', () => {
 
   const cases: [EditorTheme, FontSizes, Record<string, string | undefined>][] =
     [
-      ['basic', {}, { body: '1em', h1: '2.25em', paragraph: '1em' }],
-      ['basic', { body: 14, h1: 15 }, { body: '1em', h1: `${15 / 14}em` }],
+      ['basic', {}, { body: '14px', h1: '2.25em', paragraph: '1em' }],
+      ['basic', { body: 14, h1: 15 }, { body: '14px', h1: `${15 / 14}em` }],
       ['basic', { body: 14, h1: 14 }, { h1: '1em' }],
       [
         'basic',
         { body: 15 },
         {
-          body: `${15 / 14}em`,
+          body: '15px',
           h1: '2.25em',
           paragraph: '1em',
           button: '0.875em',
@@ -501,7 +501,7 @@ describe('font sizes', () => {
       [
         'minimal',
         { body: 15, h1: 30, paragraph: 15 },
-        { body: `${15 / 14}em`, h1: '2em', paragraph: '1em' },
+        { body: '15px', h1: '2em', paragraph: '1em' },
       ],
     ];
 

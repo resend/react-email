@@ -22,8 +22,7 @@ export function transformToCssJs(
 
       // If there's a unit property, append it to the value
       if (input.unit && typeof value === 'number') {
-        // if font size prop convert px unit to em to adjust size in mobile
-        if (input.prop === 'fontSize') {
+        if (input.prop === 'fontSize' && input.classReference !== 'body') {
           value = `${value / baseFontSize}em`;
         } else {
           value = `${value}${input.unit}`;
