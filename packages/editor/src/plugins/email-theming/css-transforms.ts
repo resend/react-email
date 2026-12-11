@@ -203,5 +203,5 @@ export function injectGlobalPlainCss(
   );
 
   // TODO: Figure out a way to extract the body and apply the styles out of the nested .tiptap-extended
-  styleElement.textContent = `${container} { ${cleanedCSS} }`;
+  styleElement.textContent = `:where(${container}) { ${cleanedCSS} }`;
 }
