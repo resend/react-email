@@ -13,6 +13,7 @@ import {
 import { EmailNode } from '../core';
 import { getTextAlignment } from '../utils/get-text-alignment';
 import { inlineCssToJs } from '../utils/styles';
+import { withVisibleLineBreaks } from '../utils/visible-line-breaks';
 
 const getPlaceholder = (decorations: readonly DecorationWithType[]) =>
   decorations
@@ -60,7 +61,7 @@ export const Heading: EmailNode<TipTapHeadingOptions, any> = EmailNode.from(
           ...getTextAlignment(node.attrs?.align ?? node.attrs?.alignment),
         }}
       >
-        {children}
+        {withVisibleLineBreaks(node, children)}
       </EmailHeading>
     );
   },
