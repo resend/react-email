@@ -276,6 +276,52 @@ describe('resolveAllCSSVariables', () => {
     );
   });
 
+  it('resolves a variable that a class overrides with a value derived from it', () => {
+    const root = parse(`:root {
+  --size: 16px;
+  --size-lg: calc(var(--size) * 1.25);
+}
+.large-text {
+  --size: var(--size-lg);
+  font-size: var(--size);
+}`);
+    resolveAllCssVariables(root);
+    expect(generate(root)).toMatchInlineSnapshot(
+      `":root{--size: 16px;--size-lg:calc(16px*1.25)}.large-text{--size:calc(16px*1.25);font-size:calc(16px*1.25)}"`,
+    );
+  });
+
+  it('resolves custom property definitions that come after their use in nested at-rules', () => {
+    const root = parse(`.box {
+  @media print {
+    color: var(--color);
+  }
+  --color: var(--brand);
+  --brand: red;
+}
+.card {
+  @media print {
+    color: var(--color);
+    --color: var(--brand);
+    --brand: red;
+  }
+}`);
+    resolveAllCssVariables(root);
+    expect(generate(root)).toMatchInlineSnapshot(
+      `".box{@media print{color:red}--color:red;--brand: red}.card{@media print{color:red;--color:red;--brand: red}}"`,
+    );
+  });
+
+  it('leaves a cycle between custom properties unresolved', () => {
+    const root = parse(`.box {
+  --a: var(--b);
+  --b: var(--a);
+  color: var(--a);
+}`);
+    resolveAllCssVariables(root);
+    expect(generate(root)).toContain('color:var(');
+  });
+
   it('uses fallback values when variable definition is not found', () => {
     const root = parse(`.box {
   width: var(--undefined-width, 150px);

@@ -190,33 +190,27 @@ export function resolveAllCssVariables(node: CssNode) {
     }
   }
 
-  const definitionUses = new Map<string, VariableUse[]>();
+  const definitionUses = new Map<Declaration, VariableUse[]>();
   for (const use of variableUses) {
-    const property = use.declaration.property;
-    if (!property.startsWith('--')) continue;
-    let uses = definitionUses.get(property);
+    if (!use.declaration.property.startsWith('--')) continue;
+    let uses = definitionUses.get(use.declaration);
     if (!uses) {
       uses = [];
-      definitionUses.set(property, uses);
+      definitionUses.set(use.declaration, uses);
     }
     uses.push(use);
   }
 
-  const visitedUses = new Set<VariableUse>();
-  const orderedUses: VariableUse[] = [];
-  function addInDependencyOrder(use: VariableUse) {
-    if (visitedUses.has(use)) return;
-    visitedUses.add(use);
-    for (const dependency of definitionUses.get(use.variableName) ?? []) {
-      addInDependencyOrder(dependency);
+  const resolvedUses = new Set<VariableUse>();
+  function resolveDefinition(definition: VariableDefinition) {
+    for (const use of definitionUses.get(definition.declaration) ?? []) {
+      resolveUse(use);
     }
-    orderedUses.push(use);
   }
-  for (const use of variableUses) {
-    addInDependencyOrder(use);
-  }
+  function resolveUse(use: VariableUse) {
+    if (resolvedUses.has(use)) return;
+    resolvedUses.add(use);
 
-  for (const use of orderedUses) {
     let hasReplaced = false;
     const localDefinition = use.path[0]
       ? localDefinitions.get(use.path[0])?.get(use.variableName)
@@ -260,6 +254,7 @@ export function resolveAllCssVariables(node: CssNode) {
         definition.path[1]!.type === 'Rule' &&
         doSelectorsIntersect(use.path[3].prelude, definition.path[1].prelude)
       ) {
+        resolveDefinition(definition);
         use.declaration.value = parse(
           generate(use.declaration.value).replaceAll(
             use.raw,
@@ -280,6 +275,7 @@ export function resolveAllCssVariables(node: CssNode) {
         definition.path[1]?.type === 'Rule' &&
         doSelectorsIntersect(use.path[1].prelude, definition.path[1].prelude)
       ) {
+        resolveDefinition(definition);
         use.declaration.value = parse(
           generate(use.declaration.value).replaceAll(
             use.raw,
@@ -317,6 +313,7 @@ export function resolveAllCssVariables(node: CssNode) {
           : definition.path[1].prelude === null) &&
         doSelectorsIntersect(use.path[3].prelude, definition.path[3].prelude)
       ) {
+        resolveDefinition(definition);
         use.declaration.value = parse(
           generate(use.declaration.value).replaceAll(
             use.raw,
@@ -345,5 +342,9 @@ export function resolveAllCssVariables(node: CssNode) {
         { context: 'value' },
       ) as Raw | Value;
     }
+  }
+
+  for (const use of variableUses) {
+    resolveUse(use);
   }
 }
