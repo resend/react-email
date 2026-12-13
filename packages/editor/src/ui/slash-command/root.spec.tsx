@@ -28,7 +28,10 @@ function CaptureEditor() {
   return null;
 }
 
-async function openMenu(props: SlashCommandRootProps) {
+async function openMenu(
+  props: SlashCommandRootProps,
+  beforeOpen?: (editor: Editor) => void,
+) {
   render(
     <EditorProvider extensions={[StarterKit]} immediatelyRender>
       <CaptureEditor />
@@ -39,9 +42,14 @@ async function openMenu(props: SlashCommandRootProps) {
     if (!editor!.isInitialized) {
       await new Promise((resolve) => editor!.on('create', resolve));
     }
+    beforeOpen?.(editor!);
     editor!.commands.focus('end');
     editor!.commands.insertContent('/');
   });
+}
+
+function dom() {
+  return editor!.view.dom;
 }
 
 async function press(key: string) {
@@ -130,6 +138,148 @@ describe('SlashCommandRoot', () => {
     } finally {
       process.off('unhandledRejection', onRejection);
     }
+  });
+
+  it('exposes the menu as a listbox of options', async () => {
+    await openMenu({ items });
+
+    const listbox = document.querySelector('[role="listbox"]');
+    expect(listbox?.getAttribute('aria-label')).toBe('Commands');
+    const options = [...document.querySelectorAll('[role="option"]')];
+    expect(options).toHaveLength(rows().length);
+    expect(
+      options.filter(
+        (option) => option.getAttribute('aria-selected') === 'true',
+      ),
+    ).toHaveLength(1);
+  });
+
+  it('points the editor at the highlighted option', async () => {
+    await openMenu({ items });
+
+    const activeOption = () =>
+      document.getElementById(
+        dom().getAttribute('aria-activedescendant') ?? '',
+      );
+
+    expect(activeOption()?.textContent).toBe(highlighted());
+    expect(dom().getAttribute('aria-controls')).toBe(
+      document.querySelector('[role="listbox"]')?.id,
+    );
+
+    await press('ArrowDown');
+    expect(activeOption()?.textContent).toBe(highlighted());
+    expect(activeOption()?.getAttribute('aria-selected')).toBe('true');
+
+    await press('ArrowUp');
+    await press('ArrowUp');
+    expect(activeOption()?.textContent).toBe(highlighted());
+  });
+
+  it('removes the editor attributes when the menu closes', async () => {
+    await openMenu({ items });
+    expect(dom().hasAttribute('aria-activedescendant')).toBe(true);
+
+    await press('Escape');
+
+    expect(dom().hasAttribute('aria-activedescendant')).toBe(false);
+    expect(dom().hasAttribute('aria-controls')).toBe(false);
+  });
+
+  it('restores the attributes the editor had before the menu opened', async () => {
+    await openMenu({ items }, (e) => {
+      e.view.dom.setAttribute('aria-controls', 'before-list');
+      e.view.dom.setAttribute('aria-activedescendant', 'before-option');
+    });
+    expect(dom().getAttribute('aria-controls')).not.toBe('before-list');
+
+    await press('Escape');
+
+    expect(dom().getAttribute('aria-controls')).toBe('before-list');
+    expect(dom().getAttribute('aria-activedescendant')).toBe('before-option');
+  });
+
+  it('only updates aria-activedescendant while arrowing through the menu', async () => {
+    await openMenu({ items });
+    const changed: (string | null)[] = [];
+    const observer = new MutationObserver((records) => {
+      for (const record of records) changed.push(record.attributeName);
+    });
+    observer.observe(editor!.view.dom, { attributes: true });
+
+    await press('ArrowDown');
+    await press('ArrowDown');
+    await press('ArrowUp');
+    await act(async () => {});
+    observer.disconnect();
+
+    expect(changed.length).toBeGreaterThan(0);
+    expect(new Set(changed)).toEqual(new Set(['aria-activedescendant']));
+  });
+
+  it('changes aria-activedescendant when filtering swaps the item at the same position', async () => {
+    await openMenu({ items });
+    const before = dom().getAttribute('aria-activedescendant');
+    expect(highlighted()).toBe('Text');
+
+    await act(async () => {
+      editor!.commands.insertContent('ima');
+    });
+
+    expect(highlighted()).toBe('Image');
+    const after = dom().getAttribute('aria-activedescendant');
+    expect(after).not.toBe(before);
+    expect(document.getElementById(after ?? '')?.textContent).toBe('Image');
+  });
+
+  it('gives commands that share a title distinct ids and follows each of them', async () => {
+    const divider = (category: string): SlashCommandItem => ({
+      title: 'Divider',
+      description: 'Insert a divider',
+      icon: null,
+      category,
+      command: vi.fn(),
+    });
+    await openMenu({
+      items: [divider('Layout'), divider('Custom'), { ...image }],
+    });
+
+    const optionIds = rows().map((row) => row.id);
+    expect(new Set(optionIds).size).toBe(optionIds.length);
+
+    const visited: string[] = [];
+    for (let i = 0; i < optionIds.length; i++) {
+      const active = document.getElementById(
+        dom().getAttribute('aria-activedescendant') ?? '',
+      );
+      expect(active?.getAttribute('aria-selected')).toBe('true');
+      visited.push(active!.id);
+      await press('ArrowDown');
+    }
+    expect(visited).toEqual(optionIds);
+  });
+
+  it('stops pointing at an option once the filter leaves no results', async () => {
+    await openMenu({ items });
+    expect(dom().hasAttribute('aria-activedescendant')).toBe(true);
+
+    await act(async () => {
+      editor!.commands.insertContent('zzzzzz');
+    });
+
+    expect(document.querySelector('[role="option"]')).toBeNull();
+    expect(dom().hasAttribute('aria-activedescendant')).toBe(false);
+    expect(dom().hasAttribute('aria-controls')).toBe(false);
+
+    await act(async () => {
+      editor!.commands.deleteRange({
+        from: editor!.state.selection.from - 6,
+        to: editor!.state.selection.from,
+      });
+    });
+
+    const id = dom().getAttribute('aria-activedescendant');
+    expect(document.getElementById(id ?? '')).not.toBeNull();
   });
 
   it('gives a custom renderer the items in array order', async () => {
