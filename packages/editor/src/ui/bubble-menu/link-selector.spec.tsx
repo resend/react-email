@@ -100,4 +100,15 @@ describe('BubbleMenuLinkSelector', () => {
       expect(screen.getByPlaceholderText('Paste a link')).toBeDefined();
     });
   });
+
+  describe('accessibility', () => {
+    it('gives the URL input an accessible name', () => {
+      render(<BubbleMenuLinkSelector />);
+
+      fireEvent.click(screen.getByLabelText('Add link'));
+
+      expect(screen.getByPlaceholderText('Paste a link')).toBeDefined();
+      expect(screen.getByRole('textbox', { name: /link url/i })).toBeDefined();
+    });
+  });
 });
