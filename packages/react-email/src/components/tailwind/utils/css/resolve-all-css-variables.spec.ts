@@ -319,7 +319,9 @@ describe('resolveAllCSSVariables', () => {
   color: var(--a);
 }`);
     resolveAllCssVariables(root);
-    expect(generate(root)).toContain('color:var(');
+    expect(generate(root)).toMatchInlineSnapshot(
+      `".box{--a:var(--b);--b:var(--b);color:var(--b)}"`,
+    );
   });
 
   it('uses fallback values when variable definition is not found', () => {
