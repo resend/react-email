@@ -105,15 +105,18 @@ export function CommandList({
     );
   }
 
-  const renderItem = ({ item, index }: IndexedItem) => (
-    <CommandItem
-      id={slashCommandOptionId(id, index, item)}
-      item={item}
-      key={item.title}
-      onSelect={() => onSelect(index)}
-      selected={index === selectedIndex}
-    />
-  );
+  const renderItem = ({ item, index }: IndexedItem) => {
+    const optionId = slashCommandOptionId(id, index, item);
+    return (
+      <CommandItem
+        id={optionId}
+        item={item}
+        key={optionId}
+        onSelect={() => onSelect(index)}
+        selected={index === selectedIndex}
+      />
+    );
+  };
 
   const isFiltering = query.trim().length > 0;
 
