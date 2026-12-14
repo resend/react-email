@@ -107,8 +107,9 @@ describe('BubbleMenuLinkSelector', () => {
 
       fireEvent.click(screen.getByLabelText('Add link'));
 
-      expect(screen.getByPlaceholderText('Paste a link')).toBeDefined();
-      expect(screen.getByRole('textbox', { name: /link url/i })).toBeDefined();
+      const input = screen.getByRole('textbox', { name: 'Link URL' });
+
+      expect(input.getAttribute('aria-label')).toBe('Link URL');
     });
   });
 });
