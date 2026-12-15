@@ -10,6 +10,19 @@ const emailsDirectoryPath = './emails';
 const getMessage = (outDir: string, emailsDirectory = emailsDirectoryPath) =>
   getUnsafeOutDirMessage(outDir, emailsDirectory, { cwd, homeDirectory });
 
+const withPlatform = (platform: NodeJS.Platform, fn: () => void) => {
+  const descriptor = Object.getOwnPropertyDescriptor(process, 'platform')!;
+  Object.defineProperty(process, 'platform', {
+    ...descriptor,
+    value: platform,
+  });
+  try {
+    fn();
+  } finally {
+    Object.defineProperty(process, 'platform', descriptor);
+  }
+};
+
 test('blocks the filesystem root', () => {
   expect(getMessage(path.parse(cwd).root)).toBe(
     "--outDir can't be the filesystem root.",
@@ -66,6 +79,47 @@ test('allows other directories', () => {
   expect(getMessage('/tmp/react-email-out')).toBeUndefined();
 });
 
+test('compares paths case-insensitively on Windows and macOS', () => {
+  for (const platform of ['win32', 'darwin'] as const) {
+    withPlatform(platform, () => {
+      expect(getMessage('Emails')).toBe(
+        "--outDir can't contain your email templates.",
+      );
+      expect(getMessage('EMAILS/out')).toBeUndefined();
+      expect(getMessage('Emails/static')).toBe(
+        "--outDir can't be your static assets directory.",
+      );
+      expect(getMessage('Emails/STATIC/images')).toBe(
+        "--outDir can't be your static assets directory.",
+      );
+      expect(
+        getUnsafeOutDirMessage('emails', './Emails', { cwd, homeDirectory }),
+      ).toBe("--outDir can't contain your email templates.");
+      expect(
+        getUnsafeOutDirMessage(cwd.toUpperCase(), './emails', {
+          cwd,
+          homeDirectory,
+        }),
+      ).toBe("--outDir can't be the project directory.");
+      expect(
+        getUnsafeOutDirMessage(homeDirectory.toUpperCase(), './emails', {
+          cwd,
+          homeDirectory,
+        }),
+      ).toBe("--outDir can't be your home directory.");
+    });
+  }
+});
+
+test('keeps path comparisons case-sensitive on Linux', () => {
+  withPlatform('linux', () => {
+    expect(getMessage('Emails')).toBeUndefined();
+    expect(
+      getUnsafeOutDirMessage('emails', './Emails', { cwd, homeDirectory }),
+    ).toBeUndefined();
+  });
+});
+
 test('refuses to remove the project directory and keeps files intact', async () => {
   const projectDir = fs.mkdtempSync(path.join(os.tmpdir(), 'export-guard-'));
   const emailsDir = path.join(projectDir, 'emails');
@@ -101,3 +155,42 @@ test('refuses to remove the project directory and keeps files intact', async () 
     fs.rmSync(projectDir, { recursive: true, force: true });
   }
 });
+
+test.skipIf(process.platform !== 'win32')(
+  'refuses a --outDir that is a different letter case of the templates folder on Windows',
+  async () => {
+    const projectDir = fs.mkdtempSync(
+      path.join(os.tmpdir(), 'export-guard-case-'),
+    );
+    const emailsDir = path.join(projectDir, 'Emails');
+    fs.mkdirSync(emailsDir, { recursive: true });
+    fs.writeFileSync(
+      path.join(emailsDir, 'welcome.tsx'),
+      'export default () => null;',
+    );
+
+    const cwdSpy = vi.spyOn(process, 'cwd').mockReturnValue(projectDir);
+    const exitSpy = vi.spyOn(process, 'exit').mockImplementation(((
+      code?: number,
+    ) => {
+      throw new Error(`process.exit(${code})`);
+    }) as never);
+    const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+
+    try {
+      await expect(
+        exportTemplates('Emails', 'emails', { silent: true }),
+      ).rejects.toThrow('process.exit(1)');
+
+      expect(errorSpy).toHaveBeenCalledWith(
+        `--outDir can't contain your email templates. Choose a different --outDir, such as "out".`,
+      );
+      expect(fs.existsSync(path.join(emailsDir, 'welcome.tsx'))).toBe(true);
+    } finally {
+      cwdSpy.mockRestore();
+      exitSpy.mockRestore();
+      errorSpy.mockRestore();
+      fs.rmSync(projectDir, { recursive: true, force: true });
+    }
+  },
+);

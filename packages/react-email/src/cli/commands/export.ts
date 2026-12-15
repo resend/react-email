@@ -60,32 +60,43 @@ type ExportTemplatesOptions = Options & {
 const isInside = (parent: string, child: string) =>
   child.startsWith(`${parent}${path.sep}`);
 
+const normalizeForComparison = (filePath: string) => {
+  const resolved = path.resolve(filePath);
+  return process.platform === 'win32' || process.platform === 'darwin'
+    ? resolved.toLowerCase()
+    : resolved;
+};
+
 export const getUnsafeOutDirMessage = (
   outDir: string,
   emailsDirectoryPath: string,
   { cwd, homeDirectory }: { cwd: string; homeDirectory: string },
 ): string | undefined => {
-  const resolvedOutDir = path.resolve(cwd, outDir);
-  const resolvedEmailsDirectory = path.resolve(cwd, emailsDirectoryPath);
+  const resolvedOutDir = normalizeForComparison(path.resolve(cwd, outDir));
+  const resolvedCwd = normalizeForComparison(cwd);
+  const resolvedHomeDirectory = normalizeForComparison(homeDirectory);
+  const resolvedEmailsDirectory = normalizeForComparison(
+    path.resolve(cwd, emailsDirectoryPath),
+  );
   const staticDirectory = path.join(resolvedEmailsDirectory, 'static');
 
   if (resolvedOutDir === path.parse(resolvedOutDir).root) {
     return "--outDir can't be the filesystem root.";
   }
 
-  if (resolvedOutDir === homeDirectory) {
+  if (resolvedOutDir === resolvedHomeDirectory) {
     return "--outDir can't be your home directory.";
   }
 
-  if (isInside(resolvedOutDir, homeDirectory)) {
+  if (isInside(resolvedOutDir, resolvedHomeDirectory)) {
     return "--outDir can't contain your home directory.";
   }
 
-  if (resolvedOutDir === cwd) {
+  if (resolvedOutDir === resolvedCwd) {
     return "--outDir can't be the project directory.";
   }
 
-  if (isInside(resolvedOutDir, cwd)) {
+  if (isInside(resolvedOutDir, resolvedCwd)) {
     return "--outDir can't contain the project directory.";
   }
 
