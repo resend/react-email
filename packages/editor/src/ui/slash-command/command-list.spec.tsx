@@ -22,7 +22,6 @@ function renderList(selectedIndex = 0) {
   const onSelect = vi.fn();
   render(
     <CommandList
-      id="slash-list"
       items={items}
       onSelect={onSelect}
       query=""

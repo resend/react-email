@@ -1,4 +1,5 @@
-import { useLayoutEffect, useRef } from 'react';
+import { useCurrentEditor } from '@tiptap/react';
+import { useEffect, useId, useLayoutEffect, useRef } from 'react';
 import type { SlashCommandItem, SlashCommandRenderProps } from './types';
 import { updateScrollView } from './utils';
 
@@ -46,22 +47,23 @@ export function orderItemsByCategory(
   );
 }
 
-export function slashCommandOptionId(
-  listId: string,
-  index: number,
-  item: SlashCommandItem,
-) {
-  return `${listId}-option-${index}-${encodeURIComponent(item.title)}`;
-}
-
 interface CommandItemProps {
-  id: string;
   item: SlashCommandItem;
   selected: boolean;
   onSelect: () => void;
 }
 
-function CommandItem({ id, item, selected, onSelect }: CommandItemProps) {
+function CommandItem({ item, selected, onSelect }: CommandItemProps) {
+  const { editor } = useCurrentEditor();
+  const id = useId();
+
+  useEffect(() => {
+    if (!editor || !selected) return;
+    const dom = editor.view.dom;
+    dom.setAttribute('aria-activedescendant', id);
+    return () => dom.removeAttribute('aria-activedescendant');
+  }, [editor, selected, id]);
+
   return (
     <button
       aria-selected={selected}
@@ -80,12 +82,11 @@ function CommandItem({ id, item, selected, onSelect }: CommandItemProps) {
 }
 
 export function CommandList({
-  id,
   items,
   query,
   selectedIndex,
   onSelect,
-}: SlashCommandRenderProps & { id: string }) {
+}: SlashCommandRenderProps) {
   const containerRef = useRef<HTMLDivElement>(null);
 
   useLayoutEffect(() => {
@@ -105,40 +106,55 @@ export function CommandList({
     );
   }
 
-  const renderItem = ({ item, index }: IndexedItem) => {
-    const optionId = slashCommandOptionId(id, index, item);
-    return (
-      <CommandItem
-        id={optionId}
-        item={item}
-        key={optionId}
-        onSelect={() => onSelect(index)}
-        selected={index === selectedIndex}
-      />
-    );
-  };
-
   const isFiltering = query.trim().length > 0;
+
+  if (isFiltering) {
+    return (
+      <div data-re-slash-command="">
+        <div
+          aria-label="Commands"
+          data-re-slash-command-scroll=""
+          ref={containerRef}
+          role="listbox"
+        >
+          {items.map((item, index) => (
+            <CommandItem
+              item={item}
+              key={item.title}
+              onSelect={() => onSelect(index)}
+              selected={index === selectedIndex}
+            />
+          ))}
+        </div>
+      </div>
+    );
+  }
+
+  const groups = groupByCategory(items);
 
   return (
     <div data-re-slash-command="">
       <div
         aria-label="Commands"
         data-re-slash-command-scroll=""
-        id={id}
         ref={containerRef}
         role="listbox"
       >
-        {isFiltering
-          ? items.map((item, index) => renderItem({ item, index }))
-          : groupByCategory(items).map((group) => (
-              <div key={group.category}>
-                <div aria-hidden="true" data-re-slash-command-category="">
-                  {group.category}
-                </div>
-                {group.items.map(renderItem)}
-              </div>
+        {groups.map((group) => (
+          <div key={group.category}>
+            <div aria-hidden="true" data-re-slash-command-category="">
+              {group.category}
+            </div>
+            {group.items.map(({ item, index }) => (
+              <CommandItem
+                item={item}
+                key={item.title}
+                onSelect={() => onSelect(index)}
+                selected={index === selectedIndex}
+              />
             ))}
+          </div>
+        ))}
       </div>
     </div>
   );

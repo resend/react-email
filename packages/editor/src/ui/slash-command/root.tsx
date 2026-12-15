@@ -13,18 +13,13 @@ import {
   type ReactNode,
   useCallback,
   useEffect,
-  useId,
   useMemo,
   useRef,
   useState,
 } from 'react';
 import { createPortal } from 'react-dom';
 import { EditorFocusScope } from '../editor-focus-scope';
-import {
-  CommandList,
-  orderItemsByCategory,
-  slashCommandOptionId,
-} from './command-list';
+import { CommandList, orderItemsByCategory } from './command-list';
 import { defaultSlashCommands } from './commands';
 import { filterAndRankItems } from './search';
 import type { SlashCommandItem, SlashCommandRootProps } from './types';
@@ -45,18 +40,6 @@ const INITIAL_STATE: SuggestionState = {
   items: [],
   clientRect: null,
 };
-
-function restoreAttribute(
-  element: HTMLElement,
-  name: string,
-  value: string | null,
-) {
-  if (value === null) {
-    element.removeAttribute(name);
-  } else {
-    element.setAttribute(name, value);
-  }
-}
 
 function defaultFilterItems(
   items: SlashCommandItem[],
@@ -108,35 +91,6 @@ export function SlashCommandRoot({
 
   suggestionItemsRef.current = items;
   selectedIndexRef.current = selectedIndex;
-
-  const listId = useId();
-  const hasOptions = state.active && !children && items.length > 0;
-  const activeItem = items[selectedIndex];
-  const activeOptionId = activeItem
-    ? slashCommandOptionId(listId, selectedIndex, activeItem)
-    : null;
-
-  useEffect(() => {
-    if (!editor || !hasOptions) return;
-    const dom = editor.view.dom;
-    const previousControls = dom.getAttribute('aria-controls');
-    const previousActive = dom.getAttribute('aria-activedescendant');
-    dom.setAttribute('aria-controls', listId);
-    return () => {
-      restoreAttribute(dom, 'aria-controls', previousControls);
-      restoreAttribute(dom, 'aria-activedescendant', previousActive);
-    };
-  }, [editor, hasOptions, listId]);
-
-  useEffect(() => {
-    if (!editor || !hasOptions) return;
-    const dom = editor.view.dom;
-    if (activeOptionId) {
-      dom.setAttribute('aria-activedescendant', activeOptionId);
-    } else {
-      dom.removeAttribute('aria-activedescendant');
-    }
-  }, [editor, hasOptions, activeOptionId]);
 
   const { refs, floatingStyles } = useFloating({
     open: state.active,
@@ -260,7 +214,7 @@ export function SlashCommandRoot({
   if (children) {
     content = children(renderProps);
   } else {
-    content = <CommandList id={listId} {...renderProps} />;
+    content = <CommandList {...renderProps} />;
   }
 
   return createPortal(
