@@ -232,6 +232,7 @@ function LinkForm({
         onFocus={(e) => e.stopPropagation()}
         onChange={(e) => setInputValue(e.target.value)}
         placeholder="Paste a link"
+        aria-label="Link URL"
         type="text"
       />
 
