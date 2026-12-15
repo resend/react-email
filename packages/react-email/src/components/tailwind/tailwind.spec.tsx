@@ -1511,6 +1511,29 @@ describe('Tailwind component', () => {
       `);
     });
 
+    it('drops a custom color that points back at itself', async () => {
+      const theme = `
+      @theme {
+        --color-primary: var(--color-brand);
+        --color-brand: var(--color-primary);
+      }
+      `;
+
+      const actualOutput = await render(
+        <Tailwind theme={theme}>
+          <div className="bg-primary text-red-600" />
+        </Tailwind>,
+      ).then(pretty);
+
+      expect(actualOutput).toMatchInlineSnapshot(`
+        "<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
+        <!--$-->
+        <div style="color:rgb(231,0,11)"></div>
+        <!--/$-->
+        "
+      `);
+    });
+
     it('supports custom colors that point at one defined after them', async () => {
       const theme = `
       @theme {

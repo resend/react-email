@@ -312,15 +312,46 @@ describe('resolveAllCSSVariables', () => {
     );
   });
 
-  it('leaves a cycle between custom properties unresolved', () => {
+  it('drops declarations that depend on a cycle between custom properties', () => {
     const root = parse(`.box {
   --a: var(--b);
   --b: var(--a);
   color: var(--a);
+  background-color: var(--a, green);
+  width: 1px;
 }`);
     resolveAllCssVariables(root);
     expect(generate(root)).toMatchInlineSnapshot(
-      `".box{--a:var(--b);--b:var(--b);color:var(--b)}"`,
+      `".box{background-color:green;width:1px}"`,
+    );
+  });
+
+  it('resolves a definition with the values of the at-rule that uses it', () => {
+    const root = parse(`.box {
+  --color: var(--brand);
+  --brand: red;
+  color: var(--color);
+  @media print {
+    --brand: blue;
+    color: var(--color);
+  }
+}`);
+    resolveAllCssVariables(root);
+    expect(generate(root)).toMatchInlineSnapshot(
+      `".box{--color:red;--brand: red;color:red;@media print{--brand: blue;color:blue}}"`,
+    );
+  });
+
+  it('uses the fallback of a variable that a copied definition leaves undefined', () => {
+    const root = parse(`.box {
+  --width: var(--undefined-width, 150px);
+  @media print {
+    width: var(--width);
+  }
+}`);
+    resolveAllCssVariables(root);
+    expect(generate(root)).toMatchInlineSnapshot(
+      `".box{--width: var(--undefined-width, 150px);@media print{width:150px}}"`,
     );
   });
 

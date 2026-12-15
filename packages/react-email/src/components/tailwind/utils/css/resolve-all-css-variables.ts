@@ -14,8 +14,6 @@ import { NON_INLINABLE_ATRULES } from './constants.js';
 import { isRuleInlinable } from './is-rule-inlinable.js';
 
 interface VariableUse {
-  declaration: Declaration;
-  path: CssNode[];
   fallback?: string;
   variableName: string;
   raw: string;
@@ -87,9 +85,44 @@ function isInClassRule(path: CssNode[]) {
   );
 }
 
+// Custom properties can reference other variables too, e.g. Tailwind's
+// `--tw-gradient-from: var(--color-red-500)`, which is only read later
+// through `var(--tw-gradient-from)` when inlining. css-tree keeps their
+// values as Raw, so they need parsing before their var()s can be found.
+function getVariableUses(value: CssNode, uses: VariableUse[] = []) {
+  walk(value, {
+    visit: 'Function',
+    enter(funcNode) {
+      if (funcNode.name === 'var') {
+        const children = funcNode.children.toArray();
+        const fallback =
+          // The second argument should be an "," Operator Node,
+          // such that the actual fallback is only in the third argument
+          children[2] ? generate(children[2]) : undefined;
+
+        uses.push({
+          fallback,
+          variableName: generate(children[0]!),
+          raw: generate(funcNode),
+        });
+
+        if (fallback?.includes('var(')) {
+          getVariableUses(parse(fallback, { context: 'value' }), uses);
+        }
+      }
+    },
+  });
+  return uses;
+}
+
 export function resolveAllCssVariables(node: CssNode) {
   const variableDefinitions = new Set<VariableDefinition>();
-  const variableUses = new Set<VariableUse>();
+  const declarationsWithVariables: {
+    declaration: Declaration;
+    path: CssNode[];
+    item: ListItem<CssNode>;
+    list: List<CssNode>;
+  }[] = [];
 
   const path: CssNode[] = [];
 
@@ -97,7 +130,7 @@ export function resolveAllCssVariables(node: CssNode) {
     leave() {
       path.shift();
     },
-    enter(node: CssNode) {
+    enter(node: CssNode, item: ListItem<CssNode>, list: List<CssNode>) {
       if (node.type === 'Declaration') {
         const declaration = node;
         // Ignores @layer (properties) { ... } to avoid variable resolution conflicts
@@ -122,47 +155,14 @@ export function resolveAllCssVariables(node: CssNode) {
           });
         }
 
-        // Custom properties can reference other variables too, e.g. Tailwind's
-        // `--tw-gradient-from: var(--color-red-500)`, which is only read later
-        // through `var(--tw-gradient-from)` when inlining. css-tree keeps their
-        // values as Raw, so they need parsing before their var()s can be found.
-        function parseVariableUsesFrom(node: CssNode) {
-          walk(node, {
-            visit: 'Function',
-            enter(funcNode) {
-              if (funcNode.name === 'var') {
-                const children = funcNode.children.toArray();
-                const name = generate(children[0]!);
-                const fallback =
-                  // The second argument should be an "," Operator Node,
-                  // such that the actual fallback is only in the third argument
-                  children[2] ? generate(children[2]) : undefined;
-
-                variableUses.add({
-                  declaration,
-                  path: [...path],
-                  fallback,
-                  variableName: name,
-                  raw: generate(funcNode),
-                });
-
-                if (fallback?.includes('var(')) {
-                  const parsedFallback = parse(fallback, {
-                    context: 'value',
-                  });
-
-                  parseVariableUsesFrom(parsedFallback);
-                }
-              }
-            },
+        if (generate(declaration.value).includes('var(')) {
+          declarationsWithVariables.push({
+            declaration,
+            path: [...path],
+            item,
+            list,
           });
         }
-
-        parseVariableUsesFrom(
-          declaration.value.type === 'Raw'
-            ? parse(declaration.value.value, { context: 'value' })
-            : declaration.value,
-        );
       }
       path.unshift(node);
     },
@@ -190,38 +190,14 @@ export function resolveAllCssVariables(node: CssNode) {
     }
   }
 
-  const definitionUses = new Map<Declaration, VariableUse[]>();
-  for (const use of variableUses) {
-    if (!use.declaration.property.startsWith('--')) continue;
-    let uses = definitionUses.get(use.declaration);
-    if (!uses) {
-      uses = [];
-      definitionUses.set(use.declaration, uses);
-    }
-    uses.push(use);
-  }
-
-  const resolvedUses = new Set<VariableUse>();
-  function resolveDefinition(definition: VariableDefinition) {
-    for (const use of definitionUses.get(definition.declaration) ?? []) {
-      resolveUse(use);
-    }
-  }
-  function resolveUse(use: VariableUse) {
-    if (resolvedUses.has(use)) return;
-    resolvedUses.add(use);
-
-    let hasReplaced = false;
-    const localDefinition = use.path[0]
-      ? localDefinitions.get(use.path[0])?.get(use.variableName)
+  function findDefinition(variableName: string, path: CssNode[]) {
+    const localDefinition = path[0]
+      ? localDefinitions.get(path[0])?.get(variableName)
       : undefined;
-    const useRule = use.path.find((ancestor) => ancestor.type === 'Rule');
-    const mayBeDefinedByOtherClass =
-      isInClassRule(use.path) &&
-      variablesDefinedByClasses.has(use.variableName);
+    const useRule = path.find((ancestor) => ancestor.type === 'Rule');
 
     for (const definition of variableDefinitions) {
-      if (use.variableName !== definition.variableName) {
+      if (variableName !== definition.variableName) {
         continue;
       }
 
@@ -246,47 +222,25 @@ export function resolveAllCssVariables(node: CssNode) {
       }
 
       if (
-        use.path[0]?.type === 'Block' &&
-        use.path[1]?.type === 'Atrule' &&
-        use.path[2]?.type === 'Block' &&
-        use.path[3]?.type === 'Rule' &&
+        path[0]?.type === 'Block' &&
+        path[1]?.type === 'Atrule' &&
+        path[2]?.type === 'Block' &&
+        path[3]?.type === 'Rule' &&
         definition.path[0]!.type === 'Block' &&
         definition.path[1]!.type === 'Rule' &&
-        doSelectorsIntersect(use.path[3].prelude, definition.path[1].prelude)
+        doSelectorsIntersect(path[3].prelude, definition.path[1].prelude)
       ) {
-        resolveDefinition(definition);
-        use.declaration.value = parse(
-          generate(use.declaration.value).replaceAll(
-            use.raw,
-            generate(definition.declaration.value),
-          ),
-          {
-            context: 'value',
-          },
-        ) as Raw | Value;
-        hasReplaced = true;
-        break;
+        return definition;
       }
 
       if (
-        use.path[0]?.type === 'Block' &&
-        use.path[1]?.type === 'Rule' &&
+        path[0]?.type === 'Block' &&
+        path[1]?.type === 'Rule' &&
         definition.path[0]?.type === 'Block' &&
         definition.path[1]?.type === 'Rule' &&
-        doSelectorsIntersect(use.path[1].prelude, definition.path[1].prelude)
+        doSelectorsIntersect(path[1].prelude, definition.path[1].prelude)
       ) {
-        resolveDefinition(definition);
-        use.declaration.value = parse(
-          generate(use.declaration.value).replaceAll(
-            use.raw,
-            generate(definition.declaration.value),
-          ),
-          {
-            context: 'value',
-          },
-        ) as Raw | Value;
-        hasReplaced = true;
-        break;
+        return definition;
       }
 
       // Both use and definition live inside the same nested @media (or other
@@ -296,55 +250,115 @@ export function resolveAllCssVariables(node: CssNode) {
       // declaration; this one covers Rule → Block → Atrule → Block → Declaration
       // on both sides.
       if (
-        use.path[0]?.type === 'Block' &&
-        use.path[1]?.type === 'Atrule' &&
-        use.path[2]?.type === 'Block' &&
-        use.path[3]?.type === 'Rule' &&
+        path[0]?.type === 'Block' &&
+        path[1]?.type === 'Atrule' &&
+        path[2]?.type === 'Block' &&
+        path[3]?.type === 'Rule' &&
         definition.path[0]?.type === 'Block' &&
         definition.path[1]?.type === 'Atrule' &&
         definition.path[2]?.type === 'Block' &&
         definition.path[3]?.type === 'Rule' &&
-        use.path[1].name === definition.path[1].name &&
-        (use.path[1].prelude
+        path[1].name === definition.path[1].name &&
+        (path[1].prelude
           ? definition.path[1].prelude
-            ? generate(use.path[1].prelude) ===
-              generate(definition.path[1].prelude)
+            ? generate(path[1].prelude) === generate(definition.path[1].prelude)
             : false
           : definition.path[1].prelude === null) &&
-        doSelectorsIntersect(use.path[3].prelude, definition.path[3].prelude)
+        doSelectorsIntersect(path[3].prelude, definition.path[3].prelude)
       ) {
-        resolveDefinition(definition);
-        use.declaration.value = parse(
-          generate(use.declaration.value).replaceAll(
-            use.raw,
-            generate(definition.declaration.value),
-          ),
-          {
-            context: 'value',
-          },
-        ) as Raw | Value;
-        hasReplaced = true;
-        break;
+        return definition;
       }
-    }
-
-    // A custom property's own fallback is left in place, since a declaration
-    // on the element's other classes might still define the variable when
-    // the styles are inlined.
-    if (
-      !hasReplaced &&
-      use.fallback &&
-      !use.declaration.property.startsWith('--') &&
-      !mayBeDefinedByOtherClass
-    ) {
-      use.declaration.value = parse(
-        generate(use.declaration.value).replaceAll(use.raw, use.fallback),
-        { context: 'value' },
-      ) as Raw | Value;
     }
   }
 
-  for (const use of variableUses) {
-    resolveUse(use);
+  function resolveValue(
+    value: CssNode,
+    path: CssNode[],
+    keepsFallbacks: boolean,
+    stack: { declaration: Declaration; isCyclic: boolean }[],
+  ): string | undefined {
+    const parsed = parse(generate(value), { context: 'value' });
+    let text = generate(parsed);
+    const rule = path.find((ancestor) => ancestor.type === 'Rule');
+
+    for (const use of getVariableUses(parsed)) {
+      if (!text.includes(use.raw)) continue;
+
+      const definition = findDefinition(use.variableName, path);
+      if (!definition) {
+        // A custom property's own fallback is left in place, since a declaration
+        // on the element's other classes might still define the variable when
+        // the styles are inlined.
+        if (
+          use.fallback &&
+          !keepsFallbacks &&
+          !(
+            isInClassRule(path) &&
+            variablesDefinedByClasses.has(use.variableName)
+          )
+        ) {
+          text = text.replaceAll(use.raw, use.fallback);
+        }
+        continue;
+      }
+
+      let replacement: string | undefined;
+      const cycleStart = stack.findIndex(
+        (entry) => entry.declaration === definition.declaration,
+      );
+      if (cycleStart === -1) {
+        const entry = { declaration: definition.declaration, isCyclic: false };
+        const definitionRule = definition.path.find(
+          (ancestor) => ancestor.type === 'Rule',
+        );
+        const resolved = resolveValue(
+          definition.declaration.value,
+          rule &&
+            definitionRule &&
+            generate(rule.prelude) === generate(definitionRule.prelude)
+            ? path
+            : definition.path,
+          keepsFallbacks,
+          [...stack, entry],
+        );
+        if (!entry.isCyclic) replacement = resolved;
+      } else {
+        for (const entry of stack.slice(cycleStart)) {
+          entry.isCyclic = true;
+        }
+      }
+
+      replacement ??= use.fallback;
+      if (replacement === undefined) return undefined;
+      text = text.replaceAll(use.raw, replacement);
+    }
+
+    return text;
+  }
+
+  const values = declarationsWithVariables.map(({ declaration, path }) => {
+    const entry = { declaration, isCyclic: false };
+    const value = resolveValue(
+      declaration.value,
+      path,
+      declaration.property.startsWith('--'),
+      [entry],
+    );
+    return entry.isCyclic ? undefined : value;
+  });
+
+  for (const [
+    index,
+    { declaration, item, list },
+  ] of declarationsWithVariables.entries()) {
+    const value = values[index];
+    if (value === undefined) {
+      list.remove(item);
+    } else if (
+      value !==
+      generate(parse(generate(declaration.value), { context: 'value' }))
+    ) {
+      declaration.value = parse(value, { context: 'value' }) as Raw | Value;
+    }
   }
 }
