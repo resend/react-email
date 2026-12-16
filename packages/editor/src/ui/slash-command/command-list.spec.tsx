@@ -48,7 +48,7 @@ describe('CommandList', () => {
   it('selects the clicked item and not the one in its display position', () => {
     const onSelect = renderList();
 
-    fireEvent.click(screen.getByRole('button', { name: 'Image' }));
+    fireEvent.click(screen.getByRole('option', { name: 'Image' }));
 
     expect(onSelect).toHaveBeenCalledWith(2);
   });
