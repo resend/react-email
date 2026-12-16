@@ -1,3 +1,4 @@
+import type { CSSProperties } from 'react';
 import { ensureBorderStyleFallback } from '../../utils/styles';
 import { RESET_NODE_TYPES } from './extension';
 import type { CssJs, KnownThemeComponents, PanelGroup } from './types';
@@ -87,6 +88,13 @@ export function mergeCssJs(original: CssJs, newCssJs: CssJs) {
   return merged;
 }
 
+export const HR_BASE_STYLES: CSSProperties = {
+  width: '100%',
+  border: 'none',
+  borderColor: 'transparent',
+  borderTop: '1px solid #eaeaea',
+};
+
 export function injectThemeCss(
   styles: CssJs,
   options: { styleId?: string; scopeSelector?: string } = {},
@@ -132,8 +140,12 @@ export function injectThemeCss(
     }
   };
   const resetStyles = styles.reset ?? {};
+  const stylesWithBase = {
+    ...styles,
+    hr: { ...HR_BASE_STYLES, ...styles.hr },
+  };
 
-  const css = Object.entries(styles).reduce((acc, [key, value]) => {
+  const css = Object.entries(stylesWithBase).reduce((acc, [key, value]) => {
     const classReference = key as KnownThemeComponents;
     const selectors = getSelectors(classReference);
     if (selectors.length === 0) {
