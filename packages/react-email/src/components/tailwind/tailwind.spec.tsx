@@ -455,10 +455,12 @@ describe('Tailwind component', () => {
           colored
         </div>
         <div className="blur-sm translate-x-2">transformed</div>
+        <div className="mask-b-from-6 mask-t-from-red-600">masked</div>
       </Tailwind>,
     );
     const document = new DOMParser().parseFromString(html, 'text/html');
-    const [gradient, colored, transformed] = document.querySelectorAll('div');
+    const [gradient, colored, transformed, masked] =
+      document.querySelectorAll('div');
 
     expect(html).not.toContain('var(');
     expect(gradient?.getAttribute('style')).toContain(
@@ -468,6 +470,12 @@ describe('Tailwind component', () => {
     expect(colored?.getAttribute('style')).toContain('rgb(43,127,255)');
     expect(transformed?.getAttribute('style')).toContain('filter:blur(8px)');
     expect(transformed?.getAttribute('style')).toContain('translate:0.5rem 0');
+    expect(masked?.getAttribute('style')).toContain(
+      'linear-gradient(to bottom,black 1.5rem,transparent 100%)',
+    );
+    expect(masked?.getAttribute('style')).toContain(
+      'linear-gradient(to top,rgb(231,0,11) 0%,transparent 100%)',
+    );
   });
 
   it('uses values that another class on the element defines', async () => {
@@ -1498,6 +1506,29 @@ describe('Tailwind component', () => {
         "<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
         <!--$-->
         <div style="background-color:rgb(31,182,255);color:rgb(31,182,255)"></div>
+        <!--/$-->
+        "
+      `);
+    });
+
+    it('supports custom colors that point at one defined after them', async () => {
+      const theme = `
+      @theme {
+        --color-primary: var(--color-brand);
+        --color-brand: var(--color-blue-600);
+      }
+      `;
+
+      const actualOutput = await render(
+        <Tailwind theme={theme}>
+          <div className="bg-primary text-primary" />
+        </Tailwind>,
+      ).then(pretty);
+
+      expect(actualOutput).toMatchInlineSnapshot(`
+        "<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
+        <!--$-->
+        <div style="background-color:rgb(21,93,252);color:rgb(21,93,252)"></div>
         <!--/$-->
         "
       `);
