@@ -95,7 +95,7 @@ describe('transformToCssJs', () => {
     });
   });
 
-  it('converts fontSize from px to em for mobile adjustment', () => {
+  it('keeps the body fontSize in px', () => {
     const styles: PanelGroup[] = [
       {
         title: 'Font Size',
@@ -114,7 +114,7 @@ describe('transformToCssJs', () => {
 
     const result = transformToCssJs(styles, DEFAULT_INBOX_FONT_SIZE_PX);
     expect(result).toEqual({
-      body: { fontSize: '1.8571428571428572em' }, // 26 / DEFAULT_INBOX_FONT_SIZE_PX
+      body: { fontSize: '26px' },
     });
   });
 
@@ -344,7 +344,7 @@ describe('transformToCssJs', () => {
       body: {
         backgroundColor: '#FFFFFF',
         color: '#000000',
-        fontSize: '1.1428571428571428em', // 16 / DEFAULT_INBOX_FONT_SIZE_PX
+        fontSize: '16px',
       },
       container: {
         backgroundColor: '#FFFFFF',
