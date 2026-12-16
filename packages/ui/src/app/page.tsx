@@ -1,8 +1,7 @@
 import path from 'node:path';
 import Image from 'next/image';
-import Link from 'next/link';
-import { Button, Heading, Text } from '../components';
-import CodeSnippet from '../components/code-snippet';
+import { Heading } from '../components';
+import { WelcomeNextStep } from '../components/welcome-next-step';
 import { emailsDirectoryAbsolutePath } from './env';
 import logo from './logo.png';
 
@@ -26,15 +25,7 @@ export default function Home() {
         <Heading as="h2" size="6" weight="medium">
           Welcome to React Email
         </Heading>
-        <Text as="p">
-          To start developing your emails, you can create a<br />
-          <CodeSnippet>.jsx</CodeSnippet> or <CodeSnippet>.tsx</CodeSnippet>{' '}
-          file under your <CodeSnippet>{baseEmailsDirectoryName}</CodeSnippet>{' '}
-          folder.
-        </Text>
-        <Button asChild className="mt-3" size="3">
-          <Link href="https://react.email/docs">Check the docs</Link>
-        </Button>
+        <WelcomeNextStep emailsDirectoryName={baseEmailsDirectoryName} />
       </div>
     </div>
   );
