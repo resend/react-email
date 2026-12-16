@@ -43,7 +43,7 @@ describe('editor integration (browser)', () => {
     await userEvent.keyboard('/');
 
     // The slash command menu should be visible (rendered via portal to body)
-    const titleButton = page.getByRole('button', {
+    const titleButton = page.getByRole('option', {
       name: 'Title',
       exact: true,
     });
@@ -73,7 +73,7 @@ describe('editor integration (browser)', () => {
 
     await userEvent.keyboard('/');
 
-    const bulletListButton = page.getByRole('button', { name: 'Bullet list' });
+    const bulletListButton = page.getByRole('option', { name: 'Bullet list' });
     await expect.element(bulletListButton).toBeVisible();
 
     await bulletListButton.click();

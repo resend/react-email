@@ -67,6 +67,19 @@ describe('sanitizeNonInlinableRules()', () => {
     );
   });
 
+  it('leaves a Tailwind var() ref in place when its fallback holds a color it cannot convert', async () => {
+    const tailwind = await setupTailwind({});
+    tailwind.addUtilities(['md:shadow-[0_1px_2px_rgb(var(--ring))]']);
+    const stylesheet = tailwind.getStyleSheet();
+
+    sanitizeStyleSheet(stylesheet);
+    sanitizeNonInlinableRules(stylesheet);
+
+    expect(generate(stylesheet)).toContain(
+      '0 1px 2px var(--tw-shadow-color, rgb(var(--ring)))',
+    );
+  });
+
   it('supports basic media query rules', async () => {
     const tailwind = await setupTailwind({});
     tailwind.addUtilities([

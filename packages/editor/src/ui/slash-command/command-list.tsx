@@ -1,4 +1,5 @@
-import { useLayoutEffect, useRef } from 'react';
+import { useCurrentEditor } from '@tiptap/react';
+import { useEffect, useId, useLayoutEffect, useRef } from 'react';
 import type { SlashCommandItem, SlashCommandRenderProps } from './types';
 import { updateScrollView } from './utils';
 
@@ -53,11 +54,25 @@ interface CommandItemProps {
 }
 
 function CommandItem({ item, selected, onSelect }: CommandItemProps) {
+  const { editor } = useCurrentEditor();
+  const id = useId();
+
+  useEffect(() => {
+    if (!editor || !selected) return;
+    const dom = editor.view.dom;
+    dom.setAttribute('aria-activedescendant', id);
+    return () => dom.removeAttribute('aria-activedescendant');
+  }, [editor, selected, id]);
+
   return (
     <button
+      aria-selected={selected}
       data-re-slash-command-item=""
       data-selected={selected || undefined}
+      id={id}
       onClick={onSelect}
+      role="option"
+      tabIndex={-1}
       type="button"
     >
       {item.icon}
@@ -96,7 +111,12 @@ export function CommandList({
   if (isFiltering) {
     return (
       <div data-re-slash-command="">
-        <div data-re-slash-command-scroll="" ref={containerRef}>
+        <div
+          aria-label="Commands"
+          data-re-slash-command-scroll=""
+          ref={containerRef}
+          role="listbox"
+        >
           {items.map((item, index) => (
             <CommandItem
               item={item}
@@ -114,10 +134,17 @@ export function CommandList({
 
   return (
     <div data-re-slash-command="">
-      <div data-re-slash-command-scroll="" ref={containerRef}>
+      <div
+        aria-label="Commands"
+        data-re-slash-command-scroll=""
+        ref={containerRef}
+        role="listbox"
+      >
         {groups.map((group) => (
           <div key={group.category}>
-            <div data-re-slash-command-category="">{group.category}</div>
+            <div aria-hidden="true" data-re-slash-command-category="">
+              {group.category}
+            </div>
             {group.items.map(({ item, index }) => (
               <CommandItem
                 item={item}

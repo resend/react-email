@@ -61,9 +61,13 @@ function withFontSizes(
 }
 
 function toPx(fontSize: unknown, parentPx: number) {
-  return fontSize === undefined
-    ? parentPx
-    : Number.parseFloat(String(fontSize)) * parentPx;
+  if (fontSize === undefined) {
+    return parentPx;
+  }
+  const value = String(fontSize);
+  return value.endsWith('px')
+    ? Number.parseFloat(value)
+    : Number.parseFloat(value) * parentPx;
 }
 
 function collectFontSizes(

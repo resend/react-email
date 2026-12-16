@@ -95,7 +95,7 @@ describe('transformToCssJs', () => {
     });
   });
 
-  it('converts fontSize from px to em for mobile adjustment', () => {
+  it('keeps the body fontSize in px', () => {
     const styles: PanelGroup[] = [
       {
         title: 'Font Size',
@@ -114,7 +114,7 @@ describe('transformToCssJs', () => {
 
     const result = transformToCssJs(styles, DEFAULT_INBOX_FONT_SIZE_PX);
     expect(result).toEqual({
-      body: { fontSize: '1.8571428571428572em' }, // 26 / DEFAULT_INBOX_FONT_SIZE_PX
+      body: { fontSize: '26px' },
     });
   });
 
@@ -344,7 +344,7 @@ describe('transformToCssJs', () => {
       body: {
         backgroundColor: '#FFFFFF',
         color: '#000000',
-        fontSize: '1.1428571428571428em', // 16 / DEFAULT_INBOX_FONT_SIZE_PX
+        fontSize: '16px',
       },
       container: {
         backgroundColor: '#FFFFFF',
@@ -382,6 +382,30 @@ describe('injectThemeCss', () => {
       '.editor-scope .node-container{width:600px;}',
     );
     expect(styleTag?.textContent).not.toContain('.editor-scope .node-body');
+  });
+
+  it('puts the divider defaults under the theme divider styles', () => {
+    injectThemeCss(
+      {
+        hr: { borderWidth: 0, borderTopWidth: '2px' },
+      } as CssJs,
+      { styleId: STYLE_ID, scopeSelector: '.editor-scope' },
+    );
+
+    expect(document.getElementById(STYLE_ID)?.textContent).toContain(
+      '.editor-scope .node-hr{width:100%;border:none;border-color:transparent;border-top:1px solid #eaeaea;border-width:0;border-top-width:2px;}',
+    );
+  });
+
+  it('gives the divider its email defaults when the theme has no divider styles', () => {
+    injectThemeCss({} as CssJs, {
+      styleId: STYLE_ID,
+      scopeSelector: '.editor-scope',
+    });
+
+    expect(document.getElementById(STYLE_ID)?.textContent).toContain(
+      '.editor-scope .node-hr{width:100%;border:none;border-color:transparent;border-top:1px solid #eaeaea;}',
+    );
   });
 
   it('applies reset styles through concrete node selectors', () => {
@@ -438,7 +462,27 @@ describe('injectGlobalPlainCss', () => {
 
     const styleTag = document.getElementById(STYLE_ID);
     expect(styleTag).not.toBeNull();
-    expect(styleTag?.textContent).toBe(`${SCOPE} { .foo { color: red; } }`);
+    expect(styleTag?.textContent).toBe(
+      `:where(${SCOPE}) { .foo { color: red; } }`,
+    );
+  });
+
+  it('adds no specificity from the scope, so theme rules win as inline styles do in the email', () => {
+    injectThemeCss({ h1: { fontWeight: 600 } } as CssJs, {
+      styleId: `${STYLE_ID}-theme`,
+      scopeSelector: SCOPE,
+    });
+    injectGlobalPlainCss('h1, .title { font-weight: 400; }', {
+      styleId: STYLE_ID,
+      scopeSelector: SCOPE,
+    });
+
+    const themeCss = document.getElementById(`${STYLE_ID}-theme`)?.textContent;
+    const customCss = document.getElementById(STYLE_ID)?.textContent;
+    document.getElementById(`${STYLE_ID}-theme`)?.remove();
+
+    expect(themeCss).toContain(`${SCOPE} .node-h1`);
+    expect(customCss).toMatch(/^:where\(\.editor-scope\) \{/);
   });
 
   it('updates existing <style> textContent on subsequent calls', () => {
@@ -454,7 +498,7 @@ describe('injectGlobalPlainCss', () => {
     const styleTags = document.querySelectorAll(`#${STYLE_ID}`);
     expect(styleTags.length).toBe(1);
     expect(styleTags[0]?.textContent).toBe(
-      `${SCOPE} { .bar { color: blue; } }`,
+      `:where(${SCOPE}) { .bar { color: blue; } }`,
     );
   });
 

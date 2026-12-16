@@ -42,18 +42,23 @@ export const Divider: EmailNode<HorizontalRuleOptions, any> = EmailNode.from(
     addProseMirrorPlugins() {
       return [
         new Plugin({
-          filterTransaction(tr, state) {
+          filterTransaction: (tr, state) => {
             const { selection } = state;
             const isDividerNodeSelection =
               selection instanceof NodeSelection &&
-              selection.node.type.name === 'horizontalRule';
+              selection.node.type === this.type;
 
             if (!isDividerNodeSelection || !tr.docChanged) return true;
 
-            const isTypingOverDivider = tr.steps.some(
-              (step) =>
-                step instanceof ReplaceStep && step.slice.content.size > 0,
-            );
+            const isTypingOverDivider = tr.steps.some((step) => {
+              if (!(step instanceof ReplaceStep)) return false;
+              const { content } = step.slice;
+              // setNodeMarkup on a leaf node is a ReplaceStep with the restyled node as its only content
+              const isMarkupChange =
+                content.childCount === 1 &&
+                content.firstChild?.type === this.type;
+              return content.size > 0 && !isMarkupChange;
+            });
 
             return !isTypingOverDivider;
           },
@@ -71,9 +76,13 @@ export const Divider: EmailNode<HorizontalRuleOptions, any> = EmailNode.from(
           style: inlineCssToJs(node.attrs.style),
         };
 
+        const hasTheming = props.editor.extensionManager.extensions.some(
+          (extension) => extension.name === 'theming',
+        );
+
         return (
           <NodeViewWrapper>
-            <Hr {...attrs} />
+            {hasTheming ? <hr {...attrs} /> : <Hr {...attrs} />}
           </NodeViewWrapper>
         );
       });
