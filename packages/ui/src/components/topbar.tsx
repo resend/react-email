@@ -29,7 +29,7 @@ export const Topbar = ({
           className,
         )}
       >
-        <div className="flex w-fit items-center gap-3">
+        <div className="hidden w-fit items-center gap-3 lg:flex">
           <Tooltip>
             <Tooltip.Trigger asChild>
               <button
@@ -50,7 +50,7 @@ export const Topbar = ({
             </Heading>
           </div>
         </div>
-        <div className="flex w-full items-center justify-between gap-3 lg:w-fit lg:justify-start">
+        <div className="flex w-full items-center justify-between gap-2 lg:w-fit lg:justify-start lg:gap-3">
           {children}
         </div>
       </header>

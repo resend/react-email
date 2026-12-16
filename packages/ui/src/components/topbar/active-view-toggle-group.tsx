@@ -18,7 +18,7 @@ export const ActiveViewToggleGroup = ({
   return (
     <ToggleGroup.Root
       aria-label="View mode"
-      className="lg:absolute lg:left-1/2 lg:-translate-x-1/2 inline-block items-center bg-slate-2 border border-slate-6 rounded-md overflow-hidden h-[36px]"
+      className="lg:absolute lg:left-1/2 lg:-translate-x-1/2 inline-flex shrink-0 items-center bg-slate-2 border border-slate-6 rounded-md overflow-hidden h-[36px]"
       onValueChange={(value) => {
         if (value) setActiveView(value);
       }}
