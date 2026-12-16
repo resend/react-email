@@ -96,6 +96,25 @@ describe('Divider node selection protection', () => {
     editor.destroy();
   });
 
+  it('does not replace the divider with pasted content that starts with a divider', () => {
+    const editor = createDividerEditor();
+    const hrPos = getHrPosition(editor);
+    editor.commands.setNodeSelection(hrPos);
+
+    const { state } = editor;
+    const { horizontalRule, paragraph } = state.schema.nodes;
+    editor.view.dispatch(
+      state.tr.replaceWith(hrPos, hrPos + 1, [
+        horizontalRule.create(),
+        paragraph.create(null, state.schema.text('pasted')),
+      ]),
+    );
+
+    expect(editor.getText()).not.toContain('pasted');
+
+    editor.destroy();
+  });
+
   it('still deletes the divider when Backspace is pressed while it is node-selected', () => {
     const editor = createDividerEditor();
     const hrPos = getHrPosition(editor);
