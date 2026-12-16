@@ -37,7 +37,11 @@ function replaceTailwindVarsWithFallbacks(node: CssNode) {
           { context: 'value' },
         ) as Value,
       };
-      sanitizeDeclarations(fallback);
+      try {
+        sanitizeDeclarations(fallback);
+      } catch {
+        return;
+      }
       item.data = unwrapValue(fallback.value);
     },
   });
