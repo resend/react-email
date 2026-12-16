@@ -1,6 +1,10 @@
 import { mergeAttributes } from '@tiptap/core';
 import { Column, Button as ReactEmailButton, Row } from 'react-email';
 import { EmailNode } from '../core/serializer/email-node';
+import {
+  getButtonCanvasStyles,
+  getButtonTextLineHeight,
+} from '../utils/button-canvas-styles';
 import { protectButtonColors } from '../utils/dark-mode';
 import { inlineCssToJs } from '../utils/styles';
 
@@ -16,6 +20,23 @@ declare module '@tiptap/core' {
       updateButton: (attributes: Record<string, unknown>) => ReturnType;
     };
   }
+}
+
+function getButtonCanvasStyleAttribute(style: unknown) {
+  if (typeof style !== 'string' || !style) {
+    return style;
+  }
+  const parsed = inlineCssToJs(style);
+  const canvasStyles = getButtonCanvasStyles(parsed);
+  if (canvasStyles === parsed) {
+    return style;
+  }
+  return Object.entries(canvasStyles)
+    .map(
+      ([prop, value]) =>
+        `${prop.replace(/[A-Z]/g, (match) => `-${match.toLowerCase()}`)}:${value}`,
+    )
+    .join(';');
 }
 
 export const Button = EmailNode.create<EditorButtonOptions>({
@@ -72,7 +93,7 @@ export const Button = EmailNode.create<EditorButtonOptions>({
         'a',
         mergeAttributes({
           class: `node-button ${HTMLAttributes?.class}`,
-          style: HTMLAttributes?.style,
+          style: getButtonCanvasStyleAttribute(HTMLAttributes?.style),
           'data-id': 'react-email-button',
           'data-href': HTMLAttributes?.href,
         }),
@@ -107,18 +128,27 @@ export const Button = EmailNode.create<EditorButtonOptions>({
 
   renderToReactEmail({ children, node, style }) {
     const inlineStyles = inlineCssToJs(node.attrs?.style);
+    const buttonStyle = protectButtonColors({
+      ...style,
+      ...inlineStyles,
+    });
+    const textLineHeight = getButtonTextLineHeight(
+      buttonStyle.lineHeight,
+      buttonStyle.fontSize,
+    );
     return (
       <Row>
         <Column align={node.attrs?.align || node.attrs?.alignment}>
           <ReactEmailButton
             className={node.attrs?.class || undefined}
             href={node.attrs?.href}
-            style={protectButtonColors({
-              ...style,
-              ...inlineStyles,
-            })}
+            style={buttonStyle}
           >
-            {children}
+            {textLineHeight ? (
+              <span style={{ lineHeight: textLineHeight }}>{children}</span>
+            ) : (
+              children
+            )}
           </ReactEmailButton>
         </Column>
       </Row>
