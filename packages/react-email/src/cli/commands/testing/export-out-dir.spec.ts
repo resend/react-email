@@ -3,8 +3,12 @@ import os from 'node:os';
 import path from 'node:path';
 import { exportTemplates, getUnsafeOutDirMessage } from '../export.js';
 
-const homeDirectory = path.resolve('/home/user');
+const homeDirectory = fs.mkdtempSync(path.join(os.tmpdir(), 'export-home-'));
 const cwd = path.join(homeDirectory, 'project');
+
+afterAll(() => {
+  fs.rmSync(homeDirectory, { recursive: true, force: true });
+});
 const emailsDirectoryPath = './emails';
 
 const getMessage = (outDir: string, emailsDirectory = emailsDirectoryPath) =>
@@ -77,6 +81,26 @@ test('allows other directories', () => {
   expect(getMessage('emails/out')).toBeUndefined();
   expect(getMessage('../sibling')).toBeUndefined();
   expect(getMessage('/tmp/react-email-out')).toBeUndefined();
+});
+
+test('blocks the real folder behind a symlinked templates folder', () => {
+  const projectDir = fs.mkdtempSync(
+    path.join(os.tmpdir(), 'export-guard-link-'),
+  );
+  const templatesDir = path.join(projectDir, 'src', 'templates');
+  fs.mkdirSync(templatesDir, { recursive: true });
+  fs.symlinkSync(templatesDir, path.join(projectDir, 'emails'), 'junction');
+
+  try {
+    expect(
+      getUnsafeOutDirMessage('src/templates', './emails', {
+        cwd: projectDir,
+        homeDirectory,
+      }),
+    ).toBe("--outDir can't contain your email templates.");
+  } finally {
+    fs.rmSync(projectDir, { recursive: true, force: true });
+  }
 });
 
 test('compares paths case-insensitively on Windows and macOS', () => {

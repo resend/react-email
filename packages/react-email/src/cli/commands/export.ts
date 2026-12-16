@@ -60,8 +60,16 @@ type ExportTemplatesOptions = Options & {
 const isInside = (parent: string, child: string) =>
   child.startsWith(`${parent}${path.sep}`);
 
+const resolveRealPath = (filePath: string) => {
+  try {
+    return fs.realpathSync.native(filePath);
+  } catch {
+    return path.resolve(filePath);
+  }
+};
+
 const normalizeForComparison = (filePath: string) => {
-  const resolved = path.resolve(filePath);
+  const resolved = resolveRealPath(filePath);
   return process.platform === 'win32' || process.platform === 'darwin'
     ? resolved.toLowerCase()
     : resolved;
