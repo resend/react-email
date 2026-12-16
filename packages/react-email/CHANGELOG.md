@@ -1,5 +1,13 @@
 # react-email
 
+## 6.11.21
+
+### Patch Changes
+
+- cc221cc: Fix `email export` deleting your email templates when `--outDir` is the same folder in a different letter case, or the folder a linked templates folder points to.
+- b04d4b8: Fix `<Tailwind>` dropping mask utilities like `mask-b-from-6`, and utilities that use a theme variable pointing at another one defined after it.
+- 68d2574: Fix `<Tailwind>` throwing for a variant shadow whose color it can't convert, like `md:shadow-[0_1px_2px_rgb(var(--ring))]`.
+
 ## 6.11.20
 
 ### Patch Changes
