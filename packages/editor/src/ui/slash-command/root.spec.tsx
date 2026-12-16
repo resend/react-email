@@ -104,6 +104,25 @@ describe('SlashCommandRoot', () => {
     expect(image.command).toHaveBeenCalledTimes(1);
   });
 
+  it('keeps the editor selection when an item is pressed and runs it on click', async () => {
+    await openMenu({ items });
+
+    const row = rows().find((row) => row.textContent === 'Image')!;
+    const mousedown = new MouseEvent('mousedown', {
+      bubbles: true,
+      cancelable: true,
+    });
+    await act(async () => {
+      row.dispatchEvent(mousedown);
+    });
+    expect(mousedown.defaultPrevented).toBe(true);
+
+    await act(async () => {
+      row.click();
+    });
+    expect(image.command).toHaveBeenCalledTimes(1);
+  });
+
   it('does not fail when the anchor leaves the DOM while the menu is open', async () => {
     const rejections: unknown[] = [];
     const onRejection = (reason: unknown) => rejections.push(reason);
