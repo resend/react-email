@@ -8,12 +8,16 @@ import {
   walk,
 } from 'css-tree';
 import { sanitizeClassName } from '../compatibility/sanitize-class-name.js';
+import type { CustomProperties } from './get-custom-properties.js';
 import { isRuleInlinable } from './is-rule-inlinable.js';
 import { sanitizeDeclarations } from './sanitize-declarations.js';
 import { stripEmptyTailwindVars } from './strip-empty-tailwind-vars.js';
 import { unwrapValue } from './unwrap-value.js';
 
-function replaceTailwindVarsWithFallbacks(node: CssNode) {
+function replaceTailwindVarsWithFallbacks(
+  node: CssNode,
+  customProperties: CustomProperties,
+) {
   walk(node, {
     visit: 'Function',
     leave(func, item) {
@@ -23,7 +27,12 @@ function replaceTailwindVarsWithFallbacks(node: CssNode) {
       const comma = children.findIndex(
         (child) => child.type === 'Operator' && child.value === ',',
       );
-      if (!name.startsWith('--tw-') || comma === -1) return;
+      if (!name.startsWith('--tw-')) return;
+      if (comma === -1) {
+        const initialValue = customProperties.get(name)?.initialValue;
+        if (initialValue) item.data = unwrapValue(initialValue.value);
+        return;
+      }
 
       const fallback: Declaration = {
         type: 'Declaration',
@@ -58,7 +67,10 @@ function replaceTailwindVarsWithFallbacks(node: CssNode) {
  *    clients can't resolve CSS custom properties reliably, so any --tw-*
  *    left as a bare empty-fallback ref would reach the client broken.
  */
-export function sanitizeNonInlinableRules(node: CssNode) {
+export function sanitizeNonInlinableRules(
+  node: CssNode,
+  customProperties: CustomProperties = new Map(),
+) {
   walk(node, {
     visit: 'Rule',
     enter(rule) {
@@ -80,7 +92,10 @@ export function sanitizeNonInlinableRules(node: CssNode) {
 
             declaration.important = true;
             stripEmptyTailwindVars(declaration.value);
-            replaceTailwindVarsWithFallbacks(declaration.value);
+            replaceTailwindVarsWithFallbacks(
+              declaration.value,
+              customProperties,
+            );
           },
         });
       }
