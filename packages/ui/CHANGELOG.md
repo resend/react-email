@@ -1,5 +1,7 @@
 # @react-email/ui
 
+## 6.11.21
+
 ## 6.11.20
 
 ### Patch Changes
