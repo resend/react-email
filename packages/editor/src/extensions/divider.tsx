@@ -54,8 +54,7 @@ export const Divider: EmailNode<HorizontalRuleOptions, any> = EmailNode.from(
               (step) =>
                 step instanceof ReplaceStep &&
                 step.slice.content.size > 0 &&
-                step.slice.content.firstChild?.type.name !==
-                  'horizontalRule',
+                step.slice.content.firstChild?.type.name !== 'horizontalRule',
             );
 
             return !isTypingOverDivider;
