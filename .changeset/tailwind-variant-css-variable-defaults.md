@@ -2,4 +2,4 @@
 "react-email": patch
 ---
 
-Fix missing borders, dividers, and shadows in `<Tailwind>`.
+Fix `<Tailwind>` dropping borders, dividers, and shadows in non-inline styles, such as responsive variants.
