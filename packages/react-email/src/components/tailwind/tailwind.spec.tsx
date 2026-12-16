@@ -547,6 +547,44 @@ describe('Tailwind component', () => {
     expect(await render(defaults)).toBe(before);
   });
 
+  it('does not throw for a color that only an earlier render uses', async () => {
+    const theme = '@theme { --color-brand: rgb(var(--ring)); }';
+    const email = (className: string) => (
+      <Tailwind theme={theme}>
+        <Head />
+        <p className={className}>text</p>
+      </Tailwind>
+    );
+    const before = await render(email('p-4'));
+
+    for (const className of [
+      'bg-[rgb(var(--ring))]',
+      'md:text-[rgb(var(--ring))]',
+      'bg-brand',
+    ]) {
+      await expect(render(email(className)), className).rejects.toThrow(
+        'Could not determine the parameters',
+      );
+      expect(await render(email('p-4')), className).toBe(before);
+    }
+  });
+
+  it('does not throw for a color in a rule the email does not use', async () => {
+    const utility =
+      '.card { color: red; &:hover .icon { color: rgb(var(--ring)); } }';
+    const email = (className: string) => (
+      <Tailwind utility={utility}>
+        <Head />
+        <p className={className}>text</p>
+      </Tailwind>
+    );
+
+    expect(await render(email('icon p-4'))).toContain('padding:1rem');
+    await expect(render(email('card'))).rejects.toThrow(
+      'Could not determine the parameters',
+    );
+  });
+
   it('does not use hover shadow colors for the inline default', async () => {
     const html = await render(
       <Tailwind>
