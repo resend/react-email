@@ -438,7 +438,27 @@ describe('injectGlobalPlainCss', () => {
 
     const styleTag = document.getElementById(STYLE_ID);
     expect(styleTag).not.toBeNull();
-    expect(styleTag?.textContent).toBe(`${SCOPE} { .foo { color: red; } }`);
+    expect(styleTag?.textContent).toBe(
+      `:where(${SCOPE}) { .foo { color: red; } }`,
+    );
+  });
+
+  it('adds no specificity from the scope, so theme rules win as inline styles do in the email', () => {
+    injectThemeCss({ h1: { fontWeight: 600 } } as CssJs, {
+      styleId: `${STYLE_ID}-theme`,
+      scopeSelector: SCOPE,
+    });
+    injectGlobalPlainCss('h1, .title { font-weight: 400; }', {
+      styleId: STYLE_ID,
+      scopeSelector: SCOPE,
+    });
+
+    const themeCss = document.getElementById(`${STYLE_ID}-theme`)?.textContent;
+    const customCss = document.getElementById(STYLE_ID)?.textContent;
+    document.getElementById(`${STYLE_ID}-theme`)?.remove();
+
+    expect(themeCss).toContain(`${SCOPE} .node-h1`);
+    expect(customCss).toMatch(/^:where\(\.editor-scope\) \{/);
   });
 
   it('updates existing <style> textContent on subsequent calls', () => {
@@ -454,7 +474,7 @@ describe('injectGlobalPlainCss', () => {
     const styleTags = document.querySelectorAll(`#${STYLE_ID}`);
     expect(styleTags.length).toBe(1);
     expect(styleTags[0]?.textContent).toBe(
-      `${SCOPE} { .bar { color: blue; } }`,
+      `:where(${SCOPE}) { .bar { color: blue; } }`,
     );
   });
 
