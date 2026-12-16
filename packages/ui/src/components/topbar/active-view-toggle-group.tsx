@@ -25,7 +25,11 @@ export const ActiveViewToggleGroup = ({
       type="single"
       value={activeView}
     >
-      <ToggleGroup.Item value="preview">
+      <ToggleGroup.Item
+        aria-label="Preview"
+        className="rounded-[5px] focus-visible:-outline-offset-2"
+        value="preview"
+      >
         <Tooltip>
           <Tooltip.Trigger asChild>
             <div
@@ -53,7 +57,11 @@ export const ActiveViewToggleGroup = ({
           <Tooltip.Content>Preview</Tooltip.Content>
         </Tooltip>
       </ToggleGroup.Item>
-      <ToggleGroup.Item value="source">
+      <ToggleGroup.Item
+        aria-label="Code"
+        className="rounded-[5px] focus-visible:-outline-offset-2"
+        value="source"
+      >
         <Tooltip>
           <Tooltip.Trigger asChild>
             <div
