@@ -11,5 +11,8 @@ export function isRuleInlinable(rule: Rule): boolean {
         node.type === 'PseudoElementSelector',
     ) !== null;
 
-  return !hasAtRuleInside && !hasPseudoSelector;
+  const hasNestedRule =
+    find(rule.block, (node) => node.type === 'Rule') !== null;
+
+  return !hasAtRuleInside && !hasPseudoSelector && !hasNestedRule;
 }

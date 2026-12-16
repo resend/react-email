@@ -9,9 +9,20 @@ import {
 import { getReactProperty } from '../compatibility/get-react-property.js';
 import type { CustomProperties } from './get-custom-properties.js';
 import { resolveCalcExpressions } from './resolve-calc-expressions.js';
-import { sanitizeDeclarations } from './sanitize-declarations.js';
+import {
+  resolveDerivedColors,
+  sanitizeDeclarations,
+} from './sanitize-declarations.js';
 import { stripEmptyTailwindVars } from './strip-empty-tailwind-vars.js';
 import { unwrapValue } from './unwrap-value.js';
+
+const CSS_WIDE_KEYWORDS = new Set([
+  'initial',
+  'inherit',
+  'unset',
+  'revert',
+  'revert-layer',
+]);
 
 function hasVarFunction(node: CssNode) {
   let found = false;
@@ -58,11 +69,17 @@ export function makeInlineStylesFor(
         const name = children[0] ? generate(children[0]).trim() : '';
         if (resolving.has(name)) return;
 
-        const definition = localVariableDeclarations.get(name);
         const initialValue = customProperties.get(name)?.initialValue;
         const comma = children.findIndex(
           (child) => child.type === 'Operator' && child.value === ',',
         );
+        const declared = localVariableDeclarations.get(name);
+        const definition =
+          declared &&
+          (comma !== -1 || initialValue) &&
+          CSS_WIDE_KEYWORDS.has(generate(declared.value).trim().toLowerCase())
+            ? undefined
+            : declared;
         const fallback =
           comma === -1
             ? undefined
@@ -105,6 +122,7 @@ export function makeInlineStylesFor(
           value = resolveValue(value);
           resolveCalcExpressions(value);
           stripEmptyTailwindVars(value);
+          resolveDerivedColors(value);
         }
 
         styles[getReactProperty(declaration.property)] =

@@ -203,7 +203,9 @@ export function injectGlobalPlainCss(
   );
 
   const { hoisted, scoped } = splitTopLevelAtRules(cleanedCSS);
-  const scopedCss = scoped.trim() ? `${container} { ${scoped.trim()} }` : '';
+  const scopedCss = scoped.trim()
+    ? `:where(${container}) { ${scoped.trim()} }`
+    : '';
   styleElement.textContent = hoisted
     ? `${hoisted}\n${scopedCss}`.trim()
     : scopedCss;

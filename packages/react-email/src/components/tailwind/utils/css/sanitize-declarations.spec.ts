@@ -446,6 +446,44 @@ describe('sanitizeDeclarations', () => {
     );
   });
 
+  it('multiplies the opacities of nested color-mix into one alpha', () => {
+    const stylesheet = parse(`
+      div {
+        background-color: color-mix(in oklab, color-mix(in oklab, oklch(63.7% 0.237 25.331) 40%, transparent) 50%, transparent);
+      }
+    `);
+    sanitizeDeclarations(stylesheet);
+    expect(generate(stylesheet)).toMatchInlineSnapshot(
+      `"div{background-color:rgb(251,44,54,0.2)}"`,
+    );
+  });
+
+  it('converts relative oklab colors that only set a percentage alpha', () => {
+    let stylesheet = parse(`
+      div {
+        box-shadow: 0 0 4px oklab(from rgb(251 44 54 / 0.5) l a b / 12.5%);
+      }
+    `);
+    sanitizeDeclarations(stylesheet);
+    expect(generate(stylesheet), 'converted').toMatchInlineSnapshot(
+      `"div{box-shadow:0 0 4px rgb(251,44,54,0.125)}"`,
+    );
+
+    stylesheet = parse(`
+      div {
+        color: oklab(from var(--color) l a b / 20%);
+        background-color: oklab(from rgb(251 44 54) none a b / 20%);
+        border-color: oklab(from rgb(251 44 54) l none b / 20%);
+        outline-color: oklab(from rgb(251 44 54) l a none / 20%);
+        text-decoration-color: oklab(from rgb(251 44 54) l a b / var(--alpha));
+      }
+    `);
+    sanitizeDeclarations(stylesheet);
+    expect(generate(stylesheet), 'left as written').toMatchInlineSnapshot(
+      `"div{color:oklab(from var(--color) l a b/20%);background-color:oklab(from rgb(251,44,54) none a b/20%);border-color:oklab(from rgb(251,44,54) l none b/20%);outline-color:oklab(from rgb(251,44,54) l a none/20%);text-decoration-color:oklab(from rgb(251,44,54) l a b/var(--alpha))}"`,
+    );
+  });
+
   describe('complex scenarios', () => {
     it('handles multiple declarations with different rgb formats', () => {
       const stylesheet = parse(`

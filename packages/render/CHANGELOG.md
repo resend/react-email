@@ -1,5 +1,11 @@
 # @react-email/render
 
+## 2.3.2
+
+### Patch Changes
+
+- 12bc64c: fix(render): leave the `<title>` out of plain text, so `<Preview>` text no longer leads the plain-text version when the title renders inside `<body>`, as it does on React 18
+
 ## 2.3.1
 
 ### Patch Changes
