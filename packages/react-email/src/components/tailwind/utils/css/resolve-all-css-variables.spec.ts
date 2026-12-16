@@ -260,6 +260,70 @@ describe('resolveAllCSSVariables', () => {
     );
   });
 
+  it('resolves custom property definitions that come after their use', () => {
+    const root = parse(`:root {
+  --color-red-600: red;
+}
+.mask-b-from-red-600 {
+  mask-image: var(--tw-mask-linear);
+  --tw-mask-linear: var(--tw-mask-bottom);
+  --tw-mask-bottom: linear-gradient(to bottom, var(--tw-mask-bottom-from-color) 0%, transparent 100%);
+  --tw-mask-bottom-from-color: var(--color-red-600);
+}`);
+    resolveAllCssVariables(root);
+    expect(generate(root)).toMatchInlineSnapshot(
+      `":root{--color-red-600: red}.mask-b-from-red-600{mask-image:linear-gradient(to bottom,red 0%,transparent 100%);--tw-mask-linear:linear-gradient(to bottom,red 0%,transparent 100%);--tw-mask-bottom:linear-gradient(to bottom,red 0%,transparent 100%);--tw-mask-bottom-from-color:red}"`,
+    );
+  });
+
+  it('resolves a variable that a class overrides with a value derived from it', () => {
+    const root = parse(`:root {
+  --size: 16px;
+  --size-lg: calc(var(--size) * 1.25);
+}
+.large-text {
+  --size: var(--size-lg);
+  font-size: var(--size);
+}`);
+    resolveAllCssVariables(root);
+    expect(generate(root)).toMatchInlineSnapshot(
+      `":root{--size: 16px;--size-lg:calc(16px*1.25)}.large-text{--size:calc(16px*1.25);font-size:calc(16px*1.25)}"`,
+    );
+  });
+
+  it('resolves custom property definitions that come after their use in nested at-rules', () => {
+    const root = parse(`.box {
+  @media print {
+    color: var(--color);
+  }
+  --color: var(--brand);
+  --brand: red;
+}
+.card {
+  @media print {
+    color: var(--color);
+    --color: var(--brand);
+    --brand: red;
+  }
+}`);
+    resolveAllCssVariables(root);
+    expect(generate(root)).toMatchInlineSnapshot(
+      `".box{@media print{color:red}--color:red;--brand: red}.card{@media print{color:red;--color:red;--brand: red}}"`,
+    );
+  });
+
+  it('leaves a cycle between custom properties unresolved', () => {
+    const root = parse(`.box {
+  --a: var(--b);
+  --b: var(--a);
+  color: var(--a);
+}`);
+    resolveAllCssVariables(root);
+    expect(generate(root)).toMatchInlineSnapshot(
+      `".box{--a:var(--b);--b:var(--b);color:var(--b)}"`,
+    );
+  });
+
   it('uses fallback values when variable definition is not found', () => {
     const root = parse(`.box {
   width: var(--undefined-width, 150px);
@@ -269,6 +333,35 @@ describe('resolveAllCSSVariables', () => {
     resolveAllCssVariables(root);
     expect(generate(root)).toMatchInlineSnapshot(
       `".box{width:150px;height:200px;margin:10px 20px}"`,
+    );
+  });
+
+  it('leaves a fallback for inlining when another class defines the variable', () => {
+    const root = parse(`.text-shadow-lg {
+  text-shadow: 0px 1px 2px var(--tw-text-shadow-color, rgb(0 0 0 / 0.1));
+}
+.text-shadow-red-500 {
+  --tw-text-shadow-color: red;
+}`);
+    resolveAllCssVariables(root);
+    expect(generate(root)).toMatchInlineSnapshot(
+      `".text-shadow-lg{text-shadow:0px 1px 2px var(--tw-text-shadow-color, rgb(0 0 0 / 0.1))}.text-shadow-red-500{--tw-text-shadow-color: red}"`,
+    );
+  });
+
+  it('does not wait for definitions in descendant or attribute rules', () => {
+    const root = parse(`.card {
+  background-color: var(--card-bg, white);
+}
+.dark .card {
+  --card-bg: black;
+}
+.card[data-theme='dark'] {
+  --card-bg: black;
+}`);
+    resolveAllCssVariables(root);
+    expect(generate(root)).toMatchInlineSnapshot(
+      `".card{background-color:white}.dark .card{--card-bg: black}.card[data-theme="dark"]{--card-bg: black}"`,
     );
   });
 

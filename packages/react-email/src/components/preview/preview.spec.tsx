@@ -34,6 +34,17 @@ describe('<Preview> component', () => {
       `"<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd"><title>really longreally longreally longreally longreally longreally longreally longreally longreally longreally longreally longreally longreally longreally longreally longreally longreally longreally longre</title><!--$--><div style="display:none;overflow:hidden;line-height:1px;opacity:0;max-height:0;max-width:0" data-skip-in-text="true">really longreally longreally longreally longreally longreally longreally longreally longreally longreally longreally longreally longreally longreally longreally longreally longreally longreally longre</div><!--/$-->"`,
     );
   });
+
+  it('keeps the preview text out of plain text', async () => {
+    const actualOutput = await render(
+      <>
+        <Preview>Your login code is 482913</Preview>
+        <p>Hi Ana,</p>
+      </>,
+      { plainText: true },
+    );
+    expect(actualOutput).toBe('Hi Ana,');
+  });
 });
 
 describe('renderWhiteSpace', () => {

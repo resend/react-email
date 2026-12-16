@@ -52,6 +52,21 @@ describe('sanitizeNonInlinableRules()', () => {
     );
   });
 
+  it('replaces Tailwind var() refs with their fallbacks inside md: media queries', async () => {
+    const tailwind = await setupTailwind({});
+    tailwind.addUtilities(['md:shadow-md', 'md:ring-2', 'md:mask-linear-45']);
+    const stylesheet = tailwind.getStyleSheet();
+
+    sanitizeStyleSheet(stylesheet);
+    sanitizeNonInlinableRules(stylesheet);
+    const result = generate(stylesheet);
+
+    expect(result).not.toMatch(/var\(--tw-[^,()]+,/);
+    expect(result).toContain(
+      'calc(2px + var(--tw-ring-offset-width)) currentcolor',
+    );
+  });
+
   it('supports basic media query rules', async () => {
     const tailwind = await setupTailwind({});
     tailwind.addUtilities([

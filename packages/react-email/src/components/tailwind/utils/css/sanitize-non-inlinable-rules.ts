@@ -1,7 +1,47 @@
-import { type CssNode, string, walk } from 'css-tree';
+import {
+  type CssNode,
+  type Declaration,
+  generate,
+  parse,
+  string,
+  type Value,
+  walk,
+} from 'css-tree';
 import { sanitizeClassName } from '../compatibility/sanitize-class-name.js';
 import { isRuleInlinable } from './is-rule-inlinable.js';
+import { sanitizeDeclarations } from './sanitize-declarations.js';
 import { stripEmptyTailwindVars } from './strip-empty-tailwind-vars.js';
+import { unwrapValue } from './unwrap-value.js';
+
+function replaceTailwindVarsWithFallbacks(node: CssNode) {
+  walk(node, {
+    visit: 'Function',
+    leave(func, item) {
+      if (func.name !== 'var') return;
+      const children = func.children.toArray();
+      const name = children[0] ? generate(children[0]).trim() : '';
+      const comma = children.findIndex(
+        (child) => child.type === 'Operator' && child.value === ',',
+      );
+      if (!name.startsWith('--tw-') || comma === -1) return;
+
+      const fallback: Declaration = {
+        type: 'Declaration',
+        property: 'value',
+        important: false,
+        value: parse(
+          children
+            .slice(comma + 1)
+            .map((child) => generate(child))
+            .join(''),
+          { context: 'value' },
+        ) as Value,
+      };
+      sanitizeDeclarations(fallback);
+      item.data = unwrapValue(fallback.value);
+    },
+  });
+}
 
 /**
  * This function goes through a few steps to ensure the best email client support and
@@ -40,6 +80,7 @@ export function sanitizeNonInlinableRules(node: CssNode) {
 
             declaration.important = true;
             stripEmptyTailwindVars(declaration.value);
+            replaceTailwindVarsWithFallbacks(declaration.value);
           },
         });
       }
