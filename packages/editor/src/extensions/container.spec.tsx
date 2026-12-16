@@ -283,6 +283,9 @@ describe('Container Node', () => {
           <style>
             @media (prefers-color-scheme: dark){li::marker{color:#c4c4c4}}
           </style>
+          <style>
+            @media (max-width:480px){.mobile-text{font-size:16px !important}}
+          </style>
         </head>
         <body dir="ltr" lang="en" style="background-color:#ffffff">
           <!--$--><!--html--><!--head--><!--body-->
@@ -299,26 +302,28 @@ describe('Container Node', () => {
                   dir="ltr"
                   lang="en"
                   style="font-family:-apple-system, BlinkMacSystemFont, &#x27;Segoe UI&#x27;, &#x27;Roboto&#x27;, &#x27;Oxygen&#x27;, &#x27;Ubuntu&#x27;, &#x27;Cantarell&#x27;, &#x27;Fira Sans&#x27;, &#x27;Droid Sans&#x27;, &#x27;Helvetica Neue&#x27;, sans-serif;font-size:14px;min-height:100%;line-height:155%;background-color:#ffffff">
-                  <table
-                    align="center"
-                    width="100%"
-                    border="0"
-                    cellpadding="0"
-                    cellspacing="0"
-                    role="presentation"
-                    style="max-width:600px;align:center;width:100%;color:#000000;background-color:#ffffff;border-radius:0px;border-color:#000000;line-height:155%">
-                    <tbody>
-                      <tr style="width:100%">
-                        <td
-                          style="padding-top:0px;padding-right:0px;padding-bottom:0px;padding-left:0px">
-                          <p
-                            style="margin:0;padding:0;font-size:1em;padding-top:0.5em;padding-bottom:0.5em">
-                            Hello world
-                          </p>
-                        </td>
-                      </tr>
-                    </tbody>
-                  </table>
+                  <div class="mobile-text">
+                    <table
+                      align="center"
+                      width="100%"
+                      border="0"
+                      cellpadding="0"
+                      cellspacing="0"
+                      role="presentation"
+                      style="max-width:600px;align:center;width:100%;color:#000000;background-color:#ffffff;border-radius:0px;border-color:#000000;line-height:155%">
+                      <tbody>
+                        <tr style="width:100%">
+                          <td
+                            style="padding-top:0px;padding-right:0px;padding-bottom:0px;padding-left:0px">
+                            <p
+                              style="margin:0;padding:0;font-size:1em;padding-top:0.5em;padding-bottom:0.5em">
+                              Hello world
+                            </p>
+                          </td>
+                        </tr>
+                      </tbody>
+                    </table>
+                  </div>
                 </td>
               </tr>
             </tbody>
@@ -1983,6 +1988,9 @@ describe('Container Node', () => {
           <style>
             @media (prefers-color-scheme: dark){li::marker{color:#c4c4c4}}
           </style>
+          <style>
+            @media (max-width:480px){.mobile-text{font-size:16px !important}}
+          </style>
         </head>
         <body dir="ltr" lang="en">
           <!--$--><!--html--><!--head--><!--body-->
@@ -1999,25 +2007,27 @@ describe('Container Node', () => {
                   dir="ltr"
                   lang="en"
                   style="font-family:-apple-system, BlinkMacSystemFont, &#x27;Segoe UI&#x27;, &#x27;Roboto&#x27;, &#x27;Oxygen&#x27;, &#x27;Ubuntu&#x27;, &#x27;Cantarell&#x27;, &#x27;Fira Sans&#x27;, &#x27;Droid Sans&#x27;, &#x27;Helvetica Neue&#x27;, sans-serif;font-size:14px;min-height:100%;line-height:155%">
-                  <table
-                    align="center"
-                    width="100%"
-                    border="0"
-                    cellpadding="0"
-                    cellspacing="0"
-                    role="presentation"
-                    style="max-width:600px;align:center;width:100%">
-                    <tbody>
-                      <tr style="width:100%">
-                        <td>
-                          <p
-                            style="margin:0;padding:0;font-size:1em;padding-top:0.5em;padding-bottom:0.5em">
-                            Centered content
-                          </p>
-                        </td>
-                      </tr>
-                    </tbody>
-                  </table>
+                  <div class="mobile-text">
+                    <table
+                      align="center"
+                      width="100%"
+                      border="0"
+                      cellpadding="0"
+                      cellspacing="0"
+                      role="presentation"
+                      style="max-width:600px;align:center;width:100%">
+                      <tbody>
+                        <tr style="width:100%">
+                          <td>
+                            <p
+                              style="margin:0;padding:0;font-size:1em;padding-top:0.5em;padding-bottom:0.5em">
+                              Centered content
+                            </p>
+                          </td>
+                        </tr>
+                      </tbody>
+                    </table>
+                  </div>
                 </td>
               </tr>
             </tbody>
@@ -2101,6 +2111,9 @@ describe('Container Node', () => {
           <style>
             @media (prefers-color-scheme: dark){li::marker{color:#c4c4c4}}
           </style>
+          <style>
+            @media (max-width:480px){.mobile-text{font-size:16px !important}}
+          </style>
         </head>
         <body dir="ltr" lang="en">
           <!--$--><!--html--><!--head--><!--body-->
@@ -2117,25 +2130,27 @@ describe('Container Node', () => {
                   dir="ltr"
                   lang="en"
                   style="font-family:-apple-system, BlinkMacSystemFont, &#x27;Segoe UI&#x27;, &#x27;Roboto&#x27;, &#x27;Oxygen&#x27;, &#x27;Ubuntu&#x27;, &#x27;Cantarell&#x27;, &#x27;Fira Sans&#x27;, &#x27;Droid Sans&#x27;, &#x27;Helvetica Neue&#x27;, sans-serif;font-size:14px;min-height:100%;line-height:155%">
-                  <table
-                    align="left"
-                    width="100%"
-                    border="0"
-                    cellpadding="0"
-                    cellspacing="0"
-                    role="presentation"
-                    style="max-width:600px;align:left;width:100%">
-                    <tbody>
-                      <tr style="width:100%">
-                        <td>
-                          <p
-                            style="margin:0;padding:0;font-size:1em;padding-top:0.5em;padding-bottom:0.5em">
-                            Left-aligned content
-                          </p>
-                        </td>
-                      </tr>
-                    </tbody>
-                  </table>
+                  <div class="mobile-text">
+                    <table
+                      align="left"
+                      width="100%"
+                      border="0"
+                      cellpadding="0"
+                      cellspacing="0"
+                      role="presentation"
+                      style="max-width:600px;align:left;width:100%">
+                      <tbody>
+                        <tr style="width:100%">
+                          <td>
+                            <p
+                              style="margin:0;padding:0;font-size:1em;padding-top:0.5em;padding-bottom:0.5em">
+                              Left-aligned content
+                            </p>
+                          </td>
+                        </tr>
+                      </tbody>
+                    </table>
+                  </div>
                 </td>
               </tr>
             </tbody>
@@ -2187,6 +2202,9 @@ describe('Container Node', () => {
           <style>
             @media (prefers-color-scheme: dark){li::marker{color:#c4c4c4}}
           </style>
+          <style>
+            @media (max-width:480px){.mobile-text{font-size:16px !important}}
+          </style>
         </head>
         <body dir="ltr" lang="en" style="background-color:#ffffff">
           <!--$--><!--html--><!--head--><!--body-->
@@ -2203,26 +2221,28 @@ describe('Container Node', () => {
                   dir="ltr"
                   lang="en"
                   style="font-family:-apple-system, BlinkMacSystemFont, &#x27;Segoe UI&#x27;, &#x27;Roboto&#x27;, &#x27;Oxygen&#x27;, &#x27;Ubuntu&#x27;, &#x27;Cantarell&#x27;, &#x27;Fira Sans&#x27;, &#x27;Droid Sans&#x27;, &#x27;Helvetica Neue&#x27;, sans-serif;font-size:14px;min-height:100%;line-height:155%;background-color:#ffffff">
-                  <table
-                    align="center"
-                    width="100%"
-                    border="0"
-                    cellpadding="0"
-                    cellspacing="0"
-                    role="presentation"
-                    style="max-width:600px;align:center;width:100%;color:#000000;background-color:#ffffff;border-radius:0px;border-color:#000000;line-height:155%">
-                    <tbody>
-                      <tr style="width:100%">
-                        <td
-                          style="padding-top:0px;padding-right:0px;padding-bottom:0px;padding-left:0px">
-                          <p
-                            style="margin:0;padding:0;font-size:1em;padding-top:0.5em;padding-bottom:0.5em">
-                            Inside container
-                          </p>
-                        </td>
-                      </tr>
-                    </tbody>
-                  </table>
+                  <div class="mobile-text">
+                    <table
+                      align="center"
+                      width="100%"
+                      border="0"
+                      cellpadding="0"
+                      cellspacing="0"
+                      role="presentation"
+                      style="max-width:600px;align:center;width:100%;color:#000000;background-color:#ffffff;border-radius:0px;border-color:#000000;line-height:155%">
+                      <tbody>
+                        <tr style="width:100%">
+                          <td
+                            style="padding-top:0px;padding-right:0px;padding-bottom:0px;padding-left:0px">
+                            <p
+                              style="margin:0;padding:0;font-size:1em;padding-top:0.5em;padding-bottom:0.5em">
+                              Inside container
+                            </p>
+                          </td>
+                        </tr>
+                      </tbody>
+                    </table>
+                  </div>
                 </td>
               </tr>
             </tbody>

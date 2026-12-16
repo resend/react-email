@@ -8,6 +8,10 @@ import type { SerializerPlugin } from '../../core/serializer/serializer-plugin';
 import { getGlobalContent } from '../../extensions/global-content';
 import { DARK_MODE_CSS } from '../../utils/dark-mode';
 import {
+  getMobileFontSizeCss,
+  MOBILE_TEXT_CLASS,
+} from '../../utils/mobile-font-size';
+import {
   injectGlobalPlainCss,
   injectThemeCss,
   mergeCssJs,
@@ -345,6 +349,7 @@ export const EmailTheming = Extension.create<{
         BaseTemplate({ previewText, children, editor, previewMode = false }) {
           const { css: globalCss, styles, theme } = getEmailTheming(editor);
           const mergedStyles = getMergedCssJs(theme, styles);
+          const mobileCss = getMobileFontSizeCss(mergedStyles.body?.fontSize);
 
           return (
             <Html>
@@ -358,13 +363,20 @@ export const EmailTheming = Extension.create<{
                 />
 
                 {!previewMode && <style>{DARK_MODE_CSS}</style>}
+                {mobileCss && <style>{mobileCss}</style>}
                 {globalCss && <style>{globalCss}</style>}
               </Head>
               {previewText && previewText !== '' && (
                 <Preview>{previewText}</Preview>
               )}
 
-              <Body style={mergedStyles.body}>{children}</Body>
+              <Body style={mergedStyles.body}>
+                {mobileCss ? (
+                  <div className={MOBILE_TEXT_CLASS}>{children}</div>
+                ) : (
+                  children
+                )}
+              </Body>
             </Html>
           );
         },
