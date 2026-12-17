@@ -13,11 +13,39 @@ export type PreviewProps = Readonly<
 
 const PREVIEW_MAX_LENGTH = 200;
 
+const cutAtCodePoint = (text: string) => {
+  const cut = text.substring(0, PREVIEW_MAX_LENGTH);
+  return /[\uD800-\uDBFF]$/.test(cut) ? cut.slice(0, -1) : cut;
+};
+
+const cutAtGrapheme = (text: string) => {
+  let end = 0;
+  for (const { index, segment } of new Intl.Segmenter().segment(text)) {
+    if (index + segment.length > PREVIEW_MAX_LENGTH) {
+      break;
+    }
+    end = index + segment.length;
+  }
+  return end > 0 ? text.substring(0, end) : cutAtCodePoint(text);
+};
+
+const truncate = (text: string) => {
+  if (text.length <= PREVIEW_MAX_LENGTH) {
+    return text;
+  }
+
+  try {
+    return cutAtGrapheme(text);
+  } catch {
+    return cutAtCodePoint(text);
+  }
+};
+
 export const Preview = React.forwardRef<HTMLDivElement, PreviewProps>(
   ({ children = '', useTitleTag = true, ...props }, ref) => {
-    const text = (
-      Array.isArray(children) ? children.join('') : children
-    ).substring(0, PREVIEW_MAX_LENGTH);
+    const text = truncate(
+      Array.isArray(children) ? children.join('') : children,
+    );
 
     return (
       <>
