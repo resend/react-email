@@ -1,5 +1,11 @@
 # @react-email/editor
 
+## 1.9.0
+
+### Minor Changes
+
+- 589b5d3: Add a way to customize the font family from the theme through some email-safe fonts.
+
 ## 1.8.17
 
 ### Patch Changes
