@@ -158,6 +158,14 @@ export function getMergedCssJs(
     }
   }
 
+  // Outlook does not inherit the <body> font into tables, so repeat it on the container table.
+  if (merged.body?.fontFamily && !merged.container?.fontFamily) {
+    merged.container = {
+      ...merged.container,
+      fontFamily: merged.body.fontFamily,
+    };
+  }
+
   return merged;
 }
 
