@@ -1,9 +1,9 @@
 #!/usr/bin/env node
 
+import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { Command } from 'commander';
-import fse from 'fs-extra';
 import { Spinner } from 'picospinner';
 import { tree } from './tree.js';
 
@@ -11,7 +11,7 @@ const filename = fileURLToPath(import.meta.url);
 const dirname = path.dirname(filename);
 
 const packageJson = JSON.parse(
-  fse.readFileSync(path.resolve(dirname, '../package.json'), 'utf8'),
+  fs.readFileSync(path.resolve(dirname, '../package.json'), 'utf8'),
 );
 
 const getLatestVersionOfTag = async (packageName, tag) => {
@@ -62,7 +62,7 @@ const init = async (name, { tag }) => {
   const templatePath = path.resolve(dirname, '../template');
   const resolvedProjectPath = path.resolve(projectPath);
 
-  if (fse.existsSync(resolvedProjectPath)) {
+  if (fs.existsSync(resolvedProjectPath)) {
     console.error(`Project called ${projectPath} already exists!`);
     process.exit(1);
   }
@@ -72,15 +72,15 @@ const init = async (name, { tag }) => {
     : undefined;
   spinner?.start();
 
-  fse.copySync(templatePath, resolvedProjectPath, {
+  fs.cpSync(templatePath, resolvedProjectPath, {
     recursive: true,
   });
   const templatePackageJsonPath = path.resolve(
     resolvedProjectPath,
     './package.json',
   );
-  const templatePackageJson = fse.readFileSync(templatePackageJsonPath, 'utf8');
-  fse.writeFileSync(
+  const templatePackageJson = fs.readFileSync(templatePackageJsonPath, 'utf8');
+  fs.writeFileSync(
     templatePackageJsonPath,
     templatePackageJson.replaceAll(
       'INSERT_REACT_EMAIL_VERSION',
