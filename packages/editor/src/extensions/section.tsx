@@ -4,6 +4,10 @@ import type * as React from 'react';
 import { Section as ReactEmailSection } from 'react-email';
 import { EmailNode } from '../core/serializer/email-node';
 import { getTextAlignment } from '../utils/get-text-alignment';
+import {
+  hasPixelMaxWidth,
+  withOutlookMaxWidth,
+} from '../utils/outlook-max-width';
 import { inlineCssToJs } from '../utils/styles';
 
 function isSectionEmpty(node: ProseMirrorNode): boolean {
@@ -132,21 +136,23 @@ export const Section = EmailNode.create<SectionOptions>({
   renderToReactEmail({ children, node, style }) {
     const inlineStyles = inlineCssToJs(node.attrs?.style);
     const textAlign = node.attrs?.align || node.attrs?.alignment;
+    const mergedStyle = { ...style, ...inlineStyles };
+    const hasMaxWidth = hasPixelMaxWidth(mergedStyle);
 
-    return (
+    return withOutlookMaxWidth(
+      mergedStyle,
       <ReactEmailSection
         className={node.attrs?.class || undefined}
-        align={textAlign}
+        align={hasMaxWidth ? undefined : textAlign}
         style={
           {
-            ...style,
-            ...inlineStyles,
+            ...mergedStyle,
             ...getTextAlignment(textAlign),
           } as React.CSSProperties
         }
       >
         {children}
-      </ReactEmailSection>
+      </ReactEmailSection>,
     );
   },
 });
