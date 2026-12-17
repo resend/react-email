@@ -30,7 +30,7 @@ const content = `
 
 function Sidebar() {
   return (
-    <aside className="w-56 shrink-0 border-l border-(--re-border) p-3 flex flex-col gap-3 text-xs">
+    <aside className="w-56 shrink-0 border-l border-(--re-border) p-3 flex flex-col gap-3 text-xs overflow-y-auto">
       <Inspector.Root>
         <nav>
           <ol className="flex items-center gap-1 list-none m-0 p-0 mb-4">
@@ -156,8 +156,8 @@ export function FullEmailBuilder() {
         </button>
       </div>
       <EditorContext.Provider value={{ editor }}>
-        <div className="flex -mx-4 -mb-4 border-t border-(--re-border) min-h-0">
-          <div className="flex-1 min-w-0 m-4 mt-0">
+        <div className="flex -mx-4 -mb-4 border-t border-(--re-border) min-h-0 h-[480px]">
+          <div className="flex-1 min-w-0 m-4 mt-0 overflow-y-auto">
             <EditorContent
               className="p-4 pt-0 bg-white rounded-md"
               editor={editor}
