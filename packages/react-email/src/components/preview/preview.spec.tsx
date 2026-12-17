@@ -35,6 +35,41 @@ describe('<Preview> component', () => {
     );
   });
 
+  it.each([
+    ['an emoji', `${'a'.repeat(199)}🎉 Your order shipped`, 'a'.repeat(199)],
+    ['a flag', `${'a'.repeat(198)}🇺🇸 Your order shipped`, 'a'.repeat(198)],
+    ['a family', `${'a'.repeat(196)}👨‍👩‍👧 Welcome`, 'a'.repeat(196)],
+    ['a skin tone', `${'a'.repeat(198)}👍🏽 Thanks`, 'a'.repeat(198)],
+  ])('does not split %s at the length limit', async (_, text, expectedText) => {
+    const actualOutput = await render(<Preview>{text}</Preview>);
+
+    expect(actualOutput).not.toContain('\uFFFD');
+    expect(actualOutput).toContain(`<title>${expectedText}</title>`);
+  });
+
+  it('does not split an emoji when Intl.Segmenter is unavailable', async () => {
+    const segmenter = vi.spyOn(Intl, 'Segmenter').mockImplementation(() => {
+      throw new RangeError('Internal error. Icu error.');
+    });
+    try {
+      const actualOutput = await render(
+        <Preview>{`${'a'.repeat(199)}🎉 Your order shipped`}</Preview>,
+      );
+
+      expect(actualOutput).not.toContain('\uFFFD');
+      expect(actualOutput).toContain(`<title>${'a'.repeat(199)}</title>`);
+    } finally {
+      segmenter.mockRestore();
+    }
+  });
+
+  it('keeps the text when its first character is longer than the limit', async () => {
+    const text = `a${'\u0301'.repeat(300)}`;
+    const actualOutput = await render(<Preview>{text}</Preview>);
+
+    expect(actualOutput).toContain(`<title>${text.substring(0, 200)}</title>`);
+  });
+
   it('keeps the preview text out of plain text', async () => {
     const actualOutput = await render(
       <>
