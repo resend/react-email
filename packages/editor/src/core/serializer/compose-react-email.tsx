@@ -2,6 +2,7 @@ import type { Editor, JSONContent } from '@tiptap/core';
 import type { MarkType, Schema } from '@tiptap/pm/model';
 import { Fragment } from 'react';
 import { pretty, render, toPlainText } from 'react-email';
+import { resolveOutlookMaxWidthMarkers } from '../../utils/outlook-max-width';
 import { inlineCssToJs } from '../../utils/styles';
 import { DefaultBaseTemplate } from './default-base-template';
 import { EmailMark } from './email-mark';
@@ -188,7 +189,7 @@ export const composeReactEmail = async ({
   const BaseTemplate = serializerPlugin?.BaseTemplate ?? DefaultBaseTemplate;
 
   const parsedContent = parseContent(data.content);
-  const unformattedHtml = await render(
+  const renderedHtml = await render(
     <BaseTemplate
       previewText={preview}
       editor={editor}
@@ -197,6 +198,7 @@ export const composeReactEmail = async ({
       {parsedContent}
     </BaseTemplate>,
   );
+  const unformattedHtml = resolveOutlookMaxWidthMarkers(renderedHtml);
 
   const [prettyHtml, text] = await Promise.all([
     shouldPrettify ? pretty(unformattedHtml) : unformattedHtml,
