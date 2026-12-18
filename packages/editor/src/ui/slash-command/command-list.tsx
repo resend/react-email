@@ -71,6 +71,7 @@ function CommandItem({ item, selected, onSelect }: CommandItemProps) {
       data-selected={selected || undefined}
       id={id}
       onClick={onSelect}
+      onMouseDown={(e) => e.preventDefault()}
       role="option"
       tabIndex={-1}
       type="button"
