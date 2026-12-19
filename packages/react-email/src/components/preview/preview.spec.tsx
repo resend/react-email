@@ -35,6 +35,31 @@ describe('<Preview> component', () => {
     );
   });
 
+  it('does not split an emoji at the 200 character boundary', async () => {
+    const text = 'a'.repeat(198) + '🎉' + 'tail';
+    const html = await render(<Preview>{text}</Preview>);
+    const title = html.match(/<title>([\s\S]*?)<\/title>/)?.[1];
+
+    expect(title).toBe('a'.repeat(198) + '🎉');
+    expect(html).not.toContain('\uFFFD');
+  });
+
+  it('keeps a flag emoji whole at the 200 character boundary', async () => {
+    const text = 'a'.repeat(196) + '🇺🇸' + 'tail';
+    const html = await render(<Preview>{text}</Preview>);
+    const title = html.match(/<title>([\s\S]*?)<\/title>/)?.[1];
+
+    expect(title).toBe('a'.repeat(196) + '🇺🇸');
+  });
+
+  it('does not cut a ZWJ family emoji in half', async () => {
+    const text = 'a'.repeat(195) + '👨‍👩‍👧' + 'tail';
+    const html = await render(<Preview>{text}</Preview>);
+    const title = html.match(/<title>([\s\S]*?)<\/title>/)?.[1];
+
+    expect(title).toBe('a'.repeat(195));
+  });
+
   it('keeps the preview text out of plain text', async () => {
     const actualOutput = await render(
       <>

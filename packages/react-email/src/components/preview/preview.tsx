@@ -13,11 +13,50 @@ export type PreviewProps = Readonly<
 
 const PREVIEW_MAX_LENGTH = 200;
 
+/**
+ * Truncates to at most `maxLength` UTF-16 code units without splitting a grapheme,
+ * so emoji, flags and ZWJ / skin-tone sequences are never cut in half.
+ */
+export function truncatePreview(text: string, maxLength: number): string {
+  if (text.length <= maxLength) {
+    return text;
+  }
+
+  // Prefer grapheme boundaries. Intl.Segmenter can be missing or incomplete in
+  // runtimes with reduced ICU data, in which case code points still keep
+  // surrogate pairs together.
+  if (typeof Intl !== 'undefined' && typeof Intl.Segmenter === 'function') {
+    try {
+      const segmenter = new Intl.Segmenter(undefined, { granularity: 'grapheme' });
+      let result = '';
+      for (const { segment } of segmenter.segment(text)) {
+        if (result.length + segment.length > maxLength) {
+          break;
+        }
+        result += segment;
+      }
+      return result;
+    } catch {
+      // fall through to the code point fallback
+    }
+  }
+
+  let result = '';
+  for (const codePoint of text) {
+    if (result.length + codePoint.length > maxLength) {
+      break;
+    }
+    result += codePoint;
+  }
+  return result;
+}
+
 export const Preview = React.forwardRef<HTMLDivElement, PreviewProps>(
   ({ children = '', useTitleTag = true, ...props }, ref) => {
-    const text = (
-      Array.isArray(children) ? children.join('') : children
-    ).substring(0, PREVIEW_MAX_LENGTH);
+    const text = truncatePreview(
+      Array.isArray(children) ? children.join('') : children,
+      PREVIEW_MAX_LENGTH,
+    );
 
     return (
       <>
