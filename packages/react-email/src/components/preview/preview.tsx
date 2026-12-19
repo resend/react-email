@@ -14,7 +14,7 @@ export type PreviewProps = Readonly<
 const PREVIEW_MAX_LENGTH = 200;
 
 export const Preview = React.forwardRef<HTMLDivElement, PreviewProps>(
-  ({ children = '', useTitleTag = true, ...props }, ref) => {
+  ({ children = '', useTitleTag = true, style, ...props }, ref) => {
     const text = (
       Array.isArray(children) ? children.join('') : children
     ).substring(0, PREVIEW_MAX_LENGTH);
@@ -23,7 +23,10 @@ export const Preview = React.forwardRef<HTMLDivElement, PreviewProps>(
       <>
         {useTitleTag ? <title>{text}</title> : null}
         <div
+          {...props}
+          ref={ref}
           style={{
+            ...style,
             display: 'none',
             overflow: 'hidden',
             lineHeight: '1px',
@@ -32,8 +35,6 @@ export const Preview = React.forwardRef<HTMLDivElement, PreviewProps>(
             maxWidth: 0,
           }}
           data-skip-in-text={true}
-          {...props}
-          ref={ref}
         >
           {text}
           {renderWhiteSpace(text)}
