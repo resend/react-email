@@ -39,6 +39,7 @@ export const pixelBasedPreset: TailwindConfig = {
         '9xl': ['144px', { lineHeight: '1' }],
       },
       spacing: {
+        DEFAULT: '4px',
         px: '1px',
         0: '0',
         0.5: '2px',
