@@ -11,6 +11,13 @@ import { VIEW_PRESETS } from './topbar/view-size-controls';
 
 type Direction = 'north' | 'south' | 'east' | 'west';
 
+const RESIZE_KEYS = {
+  west: { grow: 'ArrowLeft', shrink: 'ArrowRight' },
+  east: { grow: 'ArrowRight', shrink: 'ArrowLeft' },
+  north: { grow: 'ArrowUp', shrink: 'ArrowDown' },
+  south: { grow: 'ArrowDown', shrink: 'ArrowUp' },
+};
+
 type ResizableWrapperProps = {
   width: number;
   height: number;
@@ -76,6 +83,44 @@ export const ResizableWrapper = ({
     setDirection(null);
     onResizeEnd?.();
   }, []);
+
+  const handleKeyDown = (event: React.KeyboardEvent, direction: Direction) => {
+    if (event.altKey || event.ctrlKey || event.metaKey) {
+      return;
+    }
+
+    const isHorizontal = direction === 'east' || direction === 'west';
+    const size = isHorizontal ? width : height;
+    const min = isHorizontal ? minWidth : minHeight;
+    const max = isHorizontal ? maxWidth : maxHeight;
+
+    const { grow, shrink } = RESIZE_KEYS[direction];
+    const step = event.shiftKey ? 10 : 1;
+    let nextSize: number;
+    switch (event.key) {
+      case shrink:
+        nextSize = size - step;
+        break;
+      case grow:
+        nextSize = size + step;
+        break;
+      case 'Home':
+        nextSize = min;
+        break;
+      case 'End':
+        nextSize = max;
+        break;
+      default:
+        return;
+    }
+
+    event.preventDefault();
+    nextSize = Math.min(Math.max(nextSize, min), max);
+    if (nextSize !== size && Number.isFinite(nextSize)) {
+      onResize(nextSize, direction);
+      onResizeEnd?.();
+    }
+  };
 
   const handleStartResizing = (direction: Direction) => {
     mouseMoveListener.current = (event) => {
@@ -187,6 +232,7 @@ export const ResizableWrapper = ({
           className="-translate-x-1/2 -translate-y-1/2 absolute top-1/2 -left-2 cursor-w-resize p-2 [user-drag:none]"
           onDragStart={(event) => event.preventDefault()}
           draggable="false"
+          onKeyDown={(event) => handleKeyDown(event, 'west')}
           onMouseDown={() => {
             handleStartResizing('west');
           }}
@@ -207,6 +253,7 @@ export const ResizableWrapper = ({
           onDragStart={(event) => event.preventDefault()}
           className="translate-x-1/2 -translate-y-1/2 absolute top-1/2 -right-2 cursor-e-resize p-2 [user-drag:none]"
           draggable="false"
+          onKeyDown={(event) => handleKeyDown(event, 'east')}
           onMouseDown={() => {
             handleStartResizing('east');
           }}
@@ -221,12 +268,14 @@ export const ResizableWrapper = ({
         </div>
         <div
           aria-label="resize-north"
+          aria-orientation="vertical"
           aria-valuenow={height}
           aria-valuemin={minHeight}
           aria-valuemax={maxHeight}
           onDragStart={(event) => event.preventDefault()}
           className="-translate-x-1/2 -translate-y-1/2 absolute -top-2 left-1/2 cursor-n-resize p-2 [user-drag:none]"
           draggable="false"
+          onKeyDown={(event) => handleKeyDown(event, 'north')}
           onMouseDown={() => {
             handleStartResizing('north');
           }}
@@ -241,12 +290,14 @@ export const ResizableWrapper = ({
         </div>
         <div
           aria-label="resize-south"
+          aria-orientation="vertical"
           aria-valuenow={height}
           aria-valuemin={minHeight}
           aria-valuemax={maxHeight}
           onDragStart={(event) => event.preventDefault()}
           className="-translate-x-1/2 translate-y-1/2 absolute -bottom-2 left-1/2 cursor-s-resize p-2 [user-drag:none]"
           draggable="false"
+          onKeyDown={(event) => handleKeyDown(event, 'south')}
           onMouseDown={() => {
             handleStartResizing('south');
           }}
