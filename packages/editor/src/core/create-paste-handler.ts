@@ -40,11 +40,11 @@ export function createPasteHandler({
 
       const sanitizedHtml = sanitizePastedHtml(html);
 
-      // Parse where the paste lands, so a copied container or theme is dropped.
       const dom = new window.DOMParser().parseFromString(
         sanitizedHtml,
         'text/html',
       );
+      // Parse where the paste lands, so a copied container or theme is dropped.
       const node = DOMParser.fromSchema(view.state.schema).parse(dom.body, {
         context: view.state.selection.$from,
       });
