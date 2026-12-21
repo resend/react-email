@@ -1,6 +1,4 @@
-import type { Extensions } from '@tiptap/core';
-import { generateJSON } from '@tiptap/html';
-import type { Slice } from '@tiptap/pm/model';
+import { DOMParser, type Slice } from '@tiptap/pm/model';
 import type { EditorView } from '@tiptap/pm/view';
 import { sanitizePastedHtml } from '../utils/paste-sanitizer';
 
@@ -11,11 +9,9 @@ export type PasteHandler = (
 
 export function createPasteHandler({
   onPaste,
-  extensions,
 }: {
   onPaste?: PasteHandler;
-  extensions: Extensions;
-}) {
+} = {}) {
   return (view: EditorView, event: ClipboardEvent, slice: Slice): boolean => {
     const text = event.clipboardData?.getData('text/plain');
 
@@ -45,10 +41,13 @@ export function createPasteHandler({
       const sanitizedHtml = sanitizePastedHtml(html);
 
       // Parse where the paste lands, so a copied container or theme is dropped.
-      const jsonContent = generateJSON(sanitizedHtml, extensions, {
+      const dom = new window.DOMParser().parseFromString(
+        sanitizedHtml,
+        'text/html',
+      );
+      const node = DOMParser.fromSchema(view.state.schema).parse(dom.body, {
         context: view.state.selection.$from,
       });
-      const node = view.state.schema.nodeFromJSON(jsonContent);
 
       const transaction = view.state.tr.replaceSelectionWith(node, false);
       view.dispatch(transaction);

@@ -1279,7 +1279,7 @@ describe('Container Node', () => {
     return new Editor({
       content,
       extensions,
-      editorProps: { handlePaste: createPasteHandler({ extensions }) },
+      editorProps: { handlePaste: createPasteHandler() },
     });
   }
 

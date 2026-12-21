@@ -1,11 +1,13 @@
 import { type AnyExtension, Extension } from '@tiptap/core';
 import type { BlockquoteOptions } from '@tiptap/extension-blockquote';
-import type { BulletListOptions } from '@tiptap/extension-bullet-list';
 import type { CodeOptions } from '@tiptap/extension-code';
 import type { HardBreakOptions } from '@tiptap/extension-hard-break';
 import type { ItalicOptions } from '@tiptap/extension-italic';
-import type { ListItemOptions } from '@tiptap/extension-list-item';
-import type { OrderedListOptions } from '@tiptap/extension-ordered-list';
+import type {
+  BulletListOptions,
+  ListItemOptions,
+  OrderedListOptions,
+} from '@tiptap/extension-list';
 import type { ParagraphOptions } from '@tiptap/extension-paragraph';
 import type { StrikeOptions } from '@tiptap/extension-strike';
 import { UndoRedo, type UndoRedoOptions } from '@tiptap/extensions';
