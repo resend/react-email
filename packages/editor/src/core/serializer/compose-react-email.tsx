@@ -197,7 +197,7 @@ export const composeReactEmail = async ({
   const BaseTemplate = serializerPlugin?.BaseTemplate ?? DefaultBaseTemplate;
 
   const parsedContent = parseContent(data.content);
-  const unformattedHtml = await render(
+  const renderedHtml = await render(
     <BaseTemplate
       previewText={preview}
       editor={editor}
@@ -206,6 +206,8 @@ export const composeReactEmail = async ({
       {parsedContent}
     </BaseTemplate>,
   );
+
+  const unformattedHtml = renderedHtml.replaceAll('\u00A0', '&nbsp;');
 
   const [prettyHtml, text] = await Promise.all([
     shouldPrettify ? pretty(unformattedHtml) : unformattedHtml,

@@ -309,7 +309,10 @@ describe('Repeated spaces', () => {
     const editor = createEditorWithContent(content);
     const result = await composeReactEmail({ editor, preview: '' });
 
-    expect(result.html).toContain('TOTAL\u00A0\u00A0 $14.99 and one space');
+    expect(result.html).toContain('TOTAL&nbsp;&nbsp; $14.99 and one space');
+    expect(result.unformattedHtml).toContain(
+      'TOTAL&nbsp;&nbsp; $14.99 and one space',
+    );
   });
 });
 
@@ -743,7 +746,7 @@ describe('Blank lines the canvas shows', () => {
       { type: 'paragraph', content: [{ type: 'text', text: 'After' }] },
     ]);
 
-    expect(html).toMatch(/<p[^>]*> {2}<br\/><\/p>/);
+    expect(html).toMatch(/<p[^>]*>&nbsp; <br\/><\/p>/);
   });
 
   it('keeps the empty paragraph of an empty bullet', async () => {
