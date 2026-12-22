@@ -1,5 +1,7 @@
-import type { BulletListOptions } from '@tiptap/extension-bullet-list';
-import BulletListBase from '@tiptap/extension-bullet-list';
+import {
+  BulletList as BulletListBase,
+  type BulletListOptions,
+} from '@tiptap/extension-list';
 import { EmailNode } from '../core/serializer/email-node';
 import { inlineCssToJs } from '../utils/styles';
 

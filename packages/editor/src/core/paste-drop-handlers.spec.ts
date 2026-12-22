@@ -60,7 +60,6 @@ describe('createPasteHandler', () => {
     const preventDefault = vi.fn();
     const handler = createPasteHandler({
       onPaste: () => false,
-      extensions: [],
     });
     const handled = handler(
       {

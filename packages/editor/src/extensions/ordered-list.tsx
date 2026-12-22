@@ -1,5 +1,7 @@
-import type { OrderedListOptions } from '@tiptap/extension-ordered-list';
-import OrderedListBase from '@tiptap/extension-ordered-list';
+import {
+  OrderedList as OrderedListBase,
+  type OrderedListOptions,
+} from '@tiptap/extension-list';
 import { EmailNode } from '../core/serializer/email-node';
 import { inlineCssToJs } from '../utils/styles';
 
