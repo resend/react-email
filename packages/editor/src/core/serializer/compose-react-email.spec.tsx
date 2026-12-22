@@ -811,38 +811,6 @@ describe('max-width blocks', () => {
     expect(unformattedHtml).toMatch(/<div[^>]*max-width:320px/);
   });
 
-  it('wraps paragraphs and headings with a pixel max-width for Outlook', async () => {
-    const ed = createEditorWithContent(
-      docWithGlobalContent([
-        {
-          type: 'heading',
-          attrs: {
-            level: 2,
-            style:
-              'width:100%;max-width:400px;margin-left:auto;margin-right:auto',
-          },
-          content: [{ type: 'text', text: 'Title' }],
-        },
-        {
-          type: 'paragraph',
-          attrs: {
-            style: 'width:100%;max-width:336px;margin-left:0;margin-right:auto',
-          },
-          content: [{ type: 'text', text: 'Slogan' }],
-        },
-      ]),
-    );
-
-    const { unformattedHtml } = await composeReactEmail({ editor: ed });
-
-    expect(unformattedHtml).toMatch(
-      /<!--\[if mso\]><table role="presentation" align="center" width="400"[^>]*><tr><td><!\[endif\]--><h2[^>]*max-width:400px/,
-    );
-    expect(unformattedHtml).toMatch(
-      /<!--\[if mso\]><table role="presentation" align="left" width="336"[^>]*><tr><td><!\[endif\]--><p[^>]*max-width:336px[^>]*>Slogan<\/p><!--\[if mso\]><\/td><\/tr><\/table><!\[endif\]-->/,
-    );
-  });
-
   it('leaves sections without a pixel max-width unchanged', async () => {
     const ed = createEditorWithContent(
       docWithGlobalContent([

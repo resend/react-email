@@ -12,7 +12,6 @@ import {
 } from '@tiptap/react';
 import { EmailNode } from '../core';
 import { getTextAlignment } from '../utils/get-text-alignment';
-import { withOutlookMaxWidth } from '../utils/outlook-max-width';
 import { inlineCssToJs } from '../utils/styles';
 import { withVisibleLineBreaks } from '../utils/visible-line-breaks';
 
@@ -52,20 +51,18 @@ export const Heading: EmailNode<TipTapHeadingOptions, any> = EmailNode.from(
   }),
   ({ children, node, style }) => {
     const level = node.attrs?.level ?? 1;
-    const mergedStyle = {
-      ...style,
-      ...inlineCssToJs(node.attrs?.style),
-      ...getTextAlignment(node.attrs?.align ?? node.attrs?.alignment),
-    };
-    return withOutlookMaxWidth(
-      mergedStyle,
+    return (
       <EmailHeading
         as={`h${level}` as 'h1' | 'h2' | 'h3'}
         className={node.attrs?.class || undefined}
-        style={mergedStyle}
+        style={{
+          ...style,
+          ...inlineCssToJs(node.attrs?.style),
+          ...getTextAlignment(node.attrs?.align ?? node.attrs?.alignment),
+        }}
       >
         {withVisibleLineBreaks(node, children)}
-      </EmailHeading>,
+      </EmailHeading>
     );
   },
 );
