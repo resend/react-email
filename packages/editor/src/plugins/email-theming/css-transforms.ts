@@ -196,16 +196,16 @@ export function injectGlobalPlainCss(
     document.head.appendChild(styleElement);
   }
 
+  const { hoisted, scoped } = splitTopLevelAtRules(css);
   // Remove CSS within @media (prefers-color-scheme: dark) blocks
-  const cleanedCSS = css.replace(
-    /@media\s?\(prefers-color-scheme:\s?dark\)\s?{([\s\S]+?})\s*}/g,
-    '',
-  );
+  const cleanedCSS = scoped
+    .replace(
+      /@media\s?\(prefers-color-scheme:\s?dark\)\s?{([\s\S]+?})\s*}/g,
+      '',
+    )
+    .trim();
 
-  const { hoisted, scoped } = splitTopLevelAtRules(cleanedCSS);
-  const scopedCss = scoped.trim()
-    ? `:where(${container}) { ${scoped.trim()} }`
-    : '';
+  const scopedCss = cleanedCSS ? `:where(${container}) { ${cleanedCSS} }` : '';
   styleElement.textContent = hoisted
     ? `${hoisted}\n${scopedCss}`.trim()
     : scopedCss;
@@ -233,7 +233,7 @@ function skipString(css: string, start: number): number {
   return i + 1;
 }
 
-function endOfAtRule(css: string, start: number): number {
+function endOfAtRule(css: string, start: number): number | null {
   let depth = 0;
   let parens = 0;
   let i = start;
@@ -273,7 +273,7 @@ function endOfAtRule(css: string, start: number): number {
     }
     i++;
   }
-  return css.length;
+  return null;
 }
 
 export function splitTopLevelAtRules(css: string): {
@@ -285,6 +285,7 @@ export function splitTopLevelAtRules(css: string): {
   let depth = 0;
   let i = 0;
   let chunkStart = 0;
+  let canImport = true;
 
   while (i < css.length) {
     const char = css[i];
@@ -307,14 +308,28 @@ export function splitTopLevelAtRules(css: string): {
       depth--;
     } else if (char === '@' && depth === 0) {
       const name = /^@([-\w]+)/.exec(css.slice(i))?.[1]?.toLowerCase();
-      if (name && HOISTED_AT_RULES.has(name)) {
-        const end = endOfAtRule(css, i);
+      const end = endOfAtRule(css, i);
+      if (end === null) {
+        break;
+      }
+      if (name === 'layer' && css[end - 1] === ';') {
+        i = end;
+        continue;
+      }
+      if (
+        name &&
+        HOISTED_AT_RULES.has(name) &&
+        (name !== 'import' || canImport)
+      ) {
         scoped += css.slice(chunkStart, i);
         hoisted.push(css.slice(i, end).trim());
         i = end;
         chunkStart = end;
         continue;
       }
+    }
+    if (char.trim()) {
+      canImport = false;
     }
     i++;
   }

@@ -638,6 +638,17 @@ h1 { font-family: "Instrument Serif", serif; }`,
     );
   });
 
+  it('ignores an @import after a dark mode block it strips', () => {
+    injectGlobalPlainCss(
+      '@media (prefers-color-scheme: dark) { h1 { color: white; } }\n@import "a.css";',
+      { styleId: STYLE_ID, scopeSelector: SCOPE },
+    );
+
+    expect(document.getElementById(STYLE_ID)?.textContent).toBe(
+      `:where(${SCOPE}) { @import "a.css"; }`,
+    );
+  });
+
   it('keeps @media rules scoped, since nesting supports them', () => {
     injectGlobalPlainCss('@media (max-width: 600px) { .foo { color: red; } }', {
       styleId: STYLE_ID,
@@ -683,6 +694,35 @@ describe('splitTopLevelAtRules', () => {
     const css = '@font-palette-values --brand { font-family: A; }';
 
     expect(splitTopLevelAtRules(css)).toEqual({ hoisted: css, scoped: '' });
+  });
+
+  it.each([
+    '@import',
+    '@import url("https://fonts.example.com/serif.css")',
+    '@font-face',
+    '@font-face { font-family: A;',
+    '@keyframes fade',
+  ])('leaves an unfinished %s in place', (unfinished) => {
+    const css = `h1 { color: red; }\n${unfinished}`;
+
+    expect(splitTopLevelAtRules(css)).toEqual({ hoisted: '', scoped: css });
+  });
+
+  it('leaves an @import after a style rule in place, since browsers ignore it', () => {
+    const css = 'h1 { color: red; }\n@import "a.css";';
+
+    expect(splitTopLevelAtRules(css)).toEqual({ hoisted: '', scoped: css });
+  });
+
+  it('hoists an @import after comments, other imports and @layer statements', () => {
+    expect(
+      splitTopLevelAtRules(
+        '/* fonts */ @layer base; @import "a.css"; @import "b.css"; h1 { color: red; }',
+      ),
+    ).toEqual({
+      hoisted: '@import "a.css";\n@import "b.css";',
+      scoped: '/* fonts */ @layer base;   h1 { color: red; }',
+    });
   });
 
   it('leaves css without hoistable at-rules untouched', () => {
