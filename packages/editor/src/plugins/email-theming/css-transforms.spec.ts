@@ -3,6 +3,7 @@ import {
   injectGlobalPlainCss,
   injectThemeCss,
   mergeCssJs,
+  splitTopLevelAtRules,
   transformToCssJs,
 } from './css-transforms';
 import { DEFAULT_INBOX_FONT_SIZE_PX } from './themes';
@@ -635,5 +636,129 @@ describe('prototype pollution resistance', () => {
     const merged = mergeCssJs({} as CssJs, hostile);
 
     expect(merged.body).toEqual({ color: 'blue' });
+  });
+});
+
+describe('injectGlobalPlainCss at-rules', () => {
+  const STYLE_ID = 'inject-global-plain-css-at-rules-test';
+  const SCOPE = '.editor-scope';
+
+  afterEach(() => {
+    document.getElementById(STYLE_ID)?.remove();
+  });
+
+  it('keeps @font-face and @import outside the scope so they apply', () => {
+    injectGlobalPlainCss(
+      `@import url("https://fonts.example.com/serif.css");
+@font-face { font-family: "Instrument Serif"; src: url("a.woff2") format("woff2"); }
+h1 { font-family: "Instrument Serif", serif; }`,
+      { styleId: STYLE_ID, scopeSelector: SCOPE },
+    );
+
+    expect(document.getElementById(STYLE_ID)?.textContent).toBe(
+      `@import url("https://fonts.example.com/serif.css");
+@font-face { font-family: "Instrument Serif"; src: url("a.woff2") format("woff2"); }
+:where(${SCOPE}) { h1 { font-family: "Instrument Serif", serif; } }`,
+    );
+  });
+
+  it('ignores an @import after a dark mode block it strips', () => {
+    injectGlobalPlainCss(
+      '@media (prefers-color-scheme: dark) { h1 { color: white; } }\n@import "a.css";',
+      { styleId: STYLE_ID, scopeSelector: SCOPE },
+    );
+
+    expect(document.getElementById(STYLE_ID)?.textContent).toBe(
+      `:where(${SCOPE}) { @import "a.css"; }`,
+    );
+  });
+
+  it('keeps @media rules scoped, since nesting supports them', () => {
+    injectGlobalPlainCss('@media (max-width: 600px) { .foo { color: red; } }', {
+      styleId: STYLE_ID,
+      scopeSelector: SCOPE,
+    });
+
+    expect(document.getElementById(STYLE_ID)?.textContent).toBe(
+      `:where(${SCOPE}) { @media (max-width: 600px) { .foo { color: red; } } }`,
+    );
+  });
+});
+
+describe('splitTopLevelAtRules', () => {
+  it('ignores braces and at-signs inside strings and comments', () => {
+    const css = `.a::before { content: "@font-face {"; } /* @import "x"; */
+@keyframes spin { from { transform: rotate(0); } to { transform: rotate(1turn); } }`;
+
+    expect(splitTopLevelAtRules(css)).toEqual({
+      hoisted:
+        '@keyframes spin { from { transform: rotate(0); } to { transform: rotate(1turn); } }',
+      scoped: `.a::before { content: "@font-face {"; } /* @import "x"; */
+`,
+    });
+  });
+
+  it('leaves escaped at-signs in selectors in place', () => {
+    const css = '.\\@font-face { color: red; }';
+
+    expect(splitTopLevelAtRules(css)).toEqual({ hoisted: '', scoped: css });
+  });
+
+  it('keeps semicolons inside an unquoted import url', () => {
+    const css =
+      '@import url(https://fonts.example.com/css?family=A;B);\n.a { color: red; }';
+
+    expect(splitTopLevelAtRules(css)).toEqual({
+      hoisted: '@import url(https://fonts.example.com/css?family=A;B);',
+      scoped: '\n.a { color: red; }',
+    });
+  });
+
+  it('hoists font-palette-values', () => {
+    const css = '@font-palette-values --brand { font-family: A; }';
+
+    expect(splitTopLevelAtRules(css)).toEqual({ hoisted: css, scoped: '' });
+  });
+
+  it.each([
+    '@import',
+    '@import url("https://fonts.example.com/serif.css")',
+    '@font-face',
+    '@font-face { font-family: A;',
+    '@keyframes fade',
+  ])('leaves an unfinished %s in place', (unfinished) => {
+    const css = `h1 { color: red; }\n${unfinished}`;
+
+    expect(splitTopLevelAtRules(css)).toEqual({ hoisted: '', scoped: css });
+  });
+
+  it('leaves an @import after a style rule in place, since browsers ignore it', () => {
+    const css = 'h1 { color: red; }\n@import "a.css";';
+
+    expect(splitTopLevelAtRules(css)).toEqual({ hoisted: '', scoped: css });
+  });
+
+  it('hoists an @import after comments, other imports and @layer statements', () => {
+    expect(
+      splitTopLevelAtRules(
+        '/* fonts */ @layer base; @import "a.css"; @import "b.css"; h1 { color: red; }',
+      ),
+    ).toEqual({
+      hoisted: '@import "a.css";\n@import "b.css";',
+      scoped: '/* fonts */ @layer base;   h1 { color: red; }',
+    });
+  });
+
+  it('scans a long unknown at-rule once', () => {
+    const css = `${'@'.repeat(150_000)};`;
+
+    expect(splitTopLevelAtRules(css)).toEqual({ hoisted: '', scoped: css });
+  });
+
+  it('leaves css without hoistable at-rules untouched', () => {
+    expect(splitTopLevelAtRules('.a { color: red; }')).toEqual({
+      hoisted: '',
+      scoped: '.a { color: red; }',
+    });
   });
 });
