@@ -7,6 +7,7 @@ export const isComponent = (
     (typeof element.type === 'function' ||
       // @ts-expect-error - we know this is a component that may have a render function
       element.type.render !== undefined) &&
-    !(elementMarker in (element.type as object))
+    !(elementMarker in (element.type as object)) &&
+    !(element.type as React.ComponentClass).prototype?.isReactComponent
   );
 };
