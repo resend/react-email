@@ -312,10 +312,6 @@ export function splitTopLevelAtRules(css: string): {
       if (end === null) {
         break;
       }
-      if (name === 'layer' && css[end - 1] === ';') {
-        i = end;
-        continue;
-      }
       if (
         name &&
         HOISTED_AT_RULES.has(name) &&
@@ -323,10 +319,12 @@ export function splitTopLevelAtRules(css: string): {
       ) {
         scoped += css.slice(chunkStart, i);
         hoisted.push(css.slice(i, end).trim());
-        i = end;
         chunkStart = end;
-        continue;
+      } else if (name !== 'layer' || css[end - 1] !== ';') {
+        canImport = false;
       }
+      i = end;
+      continue;
     }
     if (char.trim()) {
       canImport = false;

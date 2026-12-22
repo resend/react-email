@@ -725,6 +725,12 @@ describe('splitTopLevelAtRules', () => {
     });
   });
 
+  it('scans a long unknown at-rule once', () => {
+    const css = `${'@'.repeat(150_000)};`;
+
+    expect(splitTopLevelAtRules(css)).toEqual({ hoisted: '', scoped: css });
+  });
+
   it('leaves css without hoistable at-rules untouched', () => {
     expect(splitTopLevelAtRules('.a { color: red; }')).toEqual({
       hoisted: '',
