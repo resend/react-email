@@ -297,6 +297,63 @@ describe('Text marks', () => {
   });
 });
 
+describe('Repeated spaces', () => {
+  it('keeps the spaces the canvas shows, since email clients collapse them', async () => {
+    const content = docWithGlobalContent([
+      {
+        type: 'paragraph',
+        content: [{ type: 'text', text: 'TOTAL   $14.99 and one space' }],
+      },
+    ]);
+
+    const editor = createEditorWithContent(content);
+    const result = await composeReactEmail({ editor, preview: '' });
+
+    expect(result.html).toContain('TOTAL&nbsp;&nbsp; $14.99 and one space');
+    expect(result.unformattedHtml).toContain(
+      'TOTAL&nbsp;&nbsp; $14.99 and one space',
+    );
+  });
+
+  it('leaves the plain text and other non-breaking spaces as they were', async () => {
+    const content = docWithGlobalContent([
+      {
+        type: 'paragraph',
+        content: [{ type: 'text', text: 'TOTAL   $14.99 10\u00A0kg' }],
+      },
+    ]);
+
+    const editor = createEditorWithContent(content);
+    const result = await composeReactEmail({ editor, preview: 'Receipt' });
+
+    expect(result.text).toBe('TOTAL $14.99 10\u00A0kg');
+    expect(result.unformattedHtml).toContain(
+      'TOTAL&nbsp;&nbsp; $14.99 10\u00A0kg',
+    );
+    expect(result.unformattedHtml.match(/&nbsp;/g)).toHaveLength(2);
+  });
+
+  it('does not rewrite non-breaking spaces in custom CSS', async () => {
+    const css = '.x::before{content:"\u00A0→\u00A0"}';
+    const editor = createEditorWithContent(
+      {
+        type: 'doc',
+        content: [
+          {
+            type: 'globalContent',
+            attrs: { data: { styles: basicTheme, theme: 'basic', css } },
+          },
+          { type: 'paragraph', content: [{ type: 'text', text: 'Hello' }] },
+        ],
+      },
+      [EmailTheming],
+    );
+    const result = await composeReactEmail({ editor, preview: '' });
+
+    expect(result.unformattedHtml).toContain('content:"\u00A0→\u00A0"');
+  });
+});
+
 describe('StarterKit node wrappers', () => {
   it('renders bullet lists using the extension renderer', async () => {
     const content = docWithGlobalContent([
@@ -727,7 +784,7 @@ describe('Blank lines the canvas shows', () => {
       { type: 'paragraph', content: [{ type: 'text', text: 'After' }] },
     ]);
 
-    expect(html).toMatch(/<p[^>]*> {2}<br\/><\/p>/);
+    expect(html).toMatch(/<p[^>]*>&nbsp; <br\/><\/p>/);
   });
 
   it('keeps the empty paragraph of an empty bullet', async () => {

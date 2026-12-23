@@ -10,6 +10,16 @@ import type { SerializerPlugin } from './serializer-plugin';
 
 const KEEP_LONE_EMPTY_PARAGRAPH = new Set(['listItem', 'div']);
 
+const REPEATED_SPACES = / {2,}/g;
+const KEPT_SPACE = '\uFDD0';
+
+function keepRepeatedSpaces(text: string) {
+  return text.replace(
+    REPEATED_SPACES,
+    (spaces) => `${KEPT_SPACE.repeat(spaces.length - 1)} `,
+  );
+}
+
 const NODES_WITH_INCREMENTED_CHILD_DEPTH = new Set([
   'bulletList',
   'orderedList',
@@ -136,7 +146,7 @@ export const composeReactEmail = async ({
         : depth;
 
       let renderedNode: React.ReactNode = node.text ? (
-        node.text
+        keepRepeatedSpaces(node.text)
       ) : (
         <NodeComponent
           node={
@@ -188,7 +198,7 @@ export const composeReactEmail = async ({
   const BaseTemplate = serializerPlugin?.BaseTemplate ?? DefaultBaseTemplate;
 
   const parsedContent = parseContent(data.content);
-  const unformattedHtml = await render(
+  const renderedHtml = await render(
     <BaseTemplate
       previewText={preview}
       editor={editor}
@@ -198,9 +208,11 @@ export const composeReactEmail = async ({
     </BaseTemplate>,
   );
 
+  const unformattedHtml = renderedHtml.replaceAll(KEPT_SPACE, '&nbsp;');
+
   const [prettyHtml, text] = await Promise.all([
     shouldPrettify ? pretty(unformattedHtml) : unformattedHtml,
-    toPlainText(unformattedHtml),
+    toPlainText(renderedHtml.replaceAll(KEPT_SPACE, ' ')),
   ]);
 
   return { html: prettyHtml, text, unformattedHtml };
