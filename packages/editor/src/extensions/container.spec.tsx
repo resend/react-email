@@ -316,7 +316,7 @@ describe('Container Node', () => {
                           <td
                             style="padding-top:0px;padding-right:0px;padding-bottom:0px;padding-left:0px">
                             <p
-                              style="margin:0;padding:0;font-size:1em;padding-top:0.5em;padding-bottom:0.5em">
+                              style="margin:0;padding:0;font-size:1em;padding-top:0.5em;padding-bottom:0.5em;mso-margin-top-alt:0.5em;mso-margin-bottom-alt:0.5em">
                               Hello world
                             </p>
                           </td>
@@ -2020,7 +2020,7 @@ describe('Container Node', () => {
                         <tr style="width:100%">
                           <td>
                             <p
-                              style="margin:0;padding:0;font-size:1em;padding-top:0.5em;padding-bottom:0.5em">
+                              style="margin:0;padding:0;font-size:1em;padding-top:0.5em;padding-bottom:0.5em;mso-margin-top-alt:0.5em;mso-margin-bottom-alt:0.5em">
                               Centered content
                             </p>
                           </td>
@@ -2143,7 +2143,7 @@ describe('Container Node', () => {
                         <tr style="width:100%">
                           <td>
                             <p
-                              style="margin:0;padding:0;font-size:1em;padding-top:0.5em;padding-bottom:0.5em">
+                              style="margin:0;padding:0;font-size:1em;padding-top:0.5em;padding-bottom:0.5em;mso-margin-top-alt:0.5em;mso-margin-bottom-alt:0.5em">
                               Left-aligned content
                             </p>
                           </td>
@@ -2235,7 +2235,7 @@ describe('Container Node', () => {
                           <td
                             style="padding-top:0px;padding-right:0px;padding-bottom:0px;padding-left:0px">
                             <p
-                              style="margin:0;padding:0;font-size:1em;padding-top:0.5em;padding-bottom:0.5em">
+                              style="margin:0;padding:0;font-size:1em;padding-top:0.5em;padding-bottom:0.5em;mso-margin-top-alt:0.5em;mso-margin-bottom-alt:0.5em">
                               Inside container
                             </p>
                           </td>
