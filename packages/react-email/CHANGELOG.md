@@ -1,5 +1,11 @@
 # react-email
 
+## 6.11.22
+
+### Patch Changes
+
+- ee14bba: Fix `<Tailwind>` dropping borders, dividers, and shadows in non-inline styles, such as responsive variants.
+
 ## 6.11.21
 
 ### Patch Changes

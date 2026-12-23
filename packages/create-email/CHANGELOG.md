@@ -1,5 +1,11 @@
 # create-email
 
+## 1.2.9
+
+### Patch Changes
+
+- c8e3876: Remove the `fs-extra` dependency.
+
 ## 1.2.8
 
 ### Patch Changes
