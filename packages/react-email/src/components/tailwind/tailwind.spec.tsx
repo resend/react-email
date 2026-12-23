@@ -522,6 +522,114 @@ describe('Tailwind component', () => {
     expect(await render(defaults)).toBe(before);
   });
 
+  it('recovers on later renders after an unconvertible arbitrary color throws', async () => {
+    const config: TailwindConfig = {
+      theme: { extend: { spacing: { 'issue-3994-arbitrary': '1px' } } },
+    };
+
+    const valid = await render(
+      <Tailwind config={config}>
+        <Button className="bg-[#0f766e] text-white">Open</Button>
+      </Tailwind>,
+    );
+
+    await expect(
+      render(
+        <Tailwind config={config}>
+          <Button className="bg-[oklch(62%_19%_260)] text-white">Open</Button>
+        </Tailwind>,
+      ),
+    ).rejects.toThrow(
+      'Could not determine the parameters of an oklch() function.',
+    );
+
+    expect(
+      await render(
+        <Tailwind config={config}>
+          <Button className="bg-[#0f766e] text-white">Open</Button>
+        </Tailwind>,
+      ),
+    ).toBe(valid);
+  });
+
+  it('recovers on later renders after an unconvertible config color throws', async () => {
+    const config: TailwindConfig = {
+      theme: {
+        extend: {
+          colors: {
+            'issue-3994-bad': 'rgb(var(--brand))',
+            'issue-3994-good': '#0f766e',
+          },
+        },
+      },
+    };
+
+    await expect(
+      render(
+        <Tailwind config={config}>
+          <Button className="bg-issue-3994-bad text-white">Open</Button>
+        </Tailwind>,
+      ),
+    ).rejects.toThrow(
+      'Could not determine the parameters of an rgb() function.',
+    );
+
+    const html = await render(
+      <Tailwind config={config}>
+        <Button className="bg-issue-3994-good text-white">Open</Button>
+      </Tailwind>,
+    );
+    expect(html).toContain('background-color:rgb(15,118,110)');
+  });
+
+  it('recovers on later renders after an unconvertible theme variable color throws', async () => {
+    const theme =
+      '@theme { --color-issue-3994-bad: rgb(var(--brand)); --color-issue-3994-good: #0f766e; }';
+
+    await expect(
+      render(
+        <Tailwind theme={theme}>
+          <Button className="bg-issue-3994-bad text-white">Open</Button>
+        </Tailwind>,
+      ),
+    ).rejects.toThrow(
+      'Could not determine the parameters of an rgb() function.',
+    );
+
+    const html = await render(
+      <Tailwind theme={theme}>
+        <Button className="bg-issue-3994-good text-white">Open</Button>
+      </Tailwind>,
+    );
+    expect(html).toContain('background-color:rgb(15,118,110)');
+  });
+
+  it('recovers on later renders after an unconvertible responsive color throws', async () => {
+    const config: TailwindConfig = {
+      theme: { extend: { spacing: { 'issue-3994-responsive': '1px' } } },
+    };
+
+    await expect(
+      render(
+        <Tailwind config={config}>
+          <Head />
+          <Button className="md:bg-[oklch(62%_19%_260)] text-white">
+            Open
+          </Button>
+        </Tailwind>,
+      ),
+    ).rejects.toThrow(
+      'Could not determine the parameters of an oklch() function.',
+    );
+
+    const html = await render(
+      <Tailwind config={config}>
+        <Button className="bg-[#0f766e] text-white">Open</Button>
+      </Tailwind>,
+    );
+    expect(html).toContain('background-color:rgb(15,118,110)');
+  });
+
   it('does not use hover shadow colors for the inline default', async () => {
     const html = await render(
       <Tailwind>

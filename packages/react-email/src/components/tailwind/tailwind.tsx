@@ -1,11 +1,19 @@
-import { type CssNode, generate, List, type StyleSheet } from 'css-tree';
+import {
+  type CssNode,
+  generate,
+  List,
+  type Rule,
+  type StyleSheet,
+} from 'css-tree';
 import * as React from 'react';
 import type { Config } from 'tailwindcss';
 import { useSuspensedPromise } from './hooks/use-suspended-promise.js';
-import { sanitizeStyleSheet } from './sanitize-stylesheet.js';
 import { downlevelForEmailClients } from './utils/css/downlevel-for-email-clients.js';
 import { extractRulesPerClass } from './utils/css/extract-rules-per-class.js';
 import { getCustomProperties } from './utils/css/get-custom-properties.js';
+import { resolveAllCssVariables } from './utils/css/resolve-all-css-variables.js';
+import { resolveCalcExpressions } from './utils/css/resolve-calc-expressions.js';
+import { sanitizeDeclarations } from './utils/css/sanitize-declarations.js';
 import { sanitizeNonInlinableRules } from './utils/css/sanitize-non-inlinable-rules.js';
 import { separateAdjacentClosingBraces } from './utils/css/separate-adjacent-closing-braces.js';
 import { mapReactTree } from './utils/react/map-react-tree.js';
@@ -141,12 +149,32 @@ export function Tailwind({ children, config, theme, utility }: TailwindProps) {
   });
 
   const styleSheet = tailwindSetup.getStyleSheet();
-  sanitizeStyleSheet(styleSheet);
+  resolveAllCssVariables(styleSheet);
 
   const { inlinable: inlinableRules, nonInlinable: nonInlinableRules } =
     extractRulesPerClass(styleSheet, classesUsed);
 
+  const usedRules = new Set<Rule>();
+  for (const rules of [
+    ...inlinableRules.values(),
+    ...nonInlinableRules.values(),
+  ]) {
+    for (const rule of rules) {
+      usedRules.add(rule);
+    }
+  }
+  for (const rule of usedRules) {
+    resolveCalcExpressions(rule);
+    sanitizeDeclarations(rule);
+  }
+
   const customProperties = getCustomProperties(styleSheet);
+  for (const property of customProperties.values()) {
+    if (property.initialValue) {
+      resolveCalcExpressions(property.initialValue);
+      sanitizeDeclarations(property.initialValue);
+    }
+  }
 
   const nonInlineStyles: StyleSheet = {
     type: 'StyleSheet',
