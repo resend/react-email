@@ -1896,6 +1896,26 @@ describe('Tailwind component', () => {
     });
   });
 
+  it('renders class components', async () => {
+    class ErrorBoundary extends React.Component<{
+      children: React.ReactNode;
+    }> {
+      render() {
+        return this.props.children;
+      }
+    }
+
+    const actualOutput = await render(
+      <Tailwind>
+        <ErrorBoundary>
+          <p className="text-red-500">Hello</p>
+        </ErrorBoundary>
+      </Tailwind>,
+    );
+
+    expect(actualOutput).toContain('<p style="color:rgb(251,44,54)">Hello</p>');
+  });
+
   describe('with pixelBasedPreset', () => {
     const styleFor = async (className: string) => {
       const html = await render(
