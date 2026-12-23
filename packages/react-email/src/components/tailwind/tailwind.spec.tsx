@@ -2086,6 +2086,97 @@ describe('Tailwind component', () => {
       expect(actualOutput).toContain('<p style="color:rgb(251,44,54)">hi</p>');
     });
 
+    it('renders compiled async components', async () => {
+      function* body() {
+        yield wait(1);
+        return <p className="text-red-500">hi</p>;
+      }
+      const G = () =>
+        new Promise<React.ReactNode>((resolve) => {
+          const steps = body();
+          const step = () => {
+            const next = steps.next();
+            if (next.done) resolve(next.value);
+            else next.value.then(step);
+          };
+          step();
+        });
+
+      const actualOutput = await render(
+        <Tailwind>
+          <G />
+        </Tailwind>,
+      );
+
+      expect(actualOutput).toContain('<p style="color:rgb(251,44,54)">hi</p>');
+    });
+
+    it('renders components that return a thenable', async () => {
+      const G = (() => ({
+        // biome-ignore lint/suspicious/noThenProperty: this test needs a thenable
+        then: (resolve: (node: React.ReactNode) => void) =>
+          setTimeout(() => resolve(<p className="text-red-500">hi</p>), 1),
+      })) as unknown as React.FC;
+
+      const actualOutput = await render(
+        <Tailwind>
+          <G />
+        </Tailwind>,
+      );
+
+      expect(actualOutput).toContain('<p style="color:rgb(251,44,54)">hi</p>');
+    });
+
+    it('surfaces the error of a rejected promise', async () => {
+      const G = async () => {
+        await wait(1);
+        throw new Error('boom');
+      };
+
+      await expect(
+        render(
+          <Tailwind>
+            <G />
+          </Tailwind>,
+        ),
+      ).rejects.toThrow('boom');
+    });
+
+    it('renders many and deeply nested sync, async and thenable components', async () => {
+      const Sync = ({ i }: { i: number }) => (
+        <p className="text-red-500">{i}</p>
+      );
+      const Async = async ({ i }: { i: number }) => {
+        await wait(1);
+        return <p className="text-red-500">{i}</p>;
+      };
+      const Then = ({ i }: { i: number }) =>
+        wait(1).then(() => <p className="text-red-500">{i}</p>);
+      const kinds = [Sync, Async, Then];
+      const Nest = ({ depth }: { depth: number }) => {
+        const Kind = kinds[depth % 3]!;
+        return (
+          <div className="p-1">
+            <Kind i={depth} />
+            {depth > 0 ? <Nest depth={depth - 1} /> : null}
+          </div>
+        );
+      };
+
+      const actualOutput = await render(
+        <Tailwind>
+          {Array.from({ length: 200 }, (_, i) => {
+            const Kind = kinds[i % 3]!;
+            return <Kind key={i} i={i} />;
+          })}
+          <Nest depth={30} />
+        </Tailwind>,
+      );
+
+      expect(actualOutput.split('color:rgb(251,44,54)')).toHaveLength(232);
+      expect(actualOutput.split('padding:0.25rem')).toHaveLength(32);
+    });
+
     it('puts non-inlinable styles next to the async component output', async () => {
       const G = async () => {
         await wait(1);
