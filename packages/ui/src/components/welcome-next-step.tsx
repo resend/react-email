@@ -48,7 +48,12 @@ export const WelcomeNextStep = ({
         <Button className="lg:hidden" onClick={toggleSidebar} size="3">
           Browse emails
         </Button>
-        <Button appearance="gradient" asChild size="3">
+        <Button
+          appearance="gradient"
+          asChild
+          className="lg:border-white lg:bg-white lg:bg-none lg:text-black lg:backdrop-blur-none lg:hover:bg-white/90 lg:hover:bg-none lg:focus:bg-white/90 lg:focus:bg-none"
+          size="3"
+        >
           <Link href="https://react.email/docs">Check the docs</Link>
         </Button>
       </div>
