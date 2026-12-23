@@ -3,6 +3,7 @@ import {
   injectGlobalPlainCss,
   injectThemeCss,
   mergeCssJs,
+  splitTopLevelAtRules,
   transformToCssJs,
 } from './css-transforms';
 import { DEFAULT_INBOX_FONT_SIZE_PX } from './themes';
@@ -95,7 +96,7 @@ describe('transformToCssJs', () => {
     });
   });
 
-  it('converts fontSize from px to em for mobile adjustment', () => {
+  it('keeps the body fontSize in px', () => {
     const styles: PanelGroup[] = [
       {
         title: 'Font Size',
@@ -114,7 +115,7 @@ describe('transformToCssJs', () => {
 
     const result = transformToCssJs(styles, DEFAULT_INBOX_FONT_SIZE_PX);
     expect(result).toEqual({
-      body: { fontSize: '1.8571428571428572em' }, // 26 / DEFAULT_INBOX_FONT_SIZE_PX
+      body: { fontSize: '26px' },
     });
   });
 
@@ -344,7 +345,7 @@ describe('transformToCssJs', () => {
       body: {
         backgroundColor: '#FFFFFF',
         color: '#000000',
-        fontSize: '1.1428571428571428em', // 16 / DEFAULT_INBOX_FONT_SIZE_PX
+        fontSize: '16px',
       },
       container: {
         backgroundColor: '#FFFFFF',
@@ -398,6 +399,30 @@ describe('injectThemeCss', () => {
 
     expect(document.getElementById(STYLE_ID)?.textContent).toContain(
       '.editor-scope .node-button{line-height:120%;padding-top:10px;padding-left:20px;}',
+    );
+  });
+
+  it('puts the divider defaults under the theme divider styles', () => {
+    injectThemeCss(
+      {
+        hr: { borderWidth: 0, borderTopWidth: '2px' },
+      } as CssJs,
+      { styleId: STYLE_ID, scopeSelector: '.editor-scope' },
+    );
+
+    expect(document.getElementById(STYLE_ID)?.textContent).toContain(
+      '.editor-scope .node-hr{width:100%;border:none;border-color:transparent;border-top:1px solid #eaeaea;border-width:0;border-top-width:2px;}',
+    );
+  });
+
+  it('gives the divider its email defaults when the theme has no divider styles', () => {
+    injectThemeCss({} as CssJs, {
+      styleId: STYLE_ID,
+      scopeSelector: '.editor-scope',
+    });
+
+    expect(document.getElementById(STYLE_ID)?.textContent).toContain(
+      '.editor-scope .node-hr{width:100%;border:none;border-color:transparent;border-top:1px solid #eaeaea;}',
     );
   });
 
@@ -455,7 +480,27 @@ describe('injectGlobalPlainCss', () => {
 
     const styleTag = document.getElementById(STYLE_ID);
     expect(styleTag).not.toBeNull();
-    expect(styleTag?.textContent).toBe(`${SCOPE} { .foo { color: red; } }`);
+    expect(styleTag?.textContent).toBe(
+      `:where(${SCOPE}) { .foo { color: red; } }`,
+    );
+  });
+
+  it('adds no specificity from the scope, so theme rules win as inline styles do in the email', () => {
+    injectThemeCss({ h1: { fontWeight: 600 } } as CssJs, {
+      styleId: `${STYLE_ID}-theme`,
+      scopeSelector: SCOPE,
+    });
+    injectGlobalPlainCss('h1, .title { font-weight: 400; }', {
+      styleId: STYLE_ID,
+      scopeSelector: SCOPE,
+    });
+
+    const themeCss = document.getElementById(`${STYLE_ID}-theme`)?.textContent;
+    const customCss = document.getElementById(STYLE_ID)?.textContent;
+    document.getElementById(`${STYLE_ID}-theme`)?.remove();
+
+    expect(themeCss).toContain(`${SCOPE} .node-h1`);
+    expect(customCss).toMatch(/^:where\(\.editor-scope\) \{/);
   });
 
   it('updates existing <style> textContent on subsequent calls', () => {
@@ -471,7 +516,7 @@ describe('injectGlobalPlainCss', () => {
     const styleTags = document.querySelectorAll(`#${STYLE_ID}`);
     expect(styleTags.length).toBe(1);
     expect(styleTags[0]?.textContent).toBe(
-      `${SCOPE} { .bar { color: blue; } }`,
+      `:where(${SCOPE}) { .bar { color: blue; } }`,
     );
   });
 
@@ -608,5 +653,129 @@ describe('prototype pollution resistance', () => {
     const merged = mergeCssJs({} as CssJs, hostile);
 
     expect(merged.body).toEqual({ color: 'blue' });
+  });
+});
+
+describe('injectGlobalPlainCss at-rules', () => {
+  const STYLE_ID = 'inject-global-plain-css-at-rules-test';
+  const SCOPE = '.editor-scope';
+
+  afterEach(() => {
+    document.getElementById(STYLE_ID)?.remove();
+  });
+
+  it('keeps @font-face and @import outside the scope so they apply', () => {
+    injectGlobalPlainCss(
+      `@import url("https://fonts.example.com/serif.css");
+@font-face { font-family: "Instrument Serif"; src: url("a.woff2") format("woff2"); }
+h1 { font-family: "Instrument Serif", serif; }`,
+      { styleId: STYLE_ID, scopeSelector: SCOPE },
+    );
+
+    expect(document.getElementById(STYLE_ID)?.textContent).toBe(
+      `@import url("https://fonts.example.com/serif.css");
+@font-face { font-family: "Instrument Serif"; src: url("a.woff2") format("woff2"); }
+:where(${SCOPE}) { h1 { font-family: "Instrument Serif", serif; } }`,
+    );
+  });
+
+  it('ignores an @import after a dark mode block it strips', () => {
+    injectGlobalPlainCss(
+      '@media (prefers-color-scheme: dark) { h1 { color: white; } }\n@import "a.css";',
+      { styleId: STYLE_ID, scopeSelector: SCOPE },
+    );
+
+    expect(document.getElementById(STYLE_ID)?.textContent).toBe(
+      `:where(${SCOPE}) { @import "a.css"; }`,
+    );
+  });
+
+  it('keeps @media rules scoped, since nesting supports them', () => {
+    injectGlobalPlainCss('@media (max-width: 600px) { .foo { color: red; } }', {
+      styleId: STYLE_ID,
+      scopeSelector: SCOPE,
+    });
+
+    expect(document.getElementById(STYLE_ID)?.textContent).toBe(
+      `:where(${SCOPE}) { @media (max-width: 600px) { .foo { color: red; } } }`,
+    );
+  });
+});
+
+describe('splitTopLevelAtRules', () => {
+  it('ignores braces and at-signs inside strings and comments', () => {
+    const css = `.a::before { content: "@font-face {"; } /* @import "x"; */
+@keyframes spin { from { transform: rotate(0); } to { transform: rotate(1turn); } }`;
+
+    expect(splitTopLevelAtRules(css)).toEqual({
+      hoisted:
+        '@keyframes spin { from { transform: rotate(0); } to { transform: rotate(1turn); } }',
+      scoped: `.a::before { content: "@font-face {"; } /* @import "x"; */
+`,
+    });
+  });
+
+  it('leaves escaped at-signs in selectors in place', () => {
+    const css = '.\\@font-face { color: red; }';
+
+    expect(splitTopLevelAtRules(css)).toEqual({ hoisted: '', scoped: css });
+  });
+
+  it('keeps semicolons inside an unquoted import url', () => {
+    const css =
+      '@import url(https://fonts.example.com/css?family=A;B);\n.a { color: red; }';
+
+    expect(splitTopLevelAtRules(css)).toEqual({
+      hoisted: '@import url(https://fonts.example.com/css?family=A;B);',
+      scoped: '\n.a { color: red; }',
+    });
+  });
+
+  it('hoists font-palette-values', () => {
+    const css = '@font-palette-values --brand { font-family: A; }';
+
+    expect(splitTopLevelAtRules(css)).toEqual({ hoisted: css, scoped: '' });
+  });
+
+  it.each([
+    '@import',
+    '@import url("https://fonts.example.com/serif.css")',
+    '@font-face',
+    '@font-face { font-family: A;',
+    '@keyframes fade',
+  ])('leaves an unfinished %s in place', (unfinished) => {
+    const css = `h1 { color: red; }\n${unfinished}`;
+
+    expect(splitTopLevelAtRules(css)).toEqual({ hoisted: '', scoped: css });
+  });
+
+  it('leaves an @import after a style rule in place, since browsers ignore it', () => {
+    const css = 'h1 { color: red; }\n@import "a.css";';
+
+    expect(splitTopLevelAtRules(css)).toEqual({ hoisted: '', scoped: css });
+  });
+
+  it('hoists an @import after comments, other imports and @layer statements', () => {
+    expect(
+      splitTopLevelAtRules(
+        '/* fonts */ @layer base; @import "a.css"; @import "b.css"; h1 { color: red; }',
+      ),
+    ).toEqual({
+      hoisted: '@import "a.css";\n@import "b.css";',
+      scoped: '/* fonts */ @layer base;   h1 { color: red; }',
+    });
+  });
+
+  it('scans a long unknown at-rule once', () => {
+    const css = `${'@'.repeat(150_000)};`;
+
+    expect(splitTopLevelAtRules(css)).toEqual({ hoisted: '', scoped: css });
+  });
+
+  it('leaves css without hoistable at-rules untouched', () => {
+    expect(splitTopLevelAtRules('.a { color: red; }')).toEqual({
+      hoisted: '',
+      scoped: '.a { color: red; }',
+    });
   });
 });

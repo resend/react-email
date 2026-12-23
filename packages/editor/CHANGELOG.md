@@ -1,5 +1,42 @@
 # @react-email/editor
 
+## 1.9.0
+
+### Minor Changes
+
+- 589b5d3: Add a way to customize the font family from the theme through some email-safe fonts.
+
+## 1.8.17
+
+### Patch Changes
+
+- cef5270: Fix the theme's text size not reaching recipients: the body font size is now sent in `px`, so Apple Mail and Outlook show the same size as the editor instead of their own default.
+- ec6b2f2: Show dividers on the canvas with the theme's thickness, the same as in the sent email.
+- 82a1994: Fix changes to a selected divider's styles, such as its spacing, being ignored.
+- 5cf10eb: Custom CSS no longer overrides theme styles in the editor canvas, matching the rendered email where theme styles are inlined
+- d7fdb52: Give the link URL input in the bubble menu's link selector an accessible name.
+- cef5270: Show body text at 16px on phones when the theme's font size is smaller, so emails stay readable in mobile email apps.
+- 5f07a41: Expose the slash command menu to screen readers, so the highlighted option is announced as you move through it with the arrow keys.
+- 24f12db: Keep blank lines the editor shows in the sent email: empty headings, empty bullets, lines with only spaces, and the line after a line break at the end of a block.
+- Updated dependencies [cc221cc]
+- Updated dependencies [b04d4b8]
+- Updated dependencies [68d2574]
+  - react-email@6.11.21
+
+## 1.8.16
+
+### Patch Changes
+
+- 135f817: Give Inspector property controls and side and corner inputs accessible names.
+- Updated dependencies [da5924f]
+- Updated dependencies [efafe18]
+- Updated dependencies [7ca4be4]
+- Updated dependencies [48e223b]
+- Updated dependencies [98723e4]
+- Updated dependencies [aa76665]
+- Updated dependencies [4963206]
+  - react-email@6.11.20
+
 ## 1.8.15
 
 ### Patch Changes

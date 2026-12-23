@@ -1,5 +1,7 @@
-import type { ListItemOptions } from '@tiptap/extension-list-item';
-import ListItemBase from '@tiptap/extension-list-item';
+import {
+  ListItem as ListItemBase,
+  type ListItemOptions,
+} from '@tiptap/extension-list';
 import { EmailNode } from '../core/serializer/email-node';
 import { getTextAlignment } from '../utils/get-text-alignment';
 import { inlineCssToJs } from '../utils/styles';

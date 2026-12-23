@@ -1,5 +1,27 @@
 # react-email
 
+## 6.11.21
+
+### Patch Changes
+
+- cc221cc: Fix `email export` deleting your email templates when `--outDir` is the same folder in a different letter case, or the folder a linked templates folder points to.
+- b04d4b8: Fix `<Tailwind>` dropping mask utilities like `mask-b-from-6`, and utilities that use a theme variable pointing at another one defined after it.
+- 68d2574: Fix `<Tailwind>` throwing for a variant shadow whose color it can't convert, like `md:shadow-[0_1px_2px_rgb(var(--ring))]`.
+
+## 6.11.20
+
+### Patch Changes
+
+- da5924f: fix `Hr` ignoring a custom `borderColor`
+- efafe18: Fix `<Tailwind>` dropping the color of `text-shadow-*` utilities and the color stops of gradients with an arbitrary angle or position.
+- 7ca4be4: Fix Tailwind `*:`, `**:`, `in-*`, `space-*` and `divide-*` classes being dropped from the rendered email, or writing nested CSS into `<style>` when combined with a responsive variant like `sm:`
+- 48e223b: fix(tailwind): keep variants like `aria-hidden:` and `[&_a]:` in the `<style>` instead of inlining them on every element
+- 98723e4: Fix Gmail dropping an element's inline styles when a `<Tailwind>` shadow color has an opacity, like `shadow-red-500/40`.
+- aa76665: Fix `<Tailwind>` styles being dropped by Gmail when a shadow is used with a variant, like `hover:shadow-md` or `md:shadow-lg`
+- 4963206: fix(text): keep `calc()`, `max()` and other CSS functions intact when splitting the `margin` shorthand
+- Updated dependencies [12bc64c]
+  - @react-email/render@2.3.2
+
 ## 6.11.19
 
 ### Patch Changes
