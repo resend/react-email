@@ -664,7 +664,7 @@ describe('injectGlobalPlainCss at-rules', () => {
     document.getElementById(STYLE_ID)?.remove();
   });
 
-  it('keeps @font-face and @import outside the scope so they apply', () => {
+  it('keeps @font-face outside the scope and @import inside it', () => {
     injectGlobalPlainCss(
       `@import url("https://fonts.example.com/serif.css");
 @font-face { font-family: "Instrument Serif"; src: url("a.woff2") format("woff2"); }
@@ -673,9 +673,11 @@ h1 { font-family: "Instrument Serif", serif; }`,
     );
 
     expect(document.getElementById(STYLE_ID)?.textContent).toBe(
-      `@import url("https://fonts.example.com/serif.css");
+      `:where(${SCOPE}) {}
 @font-face { font-family: "Instrument Serif"; src: url("a.woff2") format("woff2"); }
-:where(${SCOPE}) { h1 { font-family: "Instrument Serif", serif; } }`,
+:where(${SCOPE}) { @import url("https://fonts.example.com/serif.css");
+
+h1 { font-family: "Instrument Serif", serif; } }`,
     );
   });
 
@@ -721,12 +723,12 @@ describe('splitTopLevelAtRules', () => {
     expect(splitTopLevelAtRules(css)).toEqual({ hoisted: '', scoped: css });
   });
 
-  it('keeps semicolons inside an unquoted import url', () => {
+  it('keeps braces inside an unquoted url', () => {
     const css =
-      '@import url(https://fonts.example.com/css?family=A;B);\n.a { color: red; }';
+      '@font-face { font-family: A; src: url(a}b.woff2); }\n.a { color: red; }';
 
     expect(splitTopLevelAtRules(css)).toEqual({
-      hoisted: '@import url(https://fonts.example.com/css?family=A;B);',
+      hoisted: '@font-face { font-family: A; src: url(a}b.woff2); }',
       scoped: '\n.a { color: red; }',
     });
   });
@@ -749,20 +751,14 @@ describe('splitTopLevelAtRules', () => {
     expect(splitTopLevelAtRules(css)).toEqual({ hoisted: '', scoped: css });
   });
 
-  it('leaves an @import after a style rule in place, since browsers ignore it', () => {
-    const css = 'h1 { color: red; }\n@import "a.css";';
-
-    expect(splitTopLevelAtRules(css)).toEqual({ hoisted: '', scoped: css });
-  });
-
-  it('hoists an @import after comments, other imports and @layer statements', () => {
+  it('leaves @import in place and hoists the at-rules around it', () => {
     expect(
       splitTopLevelAtRules(
-        '/* fonts */ @layer base; @import "a.css"; @import "b.css"; h1 { color: red; }',
+        '@import "a.css"; @font-face { font-family: A; } @IMPORT "b.css"; h1 { color: red; }',
       ),
     ).toEqual({
-      hoisted: '@import "a.css";\n@import "b.css";',
-      scoped: '/* fonts */ @layer base;   h1 { color: red; }',
+      hoisted: '@font-face { font-family: A; }',
+      scoped: '@import "a.css";  @IMPORT "b.css"; h1 { color: red; }',
     });
   });
 
