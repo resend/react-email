@@ -314,6 +314,44 @@ describe('Repeated spaces', () => {
       'TOTAL&nbsp;&nbsp; $14.99 and one space',
     );
   });
+
+  it('leaves the plain text and other non-breaking spaces as they were', async () => {
+    const content = docWithGlobalContent([
+      {
+        type: 'paragraph',
+        content: [{ type: 'text', text: 'TOTAL   $14.99 10\u00A0kg' }],
+      },
+    ]);
+
+    const editor = createEditorWithContent(content);
+    const result = await composeReactEmail({ editor, preview: 'Receipt' });
+
+    expect(result.text).toBe('TOTAL $14.99 10\u00A0kg');
+    expect(result.unformattedHtml).toContain(
+      'TOTAL&nbsp;&nbsp; $14.99 10\u00A0kg',
+    );
+    expect(result.unformattedHtml.match(/&nbsp;/g)).toHaveLength(2);
+  });
+
+  it('does not rewrite non-breaking spaces in custom CSS', async () => {
+    const css = '.x::before{content:"\u00A0→\u00A0"}';
+    const editor = createEditorWithContent(
+      {
+        type: 'doc',
+        content: [
+          {
+            type: 'globalContent',
+            attrs: { data: { styles: basicTheme, theme: 'basic', css } },
+          },
+          { type: 'paragraph', content: [{ type: 'text', text: 'Hello' }] },
+        ],
+      },
+      [EmailTheming],
+    );
+    const result = await composeReactEmail({ editor, preview: '' });
+
+    expect(result.unformattedHtml).toContain('content:"\u00A0→\u00A0"');
+  });
 });
 
 describe('StarterKit node wrappers', () => {

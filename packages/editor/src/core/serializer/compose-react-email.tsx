@@ -11,11 +11,12 @@ import type { SerializerPlugin } from './serializer-plugin';
 const KEEP_LONE_EMPTY_PARAGRAPH = new Set(['listItem', 'div']);
 
 const REPEATED_SPACES = / {2,}/g;
+const KEPT_SPACE = '\uFDD0';
 
 function keepRepeatedSpaces(text: string) {
   return text.replace(
     REPEATED_SPACES,
-    (spaces) => `${'\u00A0'.repeat(spaces.length - 1)} `,
+    (spaces) => `${KEPT_SPACE.repeat(spaces.length - 1)} `,
   );
 }
 
@@ -207,11 +208,11 @@ export const composeReactEmail = async ({
     </BaseTemplate>,
   );
 
-  const unformattedHtml = renderedHtml.replaceAll('\u00A0', '&nbsp;');
+  const unformattedHtml = renderedHtml.replaceAll(KEPT_SPACE, '&nbsp;');
 
   const [prettyHtml, text] = await Promise.all([
     shouldPrettify ? pretty(unformattedHtml) : unformattedHtml,
-    toPlainText(unformattedHtml),
+    toPlainText(renderedHtml.replaceAll(KEPT_SPACE, ' ')),
   ]);
 
   return { html: prettyHtml, text, unformattedHtml };
