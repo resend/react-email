@@ -104,6 +104,12 @@ export const ResizableWrapper = ({
       case grow:
         nextSize = size + step;
         break;
+      case 'PageUp':
+        nextSize = size + 100;
+        break;
+      case 'PageDown':
+        nextSize = size - 100;
+        break;
       case 'Home':
         nextSize = min;
         break;
@@ -224,8 +230,10 @@ export const ResizableWrapper = ({
         {...rest}
         className={cn('relative mx-auto my-auto box-content', rest.className)}
       >
+        {/* biome-ignore lint/a11y/useSemanticElements: an <hr> can't hold the grip, and a focusable separator is the ARIA window splitter pattern */}
         <div
           aria-label="resize-west"
+          aria-orientation="vertical"
           aria-valuenow={width}
           aria-valuemin={minWidth}
           aria-valuemax={maxWidth}
@@ -236,7 +244,7 @@ export const ResizableWrapper = ({
           onMouseDown={() => {
             handleStartResizing('west');
           }}
-          role="slider"
+          role="separator"
           tabIndex={0}
         >
           <div
@@ -245,8 +253,10 @@ export const ResizableWrapper = ({
             })}
           />
         </div>
+        {/* biome-ignore lint/a11y/useSemanticElements: an <hr> can't hold the grip, and a focusable separator is the ARIA window splitter pattern */}
         <div
           aria-label="resize-east"
+          aria-orientation="vertical"
           aria-valuenow={width}
           aria-valuemin={minWidth}
           aria-valuemax={maxWidth}
@@ -257,7 +267,7 @@ export const ResizableWrapper = ({
           onMouseDown={() => {
             handleStartResizing('east');
           }}
-          role="slider"
+          role="separator"
           tabIndex={0}
         >
           <div
@@ -266,9 +276,10 @@ export const ResizableWrapper = ({
             })}
           />
         </div>
+        {/* biome-ignore lint/a11y/useSemanticElements: an <hr> can't hold the grip, and a focusable separator is the ARIA window splitter pattern */}
         <div
           aria-label="resize-north"
-          aria-orientation="vertical"
+          aria-orientation="horizontal"
           aria-valuenow={height}
           aria-valuemin={minHeight}
           aria-valuemax={maxHeight}
@@ -279,7 +290,7 @@ export const ResizableWrapper = ({
           onMouseDown={() => {
             handleStartResizing('north');
           }}
-          role="slider"
+          role="separator"
           tabIndex={0}
         >
           <div
@@ -288,9 +299,10 @@ export const ResizableWrapper = ({
             })}
           />
         </div>
+        {/* biome-ignore lint/a11y/useSemanticElements: an <hr> can't hold the grip, and a focusable separator is the ARIA window splitter pattern */}
         <div
           aria-label="resize-south"
-          aria-orientation="vertical"
+          aria-orientation="horizontal"
           aria-valuenow={height}
           aria-valuemin={minHeight}
           aria-valuemax={maxHeight}
@@ -301,7 +313,7 @@ export const ResizableWrapper = ({
           onMouseDown={() => {
             handleStartResizing('south');
           }}
-          role="slider"
+          role="separator"
           tabIndex={0}
         >
           <div

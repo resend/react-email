@@ -28,7 +28,7 @@ function renderHandle(direction: string, width = 640, height = 480) {
   });
 
   const handle = container.querySelector<HTMLElement>(
-    `[role="slider"][aria-label="resize-${direction}"]`,
+    `[role="separator"][aria-label="resize-${direction}"]`,
   )!;
   const press = (key: string, options?: KeyboardEventInit) => {
     const event = new KeyboardEvent('keydown', {
@@ -57,6 +57,10 @@ test.each([
   ['west', 'End', 1024],
   ['north', 'Home', 352],
   ['south', 'End', 600],
+  ['east', 'PageUp', 740],
+  ['west', 'PageDown', 540],
+  ['north', 'PageUp', 580],
+  ['south', 'PageDown', 380],
 ] as const)('%s handle resizes with %s', (direction, key, size) => {
   const { handle, press, onResize, onResizeEnd } = renderHandle(direction);
 
@@ -64,6 +68,17 @@ test.each([
   expect(press(key).defaultPrevented).toBe(true);
   expect(onResize).toHaveBeenCalledExactlyOnceWith(size, direction);
   expect(onResizeEnd).toHaveBeenCalledOnce();
+});
+
+test.each([
+  ['east', 'vertical'],
+  ['west', 'vertical'],
+  ['north', 'horizontal'],
+  ['south', 'horizontal'],
+] as const)('%s handle is a focusable %s separator', (direction, orientation) => {
+  const { handle } = renderHandle(direction);
+
+  expect(handle.getAttribute('aria-orientation')).toBe(orientation);
 });
 
 test.each([

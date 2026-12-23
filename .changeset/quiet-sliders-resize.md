@@ -2,4 +2,4 @@
 "@react-email/ui": patch
 ---
 
-Use the arrow keys to resize the email preview by 1px or hold Shift for 10px steps. Home and End set the minimum and maximum size.
+Resize the email preview from the keyboard: arrow keys move a handle by 1px, Shift + arrow by 10px, Page Up and Page Down by 100px, and Home and End jump to the minimum and maximum size.
