@@ -1921,6 +1921,205 @@ describe('Tailwind component', () => {
     });
   });
 
+  describe('with async components', () => {
+    const wait = (ms: number) =>
+      new Promise((resolve) => setTimeout(resolve, ms));
+
+    it('renders each async component once', async () => {
+      const calls: string[] = [];
+      const Greeting = async ({ name }: { name: string }) => {
+        calls.push(name);
+        await wait(1);
+        return <p className="text-red-500">Hello {name}</p>;
+      };
+      const Card = () => (
+        <div className="p-2">
+          <Greeting name="Ana" />
+          <Greeting name="Bo" />
+        </div>
+      );
+
+      const actualOutput = await render(
+        <Tailwind>
+          <Greeting name="Cy" />
+          <Card />
+        </Tailwind>,
+      );
+
+      expect(actualOutput).toContain(
+        '<p style="color:rgb(251,44,54)">Hello <!-- -->Cy</p><div style="padding:0.5rem"><p style="color:rgb(251,44,54)">Hello <!-- -->Ana</p><p style="color:rgb(251,44,54)">Hello <!-- -->Bo</p></div>',
+      );
+      expect(calls).toEqual(['Cy', 'Ana', 'Bo']);
+    });
+
+    it('keeps overlapping renders of the same element apart', async () => {
+      const Ctx = React.createContext('nobody');
+      const Secret = async () => {
+        const who = React.useContext(Ctx);
+        await wait(5);
+        return <p className="m-1">secret-of-{who}</p>;
+      };
+      const Slow = async () => {
+        await wait(200);
+        return <p>slow</p>;
+      };
+      const MaybeSlow = () =>
+        React.useContext(Ctx) === 'alice' ? <Slow /> : null;
+      const shared = (
+        <Tailwind>
+          <Secret />
+          <MaybeSlow />
+        </Tailwind>
+      );
+
+      const pa = render(<Ctx.Provider value="alice">{shared}</Ctx.Provider>);
+      await wait(50);
+      const b = await render(<Ctx.Provider value="bob">{shared}</Ctx.Provider>);
+      const a = await pa;
+
+      expect(b).toContain('secret-of-<!-- -->bob');
+      expect(b).not.toContain('alice');
+      expect(a).toContain('secret-of-<!-- -->alice');
+    });
+
+    it('renders the right result when the tree changes between renders', async () => {
+      const G = async ({ name }: { name: string }) => {
+        await wait(5);
+        return <p>{name}</p>;
+      };
+      let flip = false;
+      const Shuffle = () => {
+        flip = !flip;
+        return (
+          <div>
+            {(flip ? ['A', 'B'] : ['B', 'A']).map((n) => (
+              <G key={n} name={n} />
+            ))}
+          </div>
+        );
+      };
+
+      const actualOutput = await render(
+        <Tailwind>
+          <Shuffle />
+        </Tailwind>,
+      );
+
+      expect(actualOutput).toContain('<div><p>A</p><p>B</p></div>');
+    });
+
+    it('calls async components again after a failed render', async () => {
+      let count = 0;
+      let fail = true;
+      const Count = async () => {
+        count += 1;
+        const run = count;
+        await wait(1);
+        return <p>run-{run}</p>;
+      };
+      const Fail = async () => {
+        await wait(5);
+        if (fail) throw new Error('boom');
+        return null;
+      };
+      const element = (
+        <Tailwind>
+          <Count />
+          <Fail />
+        </Tailwind>
+      );
+
+      await expect(render(element)).rejects.toThrow('boom');
+      fail = false;
+
+      expect(await render(element)).toContain('run-<!-- -->2');
+    });
+
+    it('works with a nested <Tailwind>', async () => {
+      const G = async () => {
+        await wait(1);
+        return <p className="text-red-500">in</p>;
+      };
+      const Layout = () => (
+        <Tailwind>
+          <div className="p-2">
+            <G />
+          </div>
+        </Tailwind>
+      );
+
+      const actualOutput = await render(
+        <Tailwind>
+          <Layout />
+        </Tailwind>,
+      );
+
+      expect(actualOutput).toContain(
+        '<div style="padding:0.5rem"><p style="color:rgb(251,44,54)">in</p></div>',
+      );
+    });
+
+    it('puts non-inlinable styles next to the async component output', async () => {
+      const G = async () => {
+        await wait(1);
+        return <p className="sm:p-2 hover:text-red-500">hi</p>;
+      };
+
+      const actualOutput = await render(
+        <Tailwind>
+          <G />
+        </Tailwind>,
+      ).then(pretty);
+
+      expect(actualOutput).toMatchInlineSnapshot(`
+        "<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
+        <!--$--><style>
+          @media (hover:hover){.hover_text-red-500:hover{color:rgb(251,44,54)!important} }@media (min-width:40rem){.sm_p-2{padding:0.5rem!important} }
+        </style>
+        <p class="sm_p-2 hover_text-red-500">hi</p>
+        <!--/$-->
+        "
+      `);
+    });
+
+    it('puts non-inlinable styles in the <head> an async component renders', async () => {
+      const Email = async () => {
+        await wait(1);
+        return (
+          <html lang="en">
+            <head />
+            <body>
+              <p className="sm:p-2">hi</p>
+            </body>
+          </html>
+        );
+      };
+
+      const actualOutput = await render(
+        <Tailwind>
+          <Email />
+        </Tailwind>,
+      ).then(pretty);
+
+      expect(actualOutput).toMatchInlineSnapshot(`
+        "<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
+        <html lang="en">
+          <head>
+            <style>
+              @media (min-width:40rem){.sm_p-2{padding:0.5rem!important} }
+            </style>
+          </head>
+          <body>
+            <!--$--><!--html--><!--head--><!--body-->
+            <p class="sm_p-2">hi</p>
+            <!--/$-->
+          </body>
+        </html>
+        "
+      `);
+    });
+  });
+
   describe('with pixelBasedPreset', () => {
     const styleFor = async (className: string) => {
       const html = await render(
