@@ -1,5 +1,13 @@
 # @react-email/editor
 
+## 1.9.2
+
+### Patch Changes
+
+- Updated dependencies [c06b2a8]
+- Updated dependencies [1a7add6]
+  - react-email@6.11.23
+
 ## 1.9.1
 
 ### Patch Changes
