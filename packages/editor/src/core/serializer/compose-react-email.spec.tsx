@@ -806,3 +806,84 @@ describe('Blank lines the canvas shows', () => {
     expect(html).toMatch(/<li[^>]*><p[^>]*><br\/><\/p><\/li>/);
   });
 });
+
+describe('max-width blocks', () => {
+  const maxWidthStyle =
+    'width:100%;max-width:480px;box-sizing:border-box;margin-left:auto;margin-right:auto;padding-left:16px;padding-right:16px';
+
+  it('wraps a section with a pixel max-width in an Outlook-only fixed-width table', async () => {
+    const ed = createEditorWithContent(
+      docWithGlobalContent([
+        {
+          type: 'section',
+          attrs: { style: maxWidthStyle },
+          content: [
+            { type: 'paragraph', content: [{ type: 'text', text: 'Narrow' }] },
+          ],
+        },
+      ]),
+    );
+
+    const { unformattedHtml, html } = await composeReactEmail({ editor: ed });
+
+    expect(unformattedHtml).toContain(
+      '<!--[if mso]><table role="presentation" align="center" width="480" border="0" cellpadding="0" cellspacing="0"><tr><td><![endif]-->',
+    );
+    expect(unformattedHtml).toContain(
+      '<!--[if mso]></td></tr></table><![endif]-->',
+    );
+    expect(unformattedHtml).toMatch(
+      /<table[^>]*style="[^"]*width:100%;max-width:480px[^"]*margin-left:auto;margin-right:auto/,
+    );
+    expect(unformattedHtml).not.toContain('re-mso-max-width');
+    expect(html).not.toContain('re-mso-max-width');
+    expect(unformattedHtml.indexOf('<!--[if mso]><table')).toBeLessThan(
+      unformattedHtml.indexOf('Narrow'),
+    );
+    expect(
+      unformattedHtml.indexOf('<!--[if mso]></td></tr></table>'),
+    ).toBeGreaterThan(unformattedHtml.indexOf('Narrow'));
+  });
+
+  it('aligns the Outlook table with the block when only one margin is auto', async () => {
+    const ed = createEditorWithContent(
+      docWithGlobalContent([
+        {
+          type: 'div',
+          attrs: {
+            style: 'width:100%;max-width:320px;margin-left:0;margin-right:auto',
+          },
+          content: [
+            { type: 'paragraph', content: [{ type: 'text', text: 'Left' }] },
+          ],
+        },
+      ]),
+    );
+
+    const { unformattedHtml } = await composeReactEmail({ editor: ed });
+
+    expect(unformattedHtml).toContain(
+      '<!--[if mso]><table role="presentation" align="left" width="320"',
+    );
+    expect(unformattedHtml).toMatch(/<div[^>]*max-width:320px/);
+  });
+
+  it('leaves sections without a pixel max-width unchanged', async () => {
+    const ed = createEditorWithContent(
+      docWithGlobalContent([
+        {
+          type: 'section',
+          attrs: { style: 'max-width:80%;padding-left:40px' },
+          content: [
+            { type: 'paragraph', content: [{ type: 'text', text: 'Wide' }] },
+          ],
+        },
+      ]),
+    );
+
+    const { unformattedHtml } = await composeReactEmail({ editor: ed });
+
+    expect(unformattedHtml).not.toContain('[if mso]><table');
+    expect(unformattedHtml).not.toContain('re-mso-max-width');
+  });
+});

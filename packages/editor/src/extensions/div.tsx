@@ -5,6 +5,7 @@ import {
   createStandardAttributes,
   LAYOUT_ATTRIBUTES,
 } from '../utils/attribute-helpers';
+import { withOutlookMaxWidth } from '../utils/outlook-max-width';
 import { inlineCssToJs } from '../utils/styles';
 
 export interface DivOptions {
@@ -62,16 +63,12 @@ export const Div = EmailNode.create<DivOptions>({
 
   renderToReactEmail({ children, node, style }) {
     const inlineStyles = inlineCssToJs(node.attrs?.style);
-    return (
-      <div
-        className={node.attrs?.class || undefined}
-        style={{
-          ...style,
-          ...inlineStyles,
-        }}
-      >
+    const mergedStyle = { ...style, ...inlineStyles };
+    return withOutlookMaxWidth(
+      mergedStyle,
+      <div className={node.attrs?.class || undefined} style={mergedStyle}>
         {children}
-      </div>
+      </div>,
     );
   },
 });
