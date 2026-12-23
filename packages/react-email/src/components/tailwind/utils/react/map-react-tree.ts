@@ -1,5 +1,6 @@
 import React from 'react';
 import { isComponent } from './is-component.js';
+import { isThenable } from './is-thenable.js';
 
 /**
  * A function made for deep mapping a React tree from a node, even through its components.
@@ -40,6 +41,10 @@ export function mapReactTree(
             : (processed.type as React.FC);
 
         const rendered = OriginalComponent(processed.props);
+        if (isThenable(rendered)) {
+          return process(rendered as React.ReactNode);
+        }
+
         const mappedRenderedNode = mapReactTree(
           rendered as React.ReactNode,
           process,

@@ -2059,6 +2059,33 @@ describe('Tailwind component', () => {
       );
     });
 
+    it('renders components that return a promise chain', async () => {
+      const G = () => wait(1).then(() => <p className="text-red-500">hi</p>);
+
+      const actualOutput = await render(
+        <Tailwind>
+          <G />
+        </Tailwind>,
+      );
+
+      expect(actualOutput).toContain('<p style="color:rgb(251,44,54)">hi</p>');
+    });
+
+    it('renders forwardRef around an async function', async () => {
+      const F = React.forwardRef(async (_props: object, _ref) => {
+        await wait(1);
+        return <p className="text-red-500">hi</p>;
+      });
+
+      const actualOutput = await render(
+        <Tailwind>
+          <F />
+        </Tailwind>,
+      );
+
+      expect(actualOutput).toContain('<p style="color:rgb(251,44,54)">hi</p>');
+    });
+
     it('puts non-inlinable styles next to the async component output', async () => {
       const G = async () => {
         await wait(1);

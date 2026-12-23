@@ -9,7 +9,7 @@ import { extractRulesPerClass } from './utils/css/extract-rules-per-class.js';
 import { getCustomProperties } from './utils/css/get-custom-properties.js';
 import { sanitizeNonInlinableRules } from './utils/css/sanitize-non-inlinable-rules.js';
 import { separateAdjacentClosingBraces } from './utils/css/separate-adjacent-closing-braces.js';
-import { isComponent } from './utils/react/is-component.js';
+import { isThenable } from './utils/react/is-thenable.js';
 import { mapReactTree } from './utils/react/map-react-tree.js';
 import { cloneElementWithInlinedStyles } from './utils/tailwindcss/clone-element-with-inlined-styles.js';
 import { setupTailwind } from './utils/tailwindcss/setup-tailwind.js';
@@ -115,26 +115,17 @@ export interface TailwindProps {
   utility?: string;
 }
 
-const AsyncFunction = (async () => {}).constructor;
-
 const InsideAsyncComponent = React.createContext(false);
 
 interface AsyncComponentProps {
-  component: (props: unknown) => Promise<React.ReactNode>;
-  props: unknown;
+  rendered: PromiseLike<React.ReactNode>;
   tailwind: Omit<TailwindProps, 'children'>;
 }
 
-async function AsyncComponent({
-  component,
-  props,
-  tailwind,
-}: AsyncComponentProps) {
-  const rendered = await component(props);
-
+async function AsyncComponent({ rendered, tailwind }: AsyncComponentProps) {
   return (
     <InsideAsyncComponent.Provider value>
-      <Tailwind {...tailwind}>{rendered}</Tailwind>
+      <Tailwind {...tailwind}>{await rendered}</Tailwind>
     </InsideAsyncComponent.Provider>
   );
 }
@@ -159,18 +150,16 @@ export function Tailwind({ children, config, theme, utility }: TailwindProps) {
 
   let classesUsed: string[] = [];
   let mappedChildren: React.ReactNode = mapReactTree(children, (node) => {
-    if (React.isValidElement<EmailElementProps>(node)) {
-      if (isComponent(node) && node.type instanceof AsyncFunction) {
-        return (
-          <AsyncComponent
-            key={node.key}
-            component={node.type as AsyncComponentProps['component']}
-            props={node.props}
-            tailwind={{ config, theme, utility }}
-          />
-        );
-      }
+    if (isThenable(node)) {
+      return (
+        <AsyncComponent
+          rendered={node as PromiseLike<React.ReactNode>}
+          tailwind={{ config, theme, utility }}
+        />
+      );
+    }
 
+    if (React.isValidElement<EmailElementProps>(node)) {
       if (node.props.className) {
         const classes = node.props.className?.split(/\s+/);
         classesUsed = [...classesUsed, ...classes];
