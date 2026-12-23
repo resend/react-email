@@ -17,7 +17,6 @@
   },
   "dependencies": {
     "commander": "catalog:",
-    "fs-extra": "^11.3.3",
     "picospinner": "catalog:"
   },
   "repository": {
