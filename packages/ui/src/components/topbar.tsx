@@ -33,7 +33,7 @@ export const Topbar = ({
           <Tooltip>
             <Tooltip.Trigger asChild>
               <button
-                aria-label="Toggle sidebar"
+                aria-label="Show/hide sidebar"
                 className="hidden rounded-lg px-2 py-2 text-slate-11 transition duration-200 ease-in-out hover:bg-slate-5 hover:text-slate-12 lg:flex"
                 onClick={() => {
                   toggleSidebar();
