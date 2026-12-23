@@ -1,5 +1,11 @@
 # @react-email/ui
 
+## 6.11.23
+
+### Patch Changes
+
+- 0b016e5: Resize the email preview from the keyboard: arrow keys move a handle by 1px, Shift + arrow by 10px, Page Up and Page Down by 100px, and Home and End jump to the minimum and maximum size.
+
 ## 6.11.22
 
 ### Patch Changes

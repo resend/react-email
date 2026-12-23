@@ -1,5 +1,12 @@
 # react-email
 
+## 6.11.23
+
+### Patch Changes
+
+- c06b2a8: fix `pixelBasedPreset` leaving `rem` in spacing values outside its scale, like `p-4.5`, `w-120` and `text-base/7`
+- 1a7add6: fix `Preview` showing its text in the email body when given a `style` or a Tailwind `className`
+
 ## 6.11.22
 
 ### Patch Changes
