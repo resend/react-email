@@ -3,6 +3,7 @@ import {
   type ComponentProps,
   useCallback,
   useEffect,
+  useId,
   useRef,
   useState,
 } from 'react';
@@ -10,6 +11,13 @@ import { cn } from '../utils';
 import { VIEW_PRESETS } from './topbar/view-size-controls';
 
 type Direction = 'north' | 'south' | 'east' | 'west';
+
+const RESIZE_KEYS = {
+  west: { grow: 'ArrowLeft', shrink: 'ArrowRight' },
+  east: { grow: 'ArrowRight', shrink: 'ArrowLeft' },
+  north: { grow: 'ArrowUp', shrink: 'ArrowDown' },
+  south: { grow: 'ArrowDown', shrink: 'ArrowUp' },
+};
 
 type ResizableWrapperProps = {
   width: number;
@@ -63,6 +71,7 @@ export const ResizableWrapper = ({
   ...rest
 }: ResizableWrapperProps) => {
   const resizableRef = useRef<HTMLElement>(null);
+  const resizableId = useId();
   const [isResizing, setIsResizing] = useState(false);
   const mouseMoveListener = useRef<(event: MouseEvent) => void>(null);
   const [direction, setDirection] = useState<Direction | null>(null);
@@ -76,6 +85,50 @@ export const ResizableWrapper = ({
     setDirection(null);
     onResizeEnd?.();
   }, []);
+
+  const handleKeyDown = (event: React.KeyboardEvent, direction: Direction) => {
+    if (event.altKey || event.ctrlKey || event.metaKey) {
+      return;
+    }
+
+    const isHorizontal = direction === 'east' || direction === 'west';
+    const size = isHorizontal ? width : height;
+    const min = isHorizontal ? minWidth : minHeight;
+    const max = isHorizontal ? maxWidth : maxHeight;
+
+    const { grow, shrink } = RESIZE_KEYS[direction];
+    const step = event.shiftKey ? 10 : 1;
+    let nextSize: number;
+    switch (event.key) {
+      case shrink:
+        nextSize = size - step;
+        break;
+      case grow:
+        nextSize = size + step;
+        break;
+      case 'PageUp':
+        nextSize = size + 100;
+        break;
+      case 'PageDown':
+        nextSize = size - 100;
+        break;
+      case 'Home':
+        nextSize = min;
+        break;
+      case 'End':
+        nextSize = max;
+        break;
+      default:
+        return;
+    }
+
+    event.preventDefault();
+    nextSize = Math.min(Math.max(nextSize, min), max);
+    if (nextSize !== size && Number.isFinite(nextSize)) {
+      onResize(nextSize, direction);
+      onResizeEnd?.();
+    }
+  };
 
   const handleStartResizing = (direction: Direction) => {
     mouseMoveListener.current = (event) => {
@@ -179,18 +232,22 @@ export const ResizableWrapper = ({
         {...rest}
         className={cn('relative mx-auto my-auto box-content', rest.className)}
       >
+        {/* biome-ignore lint/a11y/useSemanticElements: <hr> can't have children */}
         <div
-          aria-label="resize-west"
+          aria-controls={resizableId}
+          aria-label="Resize email preview from the left"
+          aria-orientation="vertical"
           aria-valuenow={width}
           aria-valuemin={minWidth}
           aria-valuemax={maxWidth}
           className="-translate-x-1/2 -translate-y-1/2 absolute top-1/2 -left-2 cursor-w-resize p-2 [user-drag:none]"
           onDragStart={(event) => event.preventDefault()}
           draggable="false"
+          onKeyDown={(event) => handleKeyDown(event, 'west')}
           onMouseDown={() => {
             handleStartResizing('west');
           }}
-          role="slider"
+          role="separator"
           tabIndex={0}
         >
           <div
@@ -199,18 +256,22 @@ export const ResizableWrapper = ({
             })}
           />
         </div>
+        {/* biome-ignore lint/a11y/useSemanticElements: <hr> can't have children */}
         <div
-          aria-label="resize-east"
+          aria-controls={resizableId}
+          aria-label="Resize email preview from the right"
+          aria-orientation="vertical"
           aria-valuenow={width}
           aria-valuemin={minWidth}
           aria-valuemax={maxWidth}
           onDragStart={(event) => event.preventDefault()}
           className="translate-x-1/2 -translate-y-1/2 absolute top-1/2 -right-2 cursor-e-resize p-2 [user-drag:none]"
           draggable="false"
+          onKeyDown={(event) => handleKeyDown(event, 'east')}
           onMouseDown={() => {
             handleStartResizing('east');
           }}
-          role="slider"
+          role="separator"
           tabIndex={0}
         >
           <div
@@ -219,18 +280,22 @@ export const ResizableWrapper = ({
             })}
           />
         </div>
+        {/* biome-ignore lint/a11y/useSemanticElements: <hr> can't have children */}
         <div
-          aria-label="resize-north"
+          aria-controls={resizableId}
+          aria-label="Resize email preview from the top"
+          aria-orientation="horizontal"
           aria-valuenow={height}
           aria-valuemin={minHeight}
           aria-valuemax={maxHeight}
           onDragStart={(event) => event.preventDefault()}
           className="-translate-x-1/2 -translate-y-1/2 absolute -top-2 left-1/2 cursor-n-resize p-2 [user-drag:none]"
           draggable="false"
+          onKeyDown={(event) => handleKeyDown(event, 'north')}
           onMouseDown={() => {
             handleStartResizing('north');
           }}
-          role="slider"
+          role="separator"
           tabIndex={0}
         >
           <div
@@ -239,18 +304,22 @@ export const ResizableWrapper = ({
             })}
           />
         </div>
+        {/* biome-ignore lint/a11y/useSemanticElements: <hr> can't have children */}
         <div
-          aria-label="resize-south"
+          aria-controls={resizableId}
+          aria-label="Resize email preview from the bottom"
+          aria-orientation="horizontal"
           aria-valuenow={height}
           aria-valuemin={minHeight}
           aria-valuemax={maxHeight}
           onDragStart={(event) => event.preventDefault()}
           className="-translate-x-1/2 translate-y-1/2 absolute -bottom-2 left-1/2 cursor-s-resize p-2 [user-drag:none]"
           draggable="false"
+          onKeyDown={(event) => handleKeyDown(event, 'south')}
           onMouseDown={() => {
             handleStartResizing('south');
           }}
-          role="slider"
+          role="separator"
           tabIndex={0}
         >
           <div
@@ -260,7 +329,11 @@ export const ResizableWrapper = ({
           />
         </div>
 
-        <Slot ref={resizableRef} className={isResizing ? 'select-none' : ''}>
+        <Slot
+          id={resizableId}
+          ref={resizableRef}
+          className={isResizing ? 'select-none' : ''}
+        >
           {children}
         </Slot>
       </div>
