@@ -72,7 +72,8 @@ const init = async (name, { tag }) => {
     : undefined;
   spinner?.start();
 
-  fs.cpSync(templatePath, resolvedProjectPath, {
+  // Not cpSync: before Node 24.15 it fails on Windows paths with non-ASCII characters.
+  await fs.promises.cp(templatePath, resolvedProjectPath, {
     recursive: true,
   });
   const templatePackageJsonPath = path.resolve(
