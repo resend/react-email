@@ -7,7 +7,7 @@ const IMPORT = '@import url(data:text/css,h2{color:red});';
 function injectedRules(css: string) {
   injectGlobalPlainCss(css, { styleId: STYLE_ID, scopeSelector: SCOPE });
   const style = document.getElementById(STYLE_ID) as HTMLStyleElement;
-  return [...(style.sheet?.cssRules ?? [])];
+  return [...style.sheet!.cssRules];
 }
 
 describe('injectGlobalPlainCss in a browser', () => {
@@ -26,15 +26,23 @@ describe('injectGlobalPlainCss in a browser', () => {
     ).toEqual([]);
   });
 
-  it('applies @font-face and @keyframes', () => {
+  it('applies the other at-rules', () => {
     const rules = injectedRules(
       `${IMPORT}
 @font-face { font-family: A; src: local("Arial"); }
 @keyframes fade { from { opacity: 0; } }
+@property --brand { syntax: "<color>"; inherits: true; initial-value: red; }
+@counter-style dash { system: cyclic; symbols: "-"; }
 h1 { color: red; }`,
     );
 
-    expect(rules.some((rule) => rule instanceof CSSFontFaceRule)).toBe(true);
-    expect(rules.some((rule) => rule instanceof CSSKeyframesRule)).toBe(true);
+    for (const type of [
+      CSSFontFaceRule,
+      CSSKeyframesRule,
+      CSSPropertyRule,
+      CSSCounterStyleRule,
+    ]) {
+      expect(rules.some((rule) => rule instanceof type)).toBe(true);
+    }
   });
 });
