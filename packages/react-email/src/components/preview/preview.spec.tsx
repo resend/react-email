@@ -1,4 +1,5 @@
 import { render } from '@react-email/render';
+import { Tailwind } from '../tailwind/index.js';
 import { Preview, renderWhiteSpace } from './index.js';
 
 describe('<Preview> component', () => {
@@ -32,6 +33,26 @@ describe('<Preview> component', () => {
     const actualOutputLong = await render(<Preview>{longText}</Preview>);
     expect(actualOutputLong).toMatchInlineSnapshot(
       `"<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd"><title>really longreally longreally longreally longreally longreally longreally longreally longreally longreally longreally longreally longreally longreally longreally longreally longreally longreally longre</title><!--$--><div style="display:none;overflow:hidden;line-height:1px;opacity:0;max-height:0;max-width:0" data-skip-in-text="true">really longreally longreally longreally longreally longreally longreally longreally longreally longreally longreally longreally longreally longreally longreally longreally longreally longreally longre</div><!--/$-->"`,
+    );
+  });
+
+  it('stays hidden with a custom style', async () => {
+    const actualOutput = await render(
+      <Preview style={{ color: 'red', display: 'block' }}>Short text</Preview>,
+    );
+    expect(actualOutput).toContain(
+      '<div style="color:red;display:none;overflow:hidden;line-height:1px;opacity:0;max-height:0;max-width:0" data-skip-in-text="true">Short text',
+    );
+  });
+
+  it('stays hidden with Tailwind classes', async () => {
+    const actualOutput = await render(
+      <Tailwind>
+        <Preview className="text-xs">Short text</Preview>
+      </Tailwind>,
+    );
+    expect(actualOutput).toContain(
+      '<div style="font-size:0.75rem;line-height:1px;display:none;overflow:hidden;opacity:0;max-height:0;max-width:0" data-skip-in-text="true">Short text',
     );
   });
 
