@@ -1,6 +1,22 @@
 import React from 'react';
 import { isComponent } from './is-component.js';
 
+const memoType = Symbol.for('react.memo');
+
+function unwrapMemo(node: React.ReactNode): React.ReactNode {
+  if (
+    React.isValidElement(node) &&
+    (node.type as { $$typeof?: symbol }).$$typeof === memoType
+  ) {
+    const { type } = node.type as unknown as { type: React.ElementType };
+    return unwrapMemo(
+      React.createElement(type, { ...(node.props as object), key: node.key }),
+    );
+  }
+
+  return node;
+}
+
 /**
  * A function made for deep mapping a React tree from a node, even through its components.
  * For all the components it finds, it renders them by directly calling them. This has a few issues
@@ -17,7 +33,8 @@ export function mapReactTree(
   value: React.ReactNode,
   process: (node: React.ReactNode) => React.ReactNode,
 ): React.ReactNode {
-  const mapped = React.Children.map(value, (node) => {
+  const mapped = React.Children.map(value, (child) => {
+    const node = unwrapMemo(child);
     if (React.isValidElement<{ children?: React.ReactNode }>(node)) {
       const newProps = { ...node.props };
 
