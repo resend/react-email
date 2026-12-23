@@ -3,6 +3,7 @@ import {
   type ComponentProps,
   useCallback,
   useEffect,
+  useId,
   useRef,
   useState,
 } from 'react';
@@ -70,6 +71,7 @@ export const ResizableWrapper = ({
   ...rest
 }: ResizableWrapperProps) => {
   const resizableRef = useRef<HTMLElement>(null);
+  const resizableId = useId();
   const [isResizing, setIsResizing] = useState(false);
   const mouseMoveListener = useRef<(event: MouseEvent) => void>(null);
   const [direction, setDirection] = useState<Direction | null>(null);
@@ -230,9 +232,10 @@ export const ResizableWrapper = ({
         {...rest}
         className={cn('relative mx-auto my-auto box-content', rest.className)}
       >
-        {/* biome-ignore lint/a11y/useSemanticElements: an <hr> can't hold the grip, and a focusable separator is the ARIA window splitter pattern */}
+        {/* biome-ignore lint/a11y/useSemanticElements: <hr> can't have children */}
         <div
-          aria-label="resize-west"
+          aria-controls={resizableId}
+          aria-label="Resize email preview from the left"
           aria-orientation="vertical"
           aria-valuenow={width}
           aria-valuemin={minWidth}
@@ -253,9 +256,10 @@ export const ResizableWrapper = ({
             })}
           />
         </div>
-        {/* biome-ignore lint/a11y/useSemanticElements: an <hr> can't hold the grip, and a focusable separator is the ARIA window splitter pattern */}
+        {/* biome-ignore lint/a11y/useSemanticElements: <hr> can't have children */}
         <div
-          aria-label="resize-east"
+          aria-controls={resizableId}
+          aria-label="Resize email preview from the right"
           aria-orientation="vertical"
           aria-valuenow={width}
           aria-valuemin={minWidth}
@@ -276,9 +280,10 @@ export const ResizableWrapper = ({
             })}
           />
         </div>
-        {/* biome-ignore lint/a11y/useSemanticElements: an <hr> can't hold the grip, and a focusable separator is the ARIA window splitter pattern */}
+        {/* biome-ignore lint/a11y/useSemanticElements: <hr> can't have children */}
         <div
-          aria-label="resize-north"
+          aria-controls={resizableId}
+          aria-label="Resize email preview from the top"
           aria-orientation="horizontal"
           aria-valuenow={height}
           aria-valuemin={minHeight}
@@ -299,9 +304,10 @@ export const ResizableWrapper = ({
             })}
           />
         </div>
-        {/* biome-ignore lint/a11y/useSemanticElements: an <hr> can't hold the grip, and a focusable separator is the ARIA window splitter pattern */}
+        {/* biome-ignore lint/a11y/useSemanticElements: <hr> can't have children */}
         <div
-          aria-label="resize-south"
+          aria-controls={resizableId}
+          aria-label="Resize email preview from the bottom"
           aria-orientation="horizontal"
           aria-valuenow={height}
           aria-valuemin={minHeight}
@@ -323,7 +329,11 @@ export const ResizableWrapper = ({
           />
         </div>
 
-        <Slot ref={resizableRef} className={isResizing ? 'select-none' : ''}>
+        <Slot
+          id={resizableId}
+          ref={resizableRef}
+          className={isResizing ? 'select-none' : ''}
+        >
           {children}
         </Slot>
       </div>

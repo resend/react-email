@@ -3,7 +3,18 @@ import { createRoot } from 'react-dom/client';
 import { onTestFinished } from 'vitest';
 import { ResizableWrapper } from './resizable-wrapper';
 
-function renderHandle(direction: string, width = 640, height = 480) {
+const HANDLE_LABELS = {
+  west: 'Resize email preview from the left',
+  east: 'Resize email preview from the right',
+  north: 'Resize email preview from the top',
+  south: 'Resize email preview from the bottom',
+};
+
+function renderHandle(
+  direction: keyof typeof HANDLE_LABELS,
+  width = 640,
+  height = 480,
+) {
   const container = document.createElement('div');
   const root = createRoot(container);
   const onResize = vi.fn();
@@ -28,7 +39,7 @@ function renderHandle(direction: string, width = 640, height = 480) {
   });
 
   const handle = container.querySelector<HTMLElement>(
-    `[role="separator"][aria-label="resize-${direction}"]`,
+    `[role="separator"][aria-label="${HANDLE_LABELS[direction]}"]`,
   )!;
   const press = (key: string, options?: KeyboardEventInit) => {
     const event = new KeyboardEvent('keydown', {
@@ -41,7 +52,7 @@ function renderHandle(direction: string, width = 640, height = 480) {
     return event;
   };
 
-  return { handle, press, onResize, onResizeEnd };
+  return { container, handle, press, onResize, onResizeEnd };
 }
 
 test.each([
@@ -68,6 +79,19 @@ test.each([
   expect(press(key).defaultPrevented).toBe(true);
   expect(onResize).toHaveBeenCalledExactlyOnceWith(size, direction);
   expect(onResizeEnd).toHaveBeenCalledOnce();
+});
+
+test.each([
+  'east',
+  'west',
+  'north',
+  'south',
+] as const)('%s handle controls the resized preview', (direction) => {
+  const { container, handle } = renderHandle(direction);
+  const controlsId = handle.getAttribute('aria-controls');
+
+  expect(controlsId).toBeTruthy();
+  expect(container.querySelector('iframe')?.id).toBe(controlsId);
 });
 
 test.each([
