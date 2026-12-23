@@ -222,14 +222,13 @@ export function injectGlobalPlainCss(
     .trim();
 
   const scopedCss = cleanedCSS ? `:where(${container}) { ${cleanedCSS} }` : '';
+  const importBlockingRule = `:where(${container}) {}`;
   styleElement.textContent = hoisted
-    ? `${hoisted}\n${scopedCss}`.trim()
+    ? `${importBlockingRule}\n${hoisted}\n${scopedCss}`.trim()
     : scopedCss;
 }
 
 const HOISTED_AT_RULES = new Set([
-  'charset',
-  'import',
   'font-face',
   'keyframes',
   '-webkit-keyframes',
@@ -237,7 +236,6 @@ const HOISTED_AT_RULES = new Set([
   'counter-style',
   'font-feature-values',
   'font-palette-values',
-  'namespace',
 ]);
 
 function skipString(css: string, start: number): number {
@@ -301,7 +299,6 @@ export function splitTopLevelAtRules(css: string): {
   let depth = 0;
   let i = 0;
   let chunkStart = 0;
-  let canImport = true;
 
   while (i < css.length) {
     const char = css[i];
@@ -328,22 +325,13 @@ export function splitTopLevelAtRules(css: string): {
       if (end === null) {
         break;
       }
-      if (
-        name &&
-        HOISTED_AT_RULES.has(name) &&
-        (name !== 'import' || canImport)
-      ) {
+      if (name && HOISTED_AT_RULES.has(name)) {
         scoped += css.slice(chunkStart, i);
         hoisted.push(css.slice(i, end).trim());
         chunkStart = end;
-      } else if (name !== 'layer' || css[end - 1] !== ';') {
-        canImport = false;
       }
       i = end;
       continue;
-    }
-    if (char.trim()) {
-      canImport = false;
     }
     i++;
   }
