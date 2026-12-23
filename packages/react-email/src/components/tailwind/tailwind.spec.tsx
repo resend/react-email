@@ -1939,6 +1939,10 @@ describe('Tailwind component', () => {
       ['rounded-4xl', 'border-radius:32px'],
       ['max-w-md', 'max-width:448px'],
       ['max-w-7xl', 'max-width:1280px'],
+      ['p-4.5', 'padding:18px'],
+      ['w-120', 'width:480px'],
+      ['-mt-4.5', 'margin-top:-18px'],
+      ['text-base/7', 'font-size:16px;line-height:28px'],
     ])('converts %s to pixels', async (className, expected) => {
       expect(await styleFor(className)).toBe(expected);
     });
