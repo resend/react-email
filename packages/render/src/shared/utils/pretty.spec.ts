@@ -185,6 +185,29 @@ describe('pretty', () => {
     `);
   });
 
+  test('keeps <![endif]--> on one line when inline content follows it', async () => {
+    expect(
+      await pretty(
+        '<td><!--[if mso]><v:roundrect>Go</v:roundrect><![endif]--><!--[if !mso]><!--><a href="#">Go</a><!--<![endif]--></td>',
+      ),
+    ).toMatchInlineSnapshot(`
+      "<td>
+        <!--[if mso]><v:roundrect>Go</v:roundrect><![endif]--><!--[if !mso]><!--><a href="#">Go</a><!--<![endif]-->
+      </td>
+      "
+    `);
+    expect(
+      await pretty(
+        '<p><!--[if mso]>a<![endif]--><!--[if mso]>b<![endif]-->c</p>',
+      ),
+    ).toMatchInlineSnapshot(`
+      "<p>
+        <!--[if mso]>a<![endif]--><!--[if mso]>b<![endif]-->c
+      </p>
+      "
+    `);
+  });
+
   it('only loads prettier once pretty is called', async () => {
     vi.resetModules();
     const loadStandalone = vi.fn();

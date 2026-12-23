@@ -145,9 +145,11 @@ export const pretty = async (str: string, options: Options = {}) => {
   prettierPromise ??= importPrettier();
   const { format, html } = await prettierPromise;
 
-  return format(str.replaceAll('\0', ''), {
+  const formatted = await format(str.replaceAll('\0', ''), {
     ...defaults,
     plugins: [html],
     ...options,
   });
+
+  return formatted.replaceAll(/<!\s+\[endif\]-->/g, '<![endif]-->');
 };
