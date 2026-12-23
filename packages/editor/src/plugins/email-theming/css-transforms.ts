@@ -1,4 +1,5 @@
 import type { CSSProperties } from 'react';
+import { getButtonCanvasStyles } from '../../utils/button-canvas-styles';
 import { ensureBorderStyleFallback } from '../../utils/styles';
 import { RESET_NODE_TYPES } from './extension';
 import type { CssJs, KnownThemeComponents, PanelGroup } from './types';
@@ -151,9 +152,13 @@ export function injectThemeCss(
       return acc;
     }
 
-    const resolvedStyles = RESET_NODE_TYPES.has(classReference)
+    const themedStyles = RESET_NODE_TYPES.has(classReference)
       ? { ...resetStyles, ...value }
       : value;
+    const resolvedStyles =
+      classReference === 'button'
+        ? getButtonCanvasStyles(themedStyles, { isBase: true })
+        : themedStyles;
 
     const cssString = Object.entries(resolvedStyles).reduce(
       (acc, [prop, val]) => {
@@ -207,12 +212,130 @@ export function injectGlobalPlainCss(
     document.head.appendChild(styleElement);
   }
 
+  const { hoisted, scoped } = splitTopLevelAtRules(css);
   // Remove CSS within @media (prefers-color-scheme: dark) blocks
-  const cleanedCSS = css.replace(
-    /@media\s?\(prefers-color-scheme:\s?dark\)\s?{([\s\S]+?})\s*}/g,
-    '',
-  );
+  const cleanedCSS = scoped
+    .replace(
+      /@media\s?\(prefers-color-scheme:\s?dark\)\s?{([\s\S]+?})\s*}/g,
+      '',
+    )
+    .trim();
 
-  // TODO: Figure out a way to extract the body and apply the styles out of the nested .tiptap-extended
-  styleElement.textContent = `:where(${container}) { ${cleanedCSS} }`;
+  const scopedCss = cleanedCSS ? `:where(${container}) { ${cleanedCSS} }` : '';
+  const importBlockingRule = `:where(${container}) {}`;
+  styleElement.textContent = hoisted
+    ? `${importBlockingRule}\n${hoisted}\n${scopedCss}`.trim()
+    : scopedCss;
+}
+
+const HOISTED_AT_RULES = new Set([
+  'font-face',
+  'keyframes',
+  '-webkit-keyframes',
+  'property',
+  'counter-style',
+  'font-feature-values',
+  'font-palette-values',
+]);
+
+function skipString(css: string, start: number): number {
+  const quote = css[start];
+  let i = start + 1;
+  while (i < css.length && css[i] !== quote) {
+    i += css[i] === '\\' ? 2 : 1;
+  }
+  return i + 1;
+}
+
+function endOfAtRule(css: string, start: number): number | null {
+  let depth = 0;
+  let parens = 0;
+  let i = start;
+  while (i < css.length) {
+    const char = css[i];
+    if (char === '\\') {
+      i += 2;
+      continue;
+    }
+    if (char === '"' || char === "'") {
+      i = skipString(css, i);
+      continue;
+    }
+    if (char === '/' && css[i + 1] === '*') {
+      const close = css.indexOf('*/', i + 2);
+      i = close === -1 ? css.length : close + 2;
+      continue;
+    }
+    if (char === '(') {
+      parens++;
+    } else if (char === ')') {
+      parens = Math.max(0, parens - 1);
+    } else if (parens > 0) {
+      i++;
+      continue;
+    }
+    if (char === ';' && depth === 0) {
+      return i + 1;
+    }
+    if (char === '{') {
+      depth++;
+    } else if (char === '}') {
+      depth--;
+      if (depth === 0) {
+        return i + 1;
+      }
+    }
+    i++;
+  }
+  return null;
+}
+
+export function splitTopLevelAtRules(css: string): {
+  hoisted: string;
+  scoped: string;
+} {
+  const hoisted: string[] = [];
+  let scoped = '';
+  let depth = 0;
+  let i = 0;
+  let chunkStart = 0;
+
+  while (i < css.length) {
+    const char = css[i];
+    if (char === '\\') {
+      i += 2;
+      continue;
+    }
+    if (char === '"' || char === "'") {
+      i = skipString(css, i);
+      continue;
+    }
+    if (char === '/' && css[i + 1] === '*') {
+      const close = css.indexOf('*/', i + 2);
+      i = close === -1 ? css.length : close + 2;
+      continue;
+    }
+    if (char === '{') {
+      depth++;
+    } else if (char === '}') {
+      depth--;
+    } else if (char === '@' && depth === 0) {
+      const name = /^@([-\w]+)/.exec(css.slice(i))?.[1]?.toLowerCase();
+      const end = endOfAtRule(css, i);
+      if (end === null) {
+        break;
+      }
+      if (name && HOISTED_AT_RULES.has(name)) {
+        scoped += css.slice(chunkStart, i);
+        hoisted.push(css.slice(i, end).trim());
+        chunkStart = end;
+      }
+      i = end;
+      continue;
+    }
+    i++;
+  }
+  scoped += css.slice(chunkStart);
+
+  return { hoisted: hoisted.join('\n'), scoped };
 }

@@ -1,5 +1,23 @@
 # @react-email/editor
 
+## 1.9.1
+
+### Patch Changes
+
+- bea0cbf: Show buttons on the canvas at the same size as in the sent email, and keep a button's line height above 120% in the sent email.
+- f8978f8: `@import` in the theme's custom CSS does not load on the canvas. The sent email keeps it.
+- bacaae0: Apply `@font-face` and `@keyframes` from the theme's custom CSS on the canvas, by keeping them outside the editor scope selector instead of nesting them where browsers drop them.
+- 4ff129a: Fix the root, `/extensions` and `/ui` entry points failing to import under strict pnpm installs.
+- 495529e: Keep repeated spaces the editor shows in the sent email, instead of letting email clients collapse them to one.
+- Updated dependencies [ee14bba]
+  - react-email@6.11.22
+
+## 1.9.0
+
+### Minor Changes
+
+- 589b5d3: Add a way to customize the font family from the theme through some email-safe fonts.
+
 ## 1.8.17
 
 ### Patch Changes

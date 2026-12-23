@@ -17,6 +17,7 @@ export const EmulatedDarkModeToggle = ({
     <Tooltip>
       <Tooltip.Trigger asChild>
         <Toggle.Root
+          aria-label="Emulate dark mode"
           value="dark"
           className={cn(
             'relative w-9 h-9 flex items-center justify-center border border-slate-6 text-sm rounded-lg transition duration-200 ease-in-out',

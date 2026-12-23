@@ -165,11 +165,9 @@ export const EmailEditor = forwardRef<EmailEditorRef, EmailEditorProps>(
 
     const editorProps: UseEditorOptions['editorProps'] = useMemo(
       () => ({
-        handlePaste: createPasteHandler({
-          extensions,
-        }),
+        handlePaste: createPasteHandler(),
       }),
-      [extensions],
+      [],
     );
 
     return (

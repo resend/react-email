@@ -1,5 +1,12 @@
 # @react-email/ui
 
+## 6.11.22
+
+### Patch Changes
+
+- a791a5b: Give the icon-only buttons in the preview top bar accessible names, mark the active size preset as pressed, and show a full focus ring on the Preview and Code toggle.
+- 7ae4468: When the emails folder already has emails, the welcome screen now says to pick one from the sidebar, with a button that opens the email list on phones.
+
 ## 6.11.21
 
 ## 6.11.20

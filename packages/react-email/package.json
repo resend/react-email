@@ -1,6 +1,6 @@
 {
   "name": "react-email",
-  "version": "6.11.21",
+  "version": "6.11.22",
   "description": "A live preview of your emails right in your browser.",
   "bin": {
     "email": "./dist/cli/index.mjs"
