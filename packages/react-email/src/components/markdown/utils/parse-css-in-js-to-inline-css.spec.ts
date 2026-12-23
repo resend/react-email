@@ -15,6 +15,25 @@ describe('parseCssInJsToInlineCss', () => {
     expect(parseCssInJsToInlineCss({ fontSize: 16 })).toBe('font-size:16px');
   });
 
+  it.each([
+    ['borderSpacing', 'border-spacing:8px'],
+    ['columnGap', 'column-gap:8px'],
+    ['outlineOffset', 'outline-offset:8px'],
+    ['textUnderlineOffset', 'text-underline-offset:8px'],
+  ])('appends px to a numeric %s', (property, expected) => {
+    expect(parseCssInJsToInlineCss({ [property]: 8 })).toBe(expected);
+  });
+
+  it.each([
+    ['fontWeight', 'font-weight:2'],
+    ['lineHeight', 'line-height:2'],
+    ['opacity', 'opacity:2'],
+    ['WebkitLineClamp', 'line-clamp:2'],
+    ['--scale', '--scale:2'],
+  ])('keeps a numeric %s without a unit', (property, expected) => {
+    expect(parseCssInJsToInlineCss({ [property]: 2 })).toContain(expected);
+  });
+
   it('joins multiple declarations with a semicolon', () => {
     expect(parseCssInJsToInlineCss({ color: 'red', fontSize: 16 })).toBe(
       'color:red;font-size:16px',
