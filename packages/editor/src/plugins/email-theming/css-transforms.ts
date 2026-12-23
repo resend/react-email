@@ -1,4 +1,5 @@
 import type { CSSProperties } from 'react';
+import { getButtonCanvasStyles } from '../../utils/button-canvas-styles';
 import { ensureBorderStyleFallback } from '../../utils/styles';
 import { RESET_NODE_TYPES } from './extension';
 import type { CssJs, KnownThemeComponents, PanelGroup } from './types';
@@ -151,9 +152,13 @@ export function injectThemeCss(
       return acc;
     }
 
-    const resolvedStyles = RESET_NODE_TYPES.has(classReference)
+    const themedStyles = RESET_NODE_TYPES.has(classReference)
       ? { ...resetStyles, ...value }
       : value;
+    const resolvedStyles =
+      classReference === 'button'
+        ? getButtonCanvasStyles(themedStyles, { isBase: true })
+        : themedStyles;
 
     const cssString = Object.entries(resolvedStyles).reduce(
       (acc, [prop, val]) => {

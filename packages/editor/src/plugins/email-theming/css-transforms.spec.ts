@@ -385,6 +385,23 @@ describe('injectThemeCss', () => {
     expect(styleTag?.textContent).not.toContain('.editor-scope .node-body');
   });
 
+  it('sizes the canvas button like the sent button', () => {
+    injectThemeCss(
+      {
+        button: {
+          lineHeight: '100%',
+          paddingTop: '0.625em',
+          paddingLeft: '1.25em',
+        },
+      } as CssJs,
+      { styleId: STYLE_ID, scopeSelector: '.editor-scope' },
+    );
+
+    expect(document.getElementById(STYLE_ID)?.textContent).toContain(
+      '.editor-scope .node-button{line-height:120%;padding-top:10px;padding-left:20px;}',
+    );
+  });
+
   it('puts the divider defaults under the theme divider styles', () => {
     injectThemeCss(
       {
