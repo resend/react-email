@@ -208,9 +208,9 @@ export const composeReactEmail = async ({
       {parsedContent}
     </BaseTemplate>,
   );
-  const unformattedHtml = resolveOutlookMaxWidthMarkers(renderedHtml);
-
-  const unformattedHtml = renderedHtml.replaceAll(KEPT_SPACE, '&nbsp;');
+  const unformattedHtml = resolveOutlookMaxWidthMarkers(
+    renderedHtml,
+  ).replaceAll(KEPT_SPACE, '&nbsp;');
 
   const [prettyHtml, text] = await Promise.all([
     shouldPrettify ? pretty(unformattedHtml) : unformattedHtml,
