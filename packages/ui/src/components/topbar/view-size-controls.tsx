@@ -83,6 +83,8 @@ export const ViewSizeControls = ({
         <Tooltip key={preset.name}>
           <Tooltip.Trigger asChild>
             <button
+              aria-label={preset.name}
+              aria-pressed={viewWidth === preset.dimensions.width}
               key={preset.name}
               onClick={() => handlePresetSelect(preset.dimensions)}
               className={cn(
