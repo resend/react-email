@@ -58,6 +58,31 @@ describe('Tailwind component', () => {
     expect(styleContent).not.toContain('}}');
   });
 
+  it('uses initial values for variant borders and shadows without fallbacks', async () => {
+    const actualOutput = await render(
+      <Tailwind>
+        <Html>
+          <Head />
+          <Body>
+            <div className="sm:border md:shadow-md">x</div>
+            <div className="divide-y">
+              <p>a</p>
+              <p>b</p>
+            </div>
+          </Body>
+        </Html>
+      </Tailwind>,
+    );
+    const styleContent = actualOutput.match(/<style>(.*?)<\/style>/)?.[1];
+
+    expect(styleContent).toContain(
+      ':where(.divide-y>:not(:last-child)){border-bottom-style:solid!important',
+    );
+    expect(styleContent).toContain('.sm_border{border-style:solid!important');
+    expect(styleContent).toContain('.md_shadow-md{box-shadow:');
+    expect(styleContent).not.toContain('var(--tw-');
+  });
+
   it('writes the default color of variant shadows in the <style> as rgb() with commas so Gmail keeps every rule', async () => {
     const actualOutput = await render(
       <Tailwind>

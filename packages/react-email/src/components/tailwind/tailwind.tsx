@@ -154,7 +154,7 @@ export function Tailwind({ children, config, theme, utility }: TailwindProps) {
       Array.from(nonInlinableRules.values()).flat(),
     ),
   };
-  sanitizeNonInlinableRules(nonInlineStyles);
+  sanitizeNonInlinableRules(nonInlineStyles, customProperties);
   downlevelForEmailClients(nonInlineStyles);
 
   const hasNonInlineStylesToApply = nonInlinableRules.size > 0;
