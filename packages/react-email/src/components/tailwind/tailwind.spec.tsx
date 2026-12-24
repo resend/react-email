@@ -877,6 +877,48 @@ describe('Tailwind component', () => {
       );
     });
 
+    type Render = React.ForwardRefRenderFunction<HTMLParagraphElement, object>;
+
+    it.each([
+      ['forwardRef', (render: Render) => React.forwardRef(render)],
+      [
+        'memo around forwardRef',
+        (render: Render) => React.memo(React.forwardRef(render)),
+      ],
+      [
+        'memo around memo around forwardRef',
+        (render: Render) => React.memo(React.memo(React.forwardRef(render))),
+      ],
+      [
+        'memo with a custom compare around forwardRef',
+        (render: Render) => React.memo(React.forwardRef(render), () => true),
+      ],
+    ])('passes the ref to %s', async (_name, wrap) => {
+      const received: unknown[] = [];
+      const Greeting = wrap((_props, ref) => {
+        received.push(ref);
+        return <p className="text-red-500">hi</p>;
+      });
+      const objectRef = React.createRef<HTMLParagraphElement>();
+      const callbackRef = () => {};
+
+      const actualOutput = await render(
+        <Tailwind>
+          <Greeting ref={objectRef} />
+          <Greeting ref={callbackRef} />
+          <Greeting />
+        </Tailwind>,
+      );
+
+      expect(received).toHaveLength(3);
+      expect(received[0]).toBe(objectRef);
+      expect(received[1]).toBe(callbackRef);
+      expect(received[2]).toBeNull();
+      expect(actualOutput).toContain(
+        '<p style="color:rgb(251,44,54)">hi</p><p style="color:rgb(251,44,54)">hi</p><p style="color:rgb(251,44,54)">hi</p>',
+      );
+    });
+
     it('puts non-inlinable styles from memo components in the <head>', async () => {
       const Greeting = React.memo(() => (
         <p className="text-red-500 sm:p-2 hover:underline">hi</p>

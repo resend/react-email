@@ -1,4 +1,5 @@
 import React from 'react';
+import { getElementRef } from './get-element-ref.js';
 import { isComponent } from './is-component.js';
 
 const memoType = Symbol.for('react.memo');
@@ -9,9 +10,14 @@ function unwrapMemo(node: React.ReactNode): React.ReactNode {
     (node.type as { $$typeof?: symbol }).$$typeof === memoType
   ) {
     const { type } = node.type as unknown as { type: React.ElementType };
-    return unwrapMemo(
-      React.createElement(type, { ...(node.props as object), key: node.key }),
-    );
+    const props: Record<string, unknown> = {
+      ...(node.props as object),
+      key: node.key,
+    };
+    const ref = getElementRef(node);
+    if (ref) props.ref = ref;
+
+    return unwrapMemo(React.createElement(type, props));
   }
 
   return node;
@@ -52,8 +58,9 @@ export function mapReactTree(
       ) {
         const OriginalComponent =
           typeof processed.type === 'object'
-            ? // @ts-expect-error - we know this is a component with a render function
-              (processed.type.render as React.FC)
+            ? (props: unknown) =>
+                // @ts-expect-error - we know this is a component with a render function
+                processed.type.render(props, getElementRef(processed))
             : (processed.type as React.FC);
 
         const rendered = OriginalComponent(processed.props);
