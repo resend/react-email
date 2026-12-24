@@ -62,7 +62,9 @@ Import the email template you just built and use the Inbound SDK to send it.
 import { Inbound } from 'inboundemail';
 import { Email } from './email';
 
-const inbound = new Inbound(process.env.INBOUND_API_KEY);
+const inbound = new Inbound({
+  apiKey: process.env.INBOUND_API_KEY,
+});
 
 await inbound.emails.send({
   from: 'you@example.com',
@@ -82,12 +84,6 @@ import { Email } from './email';
 
 const inbound = new Inbound({
     apiKey: process.env.INBOUND_API_KEY
-});
-
-// sending an email via inbound
-await inbound.emails.send(email.id,{
-  from: "React Email <react.email@inbound.new>",
-  react: <Email url="https://example.com" />
 });
 
 // replying to an email that was received via inbound

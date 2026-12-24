@@ -12,15 +12,15 @@ Get the [react-email](https://www.npmjs.com/package/react-email) package and the
 <CodeGroup>
 
 ```sh npm
-npm install @scaleway/sdk react-email
+npm install @scaleway/sdk @scaleway/sdk-client react-email
 ```
 
 ```sh yarn
-yarn add @scaleway/sdk react-email
+yarn add @scaleway/sdk @scaleway/sdk-client react-email
 ```
 
 ```sh pnpm
-pnpm add @scaleway/sdk react-email
+pnpm add @scaleway/sdk @scaleway/sdk-client react-email
 ```
 
 </CodeGroup>
@@ -50,7 +50,8 @@ Import the email template you just built, convert into an HTML string, and use t
 
 ```tsx
 import { render } from "react-email";
-import { TransactionalEmail, createClient } from "@scaleway/sdk";
+import { Temv1alpha1 } from "@scaleway/sdk";
+import { createClient } from "@scaleway/sdk-client";
 import { Email } from "./email";
 
 const client = createClient({
@@ -61,9 +62,12 @@ const client = createClient({
   defaultZone: "fr-par-1",
 });
 
-const transactionalEmailClient = new TransactionalEmail.v1alpha1.API(client);
+const transactionalEmailClient = new Temv1alpha1.API(client);
 
 const emailHtml = await render(<Email url="https://example.com" />);
+const emailText = await render(<Email url="https://example.com" />, {
+  plainText: true,
+});
 
 const sender = {
   email: "react-email@transactional.email.fr",
@@ -95,7 +99,7 @@ transactionalEmailClient.createEmail({
     },
   ],
   subject: sender.subject,
-  text: null,
+  text: emailText,
   html: emailHtml,
 });
 ```
