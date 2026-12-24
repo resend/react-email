@@ -821,6 +821,139 @@ describe('Tailwind component', () => {
     );
   });
 
+  describe('with React.memo', () => {
+    it('inlines styles inside memo components', async () => {
+      const Greeting = React.memo(() => <p className="text-red-500">hi</p>);
+
+      const actualOutput = await render(
+        <Tailwind>
+          <Greeting />
+        </Tailwind>,
+      );
+
+      expect(actualOutput).toContain('<p style="color:rgb(251,44,54)">hi</p>');
+    });
+
+    it('inlines styles inside memo around forwardRef', async () => {
+      const Greeting = React.memo(
+        React.forwardRef<HTMLParagraphElement>((_props, ref) => (
+          <p className="text-red-500" ref={ref}>
+            hi
+          </p>
+        )),
+      );
+
+      const actualOutput = await render(
+        <Tailwind>
+          <Greeting />
+        </Tailwind>,
+      );
+
+      expect(actualOutput).toContain('<p style="color:rgb(251,44,54)">hi</p>');
+    });
+
+    it('inlines styles in memo components nested inside other components', async () => {
+      const Item = React.memo(({ name }: { name: string }) => (
+        <p className="text-red-500">{name}</p>
+      ));
+      const Card = React.memo(({ children }: { children: React.ReactNode }) => (
+        <div className="p-2">{children}</div>
+      ));
+      const List = () => (
+        <Card>
+          <Item name="a" />
+          <Item name="b" />
+        </Card>
+      );
+
+      const actualOutput = await render(
+        <Tailwind>
+          <List />
+        </Tailwind>,
+      );
+
+      expect(actualOutput).toContain(
+        '<div style="padding:0.5rem"><p style="color:rgb(251,44,54)">a</p><p style="color:rgb(251,44,54)">b</p></div>',
+      );
+    });
+
+    type Render = React.ForwardRefRenderFunction<HTMLParagraphElement, object>;
+
+    it.each([
+      ['forwardRef', (render: Render) => React.forwardRef(render)],
+      [
+        'memo around forwardRef',
+        (render: Render) => React.memo(React.forwardRef(render)),
+      ],
+      [
+        'memo around memo around forwardRef',
+        (render: Render) => React.memo(React.memo(React.forwardRef(render))),
+      ],
+      [
+        'memo with a custom compare around forwardRef',
+        (render: Render) => React.memo(React.forwardRef(render), () => true),
+      ],
+    ])('passes the ref to %s', async (_name, wrap) => {
+      const received: unknown[] = [];
+      const Greeting = wrap((_props, ref) => {
+        received.push(ref);
+        return <p className="text-red-500">hi</p>;
+      });
+      const objectRef = React.createRef<HTMLParagraphElement>();
+      const callbackRef = () => {};
+
+      const actualOutput = await render(
+        <Tailwind>
+          <Greeting ref={objectRef} />
+          <Greeting ref={callbackRef} />
+          <Greeting />
+        </Tailwind>,
+      );
+
+      expect(received).toHaveLength(3);
+      expect(received[0]).toBe(objectRef);
+      expect(received[1]).toBe(callbackRef);
+      expect(received[2]).toBeNull();
+      expect(actualOutput).toContain(
+        '<p style="color:rgb(251,44,54)">hi</p><p style="color:rgb(251,44,54)">hi</p><p style="color:rgb(251,44,54)">hi</p>',
+      );
+    });
+
+    it('puts non-inlinable styles from memo components in the <head>', async () => {
+      const Greeting = React.memo(() => (
+        <p className="text-red-500 sm:p-2 hover:underline">hi</p>
+      ));
+
+      const actualOutput = await render(
+        <Tailwind>
+          <html lang="en">
+            <head />
+            <body>
+              <Greeting />
+            </body>
+          </html>
+        </Tailwind>,
+      ).then(pretty);
+
+      expect(actualOutput).toMatchInlineSnapshot(`
+        "<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
+        <html lang="en">
+          <head>
+            <style>
+              @media (hover:hover){.hover_underline:hover{text-decoration-line:underline!important} }@media (min-width:40rem){.sm_p-2{padding:0.5rem!important} }
+            </style>
+          </head>
+          <body>
+            <!--$--><!--html--><!--head--><!--body-->
+            <p class="sm_p-2 hover_underline" style="color:rgb(251,44,54)">hi</p>
+            <!--/$-->
+          </body>
+        </html>
+        "
+      `);
+    });
+  });
+
   it('uses background image', async () => {
     const actualOutput = await render(
       <Tailwind>
