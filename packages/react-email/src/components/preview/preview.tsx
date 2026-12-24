@@ -13,42 +13,97 @@ export type PreviewProps = Readonly<
 
 const PREVIEW_MAX_LENGTH = 200;
 
+const ZERO_WIDTH_JOINER = 0x200d;
+
+const isRegionalIndicator = (codePoint: number): boolean =>
+  codePoint >= 0x1f1e6 && codePoint <= 0x1f1ff;
+
+const isCombiningMark = (codePoint: number): boolean =>
+  /\p{M}/u.test(String.fromCodePoint(codePoint));
+
+const isVariationSelector = (codePoint: number): boolean =>
+  (codePoint >= 0xfe00 && codePoint <= 0xfe0f) ||
+  (codePoint >= 0xe0100 && codePoint <= 0xe01ef);
+
+const isEmojiModifier = (codePoint: number): boolean =>
+  codePoint >= 0x1f3fb && codePoint <= 0x1f3ff;
+
+const isTagCharacter = (codePoint: number): boolean =>
+  codePoint >= 0xe0020 && codePoint <= 0xe007f;
+
+const codePointLength = (codePoint: number): number =>
+  codePoint > 0xffff ? 2 : 1;
+
+/**
+ * Returns the UTF-16 end index of the grapheme cluster starting at `start`.
+ * Handles the cluster shapes that matter for preview text: surrogate pairs,
+ * regional-indicator flags, combining marks / keycaps, variation selectors,
+ * skin-tone modifiers, tag sequences and ZWJ sequences.
+ */
+function nextGraphemeBoundary(text: string, start: number): number {
+  const codePoint = text.codePointAt(start) ?? 0;
+  let end = start + codePointLength(codePoint);
+
+  if (isRegionalIndicator(codePoint)) {
+    const next = text.codePointAt(end);
+    if (next !== undefined && isRegionalIndicator(next)) {
+      end += codePointLength(next);
+    }
+    return end;
+  }
+
+  while (end < text.length) {
+    const next = text.codePointAt(end) ?? 0;
+    const nextLength = codePointLength(next);
+
+    if (
+      isCombiningMark(next) ||
+      isVariationSelector(next) ||
+      isEmojiModifier(next) ||
+      isTagCharacter(next)
+    ) {
+      end += nextLength;
+      continue;
+    }
+
+    if (next === ZERO_WIDTH_JOINER) {
+      end += nextLength;
+      const joined = text.codePointAt(end);
+      if (joined !== undefined) {
+        end += codePointLength(joined);
+      }
+      continue;
+    }
+
+    break;
+  }
+
+  return end;
+}
+
 /**
  * Truncates to at most `maxLength` UTF-16 code units without splitting a grapheme,
  * so emoji, flags and ZWJ / skin-tone sequences are never cut in half.
+ *
+ * `Intl.Segmenter` is deliberately not used: in runtimes built with reduced ICU
+ * data it can crash the process instead of throwing, so a `try/catch` fallback
+ * would never run.
  */
 export function truncatePreview(text: string, maxLength: number): string {
   if (text.length <= maxLength) {
     return text;
   }
 
-  // Prefer grapheme boundaries. Intl.Segmenter can be missing or incomplete in
-  // runtimes with reduced ICU data, in which case code points still keep
-  // surrogate pairs together.
-  if (typeof Intl !== 'undefined' && typeof Intl.Segmenter === 'function') {
-    try {
-      const segmenter = new Intl.Segmenter(undefined, { granularity: 'grapheme' });
-      let result = '';
-      for (const { segment } of segmenter.segment(text)) {
-        if (result.length + segment.length > maxLength) {
-          break;
-        }
-        result += segment;
-      }
-      return result;
-    } catch {
-      // fall through to the code point fallback
-    }
-  }
-
-  let result = '';
-  for (const codePoint of text) {
-    if (result.length + codePoint.length > maxLength) {
+  let end = 0;
+  while (end < text.length) {
+    const next = nextGraphemeBoundary(text, end);
+    if (next > maxLength) {
       break;
     }
-    result += codePoint;
+    end = next;
   }
-  return result;
+
+  return text.slice(0, end);
 }
 
 export const Preview = React.forwardRef<HTMLDivElement, PreviewProps>(
