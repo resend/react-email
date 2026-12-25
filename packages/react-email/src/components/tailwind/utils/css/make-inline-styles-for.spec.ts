@@ -148,4 +148,41 @@ describe('makeInlineStylesFor()', async () => {
       }
     `);
   });
+
+  it('keeps an important declaration when a later rule sets the same property', () => {
+    const tailwindStyles = parse(`
+      .important { padding: 0.5rem !important; }
+      .normal { padding: 1rem; color: red; }
+    `) as StyleSheet;
+
+    expect(
+      makeInlineStylesFor(
+        tailwindStyles.children.toArray(),
+        getCustomProperties(tailwindStyles),
+      ),
+    ).toMatchInlineSnapshot(`
+      {
+        "color": "red",
+        "padding": "0.5rem!important",
+      }
+    `);
+  });
+
+  it('lets a later important declaration replace an earlier important one', () => {
+    const tailwindStyles = parse(`
+      .first { padding: 0.5rem !important; }
+      .second { padding: 1rem !important; }
+    `) as StyleSheet;
+
+    expect(
+      makeInlineStylesFor(
+        tailwindStyles.children.toArray(),
+        getCustomProperties(tailwindStyles),
+      ),
+    ).toMatchInlineSnapshot(`
+      {
+        "padding": "1rem!important",
+      }
+    `);
+  });
 });
