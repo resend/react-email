@@ -848,6 +848,21 @@ describe('Tailwind component', () => {
     );
   });
 
+  it.each([
+    '!p-2 p-4',
+    'p-4 !p-2',
+  ])('applies the important class in "%s"', async (className) => {
+    const actualOutput = await render(
+      <Tailwind>
+        <p className={className}>Hello</p>
+      </Tailwind>,
+    );
+
+    expect(actualOutput).toContain(
+      '<p style="padding:0.5rem!important">Hello</p>',
+    );
+  });
+
   it('overrides component styles with Tailwind styles', async () => {
     const actualOutput = await render(
       <Tailwind>

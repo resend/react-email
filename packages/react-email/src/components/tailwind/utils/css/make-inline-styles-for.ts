@@ -117,6 +117,13 @@ export function makeInlineStylesFor(
         if (declaration.property.startsWith('--')) {
           return;
         }
+        const property = getReactProperty(declaration.property);
+        if (
+          !declaration.important &&
+          styles[property]?.endsWith('!important')
+        ) {
+          return;
+        }
         let value: CssNode = declaration.value;
         if (hasVarFunction(value)) {
           value = resolveValue(value);
@@ -125,7 +132,7 @@ export function makeInlineStylesFor(
           resolveDerivedColors(value);
         }
 
-        styles[getReactProperty(declaration.property)] =
+        styles[property] =
           generate(value).trim() + (declaration.important ? '!important' : '');
       },
     });
