@@ -39,6 +39,32 @@ describe('sanitizePastedHtml', () => {
       const out = sanitizePastedHtml('<img src="javascript:alert(1)">');
       expect(out.toLowerCase()).not.toContain('javascript:');
     });
+
+    it('removes control-character obfuscated javascript: and vbscript: URLs', () => {
+      const payloads = [
+        '<a href="java&#x09;script:alert(1)">tab</a>',
+        '<a href="java&#x0a;script:alert(1)">lf</a>',
+        '<a href="java&#x0d;script:alert(1)">cr</a>',
+        '<a href="&#x01;javascript:alert(1)">c0</a>',
+        '<a href="vb&#x09;script:msgbox(1)">vb</a>',
+      ];
+      for (const payload of payloads) {
+        const out = sanitizePastedHtml(payload);
+        expect(out.toLowerCase()).not.toContain('href=');
+      }
+    });
+
+    it('removes control-character obfuscated data: URLs and SVG data URLs', () => {
+      const dataLink = sanitizePastedHtml(
+        '<a href="da&#x09;ta:text/html,<script>alert(1)</script>">click</a>',
+      );
+      expect(dataLink.toLowerCase()).not.toContain('href=');
+
+      const svgImg = sanitizePastedHtml(
+        '<img src="data:image/svg+xml,<svg onload=alert(1)>">',
+      );
+      expect(svgImg.toLowerCase()).not.toContain('src=');
+    });
   });
 
   describe('editor-origin fast-path cannot be spoofed to skip sanitization', () => {
@@ -51,6 +77,13 @@ describe('sanitizePastedHtml', () => {
         '<div class="paragraph node-paragraph"><script>alert(1)</script></div>',
       );
       expect(out.toLowerCase()).not.toContain('<script');
+    });
+
+    it('strips obfuscated javascript: URLs even when the editor marker is present', () => {
+      const out = sanitizePastedHtml(
+        '<div class="node-paragraph"><a href="java&#x09;script:alert(1)">click</a></div>',
+      );
+      expect(out.toLowerCase()).not.toContain('href=');
     });
   });
 

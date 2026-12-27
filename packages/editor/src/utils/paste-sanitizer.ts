@@ -73,12 +73,26 @@ function scrubUnsafeUrlAttributes(root: Element): void {
   }
 }
 
+function normalizeUrlForSchemeCheck(value: string): string {
+  let normalized = '';
+  for (const char of value) {
+    const code = char.charCodeAt(0);
+    if (code <= 0x1f || code === 0x7f) continue;
+    normalized += char;
+  }
+  return normalized.trim().toLowerCase();
+}
+
 function isSafeUrl(value: string, allowDataImage: boolean): boolean {
-  const trimmed = value.trim().toLowerCase();
-  if (trimmed.startsWith('javascript:')) return false;
-  if (trimmed.startsWith('vbscript:')) return false;
-  if (trimmed.startsWith('data:')) {
-    return allowDataImage && trimmed.startsWith('data:image/');
+  const normalized = normalizeUrlForSchemeCheck(value);
+  if (normalized.startsWith('javascript:')) return false;
+  if (normalized.startsWith('vbscript:')) return false;
+  if (normalized.startsWith('data:')) {
+    return (
+      allowDataImage &&
+      normalized.startsWith('data:image/') &&
+      !normalized.startsWith('data:image/svg+xml')
+    );
   }
   return true;
 }
