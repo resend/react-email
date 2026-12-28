@@ -2,6 +2,16 @@ import { render } from '@react-email/render';
 import { Markdown } from './markdown.js';
 
 describe('<Markdown> component renders correctly', () => {
+  it('preserves task states alongside ordinary list items', async () => {
+    const html = await render(
+      <Markdown>{'- [x] Paid\n- [ ] Pending\n- Other'}</Markdown>,
+    );
+
+    expect(html).toContain('<li>☑ Paid</li>');
+    expect(html).toContain('<li>☐ Pending</li>');
+    expect(html).toContain('<li>Other</li>');
+  });
+
   it('renders the markdown in the correct format for browsers', async () => {
     const actualOutput = await render(
       <Markdown>

@@ -119,14 +119,15 @@ export const Markdown = React.forwardRef<HTMLDivElement, MarkdownProps>(
       }>${text}</a>`;
     };
 
-    renderer.listitem = ({ tokens, loose }) => {
+    renderer.listitem = ({ tokens, loose, task, checked }) => {
+      const marker = task ? (checked ? '☑ ' : '☐ ') : '';
       const text = renderer.parser.parse(tokens, !!loose);
 
       return `<li${
         parseCssInJsToInlineCss(finalStyles.li) !== ''
           ? ` style="${parseCssInJsToInlineCss(finalStyles.li)}"`
           : ''
-      }>${text}</li>\n`;
+      }>${marker}${text}</li>\n`;
     };
 
     renderer.list = ({ items, ordered, start }) => {
