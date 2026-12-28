@@ -261,6 +261,16 @@ export function sanitizeDeclarations(nodeContainingDeclarations: CssNode) {
         visit: 'Function',
         enter(func, funcParentListItem) {
           const children = func.children.toArray();
+          if (
+            children.some(
+              (child) =>
+                child.type === 'Function' &&
+                child.name === 'var' &&
+                child.children.size > 1,
+            )
+          ) {
+            return;
+          }
           if (func.name === 'oklch') {
             let l: number | undefined;
             let c: number | undefined;
