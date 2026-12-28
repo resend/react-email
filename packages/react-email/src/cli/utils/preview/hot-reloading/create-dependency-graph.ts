@@ -316,6 +316,18 @@ export const createDependencyGraph = async (directory: string) => {
         dependencyModule.dependentPaths.push(moduleFilePath);
       }
     }
+
+    // A module that was unlinked and is added again is still imported by the modules
+    // whose dependencyPaths already point to it, so restore those reverse links.
+    for (const module of Object.values(graph)) {
+      if (
+        module.path !== moduleFilePath &&
+        module.dependencyPaths.includes(moduleFilePath) &&
+        !graph[moduleFilePath].dependentPaths.includes(module.path)
+      ) {
+        graph[moduleFilePath].dependentPaths.push(module.path);
+      }
+    }
   };
 
   for (const filePath of modulePaths) {
@@ -395,17 +407,38 @@ export const createDependencyGraph = async (directory: string) => {
         pathToModule: string,
       ): string[] {
         const dependentPaths = new Set<string>();
-        const stack: string[] = [pathToModule];
+        const stack: string[] = [];
+
+        const addDependent = (dependentPath: string) => {
+          if (
+            dependentPaths.has(dependentPath) ||
+            dependentPath === pathToModule
+          ) {
+            return;
+          }
+
+          dependentPaths.add(dependentPath);
+          stack.push(dependentPath);
+        };
+
+        for (const dependentPath of graph[pathToModule]?.dependentPaths ?? []) {
+          addDependent(dependentPath);
+        }
 
         for (const module of Object.values(graph)) {
+          if (
+            module.path !== pathToModule &&
+            module.dependencyPaths.includes(pathToModule)
+          ) {
+            addDependent(module.path);
+          }
+
           for (const directory of module.dynamicDependencyDirectories) {
             if (
               isUnderDirectory(pathToModule, directory) &&
-              module.path !== pathToModule &&
-              !dependentPaths.has(module.path)
+              module.path !== pathToModule
             ) {
-              dependentPaths.add(module.path);
-              stack.push(module.path);
+              addDependent(module.path);
             }
           }
         }
@@ -417,14 +450,7 @@ export const createDependencyGraph = async (directory: string) => {
           if (!moduleEntry) continue;
 
           for (const dependentPath of moduleEntry.dependentPaths) {
-            if (
-              dependentPaths.has(dependentPath) ||
-              dependentPath === pathToModule
-            )
-              continue;
-
-            dependentPaths.add(dependentPath);
-            stack.push(dependentPath);
+            addDependent(dependentPath);
           }
         }
 

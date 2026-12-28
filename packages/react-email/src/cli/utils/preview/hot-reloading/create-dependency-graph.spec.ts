@@ -1,4 +1,5 @@
 import { existsSync, promises as fs } from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import {
   createDependencyGraph,
@@ -309,6 +310,83 @@ describe('createDependencyGraph() with dynamic imports', () => {
     expect(
       resolveDependentsOf(path.join(localesDirectory, 'tr', 'common.json')),
     ).toEqual([templatePath]);
+  });
+});
+
+describe('createDependencyGraph() when a component is deleted and created again', () => {
+  let emailsDirectory: string;
+  let welcomePath: string;
+  let layoutPath: string;
+  let headerPath: string;
+
+  beforeEach(async () => {
+    emailsDirectory = await fs.mkdtemp(
+      path.join(os.tmpdir(), 'react-email-dependency-graph-'),
+    );
+    const componentsDirectory = path.join(emailsDirectory, 'components');
+    await fs.mkdir(componentsDirectory, { recursive: true });
+
+    welcomePath = path.join(emailsDirectory, 'welcome.tsx');
+    layoutPath = path.join(componentsDirectory, 'layout.tsx');
+    headerPath = path.join(componentsDirectory, 'header.tsx');
+
+    await fs.writeFile(
+      welcomePath,
+      `import { Layout } from './components/layout';\nexport const Welcome = () => <Layout />;\n`,
+      'utf8',
+    );
+    await fs.writeFile(
+      layoutPath,
+      `import { Header } from './header';\nexport const Layout = () => <Header />;\n`,
+      'utf8',
+    );
+    await fs.writeFile(
+      headerPath,
+      'export const Header = () => null;\n',
+      'utf8',
+    );
+  });
+
+  afterEach(async () => {
+    await fs.rm(emailsDirectory, { recursive: true, force: true });
+  });
+
+  it('notifies the emails that import a deleted component', async () => {
+    const [, updateDependencyGraph, { resolveDependentsOf }] =
+      await createDependencyGraph(emailsDirectory);
+
+    expect(
+      resolveDependentsOf(headerPath).sort(),
+      'before deleting, both the layout and the email depend on the header',
+    ).toEqual([layoutPath, welcomePath].sort());
+
+    await fs.rm(headerPath);
+    await updateDependencyGraph('unlink', headerPath);
+
+    expect(
+      resolveDependentsOf(headerPath).sort(),
+      'after deleting, the layout and email that import the header are still notified',
+    ).toEqual([layoutPath, welcomePath].sort());
+  });
+
+  it('keeps the emails that import a component linked after it is deleted and created again', async () => {
+    const [, updateDependencyGraph, { resolveDependentsOf }] =
+      await createDependencyGraph(emailsDirectory);
+
+    await fs.rm(headerPath);
+    await updateDependencyGraph('unlink', headerPath);
+
+    await fs.writeFile(
+      headerPath,
+      `export const Header = () => 'Header';\n`,
+      'utf8',
+    );
+    await updateDependencyGraph('add', headerPath);
+
+    expect(
+      resolveDependentsOf(headerPath).sort(),
+      'after creating the header again, edits to it reach the layout and email',
+    ).toEqual([layoutPath, welcomePath].sort());
   });
 });
 
