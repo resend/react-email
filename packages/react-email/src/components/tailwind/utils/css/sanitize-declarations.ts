@@ -461,6 +461,16 @@ export function sanitizeDeclarations(nodeContainingDeclarations: CssNode) {
 
         list.insertData(paddingBottom, item);
       }
+      const axis = /^(border-)(inline|block)-(.*)$/.exec(declaration.property);
+      if (axis && ['width', 'style', 'color'].includes(axis[3]!)) {
+        const sides =
+          axis[2] === 'inline' ? ['left', 'right'] : ['top', 'bottom'];
+        const props = sides.map((side) => `${axis[1]}${side}-${axis[3]}`);
+        list.insertData(
+          separteShorthandDeclaration(declaration, props as [string, string]),
+          item,
+        );
+      }
     },
   });
 }
