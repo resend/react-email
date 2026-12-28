@@ -57,7 +57,7 @@ export const PreviewPropsEditor = () => {
   };
 
   return (
-    <div className="flex h-full flex-col gap-3">
+    <div className="flex flex-col gap-3">
       <div className="flex items-center justify-between gap-3">
         {isBuilding ? (
           <p className="text-slate-11">
