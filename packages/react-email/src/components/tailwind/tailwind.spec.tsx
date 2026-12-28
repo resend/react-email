@@ -863,6 +863,21 @@ describe('Tailwind component', () => {
     );
   });
 
+  it.each([
+    '!shadow-red-500 shadow-blue-500',
+    'shadow-blue-500 !shadow-red-500',
+  ])('applies the important shadow color in "%s"', async (colors) => {
+    const actualOutput = await render(
+      <Tailwind>
+        <p className={`shadow-sm ${colors}`}>Hello</p>
+      </Tailwind>,
+    );
+
+    expect(actualOutput).toContain(
+      '<p style="box-shadow:0 0 rgb(0,0,0,0),0 0 rgb(0,0,0,0),0 0 rgb(0,0,0,0),0 0 rgb(0,0,0,0),0 1px 3px 0 rgb(251,44,54),0 1px 2px -1px rgb(251,44,54)">Hello</p>',
+    );
+  });
+
   it('overrides component styles with Tailwind styles', async () => {
     const actualOutput = await render(
       <Tailwind>

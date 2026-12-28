@@ -50,7 +50,10 @@ export function makeInlineStylesFor(
       visit: 'Declaration',
       enter(declaration) {
         if (declaration.property.startsWith('--')) {
-          localVariableDeclarations.set(declaration.property, declaration);
+          const previous = localVariableDeclarations.get(declaration.property);
+          if (!previous?.important || declaration.important) {
+            localVariableDeclarations.set(declaration.property, declaration);
+          }
         }
       },
     });

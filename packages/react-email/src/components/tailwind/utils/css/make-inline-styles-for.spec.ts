@@ -185,4 +185,22 @@ describe('makeInlineStylesFor()', async () => {
       }
     `);
   });
+
+  it('keeps an important custom property when a later rule sets it', () => {
+    const tailwindStyles = parse(`
+      .important { --size: 0.5rem !important; padding: var(--size); }
+      .normal { --size: 1rem; }
+    `) as StyleSheet;
+
+    expect(
+      makeInlineStylesFor(
+        tailwindStyles.children.toArray(),
+        getCustomProperties(tailwindStyles),
+      ),
+    ).toMatchInlineSnapshot(`
+      {
+        "padding": "0.5rem",
+      }
+    `);
+  });
 });
