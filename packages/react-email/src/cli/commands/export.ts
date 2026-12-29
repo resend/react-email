@@ -78,7 +78,11 @@ const normalizeForComparison = (filePath: string) => {
 export const getUnsafeOutDirMessage = (
   outDir: string,
   emailsDirectoryPath: string,
-  { cwd, homeDirectory }: { cwd: string; homeDirectory: string },
+  {
+    cwd,
+    homeDirectory,
+    templatePaths = [],
+  }: { cwd: string; homeDirectory: string; templatePaths?: string[] },
 ): string | undefined => {
   const resolvedOutDir = normalizeForComparison(path.resolve(cwd, outDir));
   const resolvedCwd = normalizeForComparison(cwd);
@@ -110,7 +114,14 @@ export const getUnsafeOutDirMessage = (
 
   if (
     resolvedOutDir === resolvedEmailsDirectory ||
-    isInside(resolvedOutDir, resolvedEmailsDirectory)
+    isInside(resolvedOutDir, resolvedEmailsDirectory) ||
+    templatePaths
+      .map(normalizeForComparison)
+      .some(
+        (templatePath) =>
+          templatePath === resolvedOutDir ||
+          isInside(resolvedOutDir, templatePath),
+      )
   ) {
     return "--outDir can't contain your email templates.";
   }
@@ -205,11 +216,17 @@ export const exportTemplates = async (
     pathToWhereEmailMarkupShouldBeDumped,
   );
 
+  const allTemplates = getEmailTemplatesFromDirectory(emailsDirectoryMetadata);
+
   if (fs.existsSync(resolvedPathToWhereEmailMarkupShouldBeDumped)) {
     const unsafeOutDirMessage = getUnsafeOutDirMessage(
       resolvedPathToWhereEmailMarkupShouldBeDumped,
       emailsDirectoryPath,
-      { cwd: process.cwd(), homeDirectory: os.homedir() },
+      {
+        cwd: process.cwd(),
+        homeDirectory: os.homedir(),
+        templatePaths: allTemplates,
+      },
     );
 
     if (unsafeOutDirMessage) {
@@ -231,8 +248,6 @@ export const exportTemplates = async (
       recursive: true,
     });
   }
-
-  const allTemplates = getEmailTemplatesFromDirectory(emailsDirectoryMetadata);
 
   try {
     const userPlugins = options.esbuildPlugins
