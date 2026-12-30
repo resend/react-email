@@ -27,8 +27,7 @@
   ],
   "dependencies": {
     "esbuild": "catalog:",
-    "jiti": "2.6.1",
-    "next": "catalog:"
+    "jiti": "2.6.1"
   },
   "devDependencies": {
     "@babel/core": "7.29.6",
@@ -63,6 +62,7 @@
     "module-punycode": "npm:punycode@2.3.1",
     "motion-dom": "catalog:",
     "motion-utils": "catalog:",
+    "next": "catalog:",
     "next-safe-action": "8.7.3",
     "node-html-parser": "7.1.0",
     "picospinner": "catalog:",

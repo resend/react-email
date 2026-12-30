@@ -943,9 +943,6 @@ importers:
       jiti:
         specifier: 2.6.1
         version: 2.6.1
-      next:
-        specifier: 'catalog:'
-        version: 16.5.0(@babel/core@7.29.6(supports-color@8.1.1))(@types/node@22.19.18)(react-dom@19.2.4(react@19.2.4))(react@19.2.4)
     devDependencies:
       '@babel/core':
         specifier: 7.29.6
@@ -1040,6 +1037,9 @@ importers:
       motion-utils:
         specifier: 'catalog:'
         version: 12.36.0
+      next:
+        specifier: 'catalog:'
+        version: 16.5.0(@babel/core@7.29.6(supports-color@8.1.1))(@types/node@22.19.18)(react-dom@19.2.4(react@19.2.4))(react@19.2.4)
       next-safe-action:
         specifier: 8.7.3
         version: 8.7.3(next@16.5.0(@babel/core@7.29.6(supports-color@8.1.1))(@types/node@22.19.18)(react-dom@19.2.4(react@19.2.4))(react@19.2.4))(react-dom@19.2.4(react@19.2.4))(react@19.2.4)

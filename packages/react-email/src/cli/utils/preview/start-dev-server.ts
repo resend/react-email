@@ -1,4 +1,5 @@
 import http from 'node:http';
+import { createRequire } from 'node:module';
 import os from 'node:os';
 import path from 'node:path';
 import url from 'node:url';
@@ -161,12 +162,11 @@ export const startDevServer = async (
     }
   }
 
-  const next = await previewServer.import<typeof import('next')['default']>(
-    'next',
-    {
-      default: true,
-    },
+  const requireFromBuiltPreview = createRequire(
+    path.join(previewServerLocation, '.next', 'package.json'),
   );
+  const next: typeof import('next')['default'] =
+    requireFromBuiltPreview('next');
 
   const app = next({
     dev: false,

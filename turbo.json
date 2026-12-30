@@ -32,6 +32,9 @@
       "dependsOn": ["^build"],
       "outputs": [".next/**", "!.next/cache/**"]
     },
+    "@react-email/ui#test": {
+      "dependsOn": ["build"]
+    },
     "playground#build": {
       "dependsOn": ["^build", "^postbuild"],
       "outputs": [".react-email/**", "!.react-email/.next/cache/**"]
