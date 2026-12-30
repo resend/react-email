@@ -82,7 +82,10 @@ describe('MaxNesting', () => {
       nodeTypes: ['section'],
     });
 
-    insertAtText('target', bulletList(bulletList(paragraph('nested'))));
+    insertAtText(
+      'target',
+      bulletList(paragraph('item'), bulletList(paragraph('nested'))),
+    );
     expect(editor.getText()).toContain('nested');
   });
 
@@ -98,6 +101,43 @@ describe('MaxNesting', () => {
 
     insertAtText('target', paragraph('sibling'));
     expect(editor.getText()).toContain('sibling');
+  });
+
+  it('stops at the first node that is too deep', () => {
+    createEditor([paragraph('target'), paragraph('after')], {
+      maxDepth: 1,
+      nodeTypes: ['section'],
+    });
+    const { doc } = editor.state.tr.insert(
+      1,
+      ProseMirrorNode.fromJSON(
+        editor.schema,
+        section(section(paragraph('too deep'))),
+      ),
+    );
+    const visited: string[] = [];
+    const child = ProseMirrorNode.prototype.child;
+    vi.spyOn(ProseMirrorNode.prototype, 'child').mockImplementation(function (
+      this: ProseMirrorNode,
+      index: number,
+    ) {
+      const node = child.call(this, index);
+      visited.push(node.textContent);
+      return node;
+    });
+
+    const plugin = editor.state.plugins.find((candidate) =>
+      (candidate as unknown as { key: string }).key.startsWith('maxNesting'),
+    )!;
+    const accepted = plugin.spec.filterTransaction?.call(
+      plugin,
+      { docChanged: true, doc } as never,
+      editor.state,
+    );
+
+    expect(accepted).toBe(false);
+    expect(visited).toContain('too deep');
+    expect(visited).not.toContain('after');
   });
 
   it('does not look up a position for every block when typing', () => {

@@ -7,33 +7,34 @@ export interface MaxNestingOptions {
   nodeTypes?: string[];
 }
 
-function findTooDeepPositions(
+function* findTooDeepPositions(
   doc: ProseMirrorNode,
   { maxDepth, nodeTypes }: MaxNestingOptions,
-): number[] {
-  const positions: number[] = [];
+): Generator<number, void> {
+  const ancestors = [{ node: doc, depth: 0, nextIndex: 0, nextPos: 0 }];
 
-  const visitChildren = (
-    parent: ProseMirrorNode,
-    parentDepth: number,
-    contentStart: number,
-  ) => {
-    parent.forEach((child, offset) => {
-      const pos = contentStart + offset;
-      const depth =
-        !nodeTypes || nodeTypes.includes(child.type.name)
-          ? parentDepth + 1
-          : parentDepth;
+  while (ancestors.length > 0) {
+    const parent = ancestors[ancestors.length - 1];
+    if (parent.nextIndex === parent.node.childCount) {
+      ancestors.pop();
+      continue;
+    }
 
-      if (depth > maxDepth) {
-        positions.push(pos);
-      }
-      visitChildren(child, depth, pos + 1);
-    });
-  };
-  visitChildren(doc, 0, 0);
+    const node = parent.node.child(parent.nextIndex);
+    const pos = parent.nextPos;
+    parent.nextIndex++;
+    parent.nextPos += node.nodeSize;
 
-  return positions;
+    const depth =
+      !nodeTypes || nodeTypes.includes(node.type.name)
+        ? parent.depth + 1
+        : parent.depth;
+
+    if (depth > maxDepth) {
+      yield pos;
+    }
+    ancestors.push({ node, depth, nextIndex: 0, nextPos: pos + 1 });
+  }
 }
 
 export const MaxNesting = Extension.create<MaxNestingOptions>({
@@ -107,9 +108,12 @@ export const MaxNesting = Extension.create<MaxNestingOptions>({
             return true;
           }
 
-          return (
-            findTooDeepPositions(tr.doc, { maxDepth, nodeTypes }).length === 0
-          );
+          const firstTooDeep = findTooDeepPositions(tr.doc, {
+            maxDepth,
+            nodeTypes,
+          }).next();
+
+          return firstTooDeep.done === true;
         },
       }),
     ];
