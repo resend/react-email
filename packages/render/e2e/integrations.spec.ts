@@ -76,6 +76,14 @@ const getStatus = async (url: string) => {
   });
 };
 
+const expectRenderedHtml = async (page: playwright.Page) => {
+  const outcome = page.locator(
+    '[data-testid="rendering-error"], [data-testid="rendered-html"]:has-text("Testing element")',
+  );
+  await outcome.waitFor({ timeout: 10_000 });
+  expect(await outcome.getAttribute('data-testid')).toBe('rendered-html');
+};
+
 const stopWebServer = (child: child_process.ChildProcess | undefined) => {
   if (!child || child.killed) {
     return;
@@ -193,15 +201,7 @@ describe('integrations', () => {
 
       it('works when rendering in the browser', async () => {
         await page.goto('http://127.0.0.1:3000');
-
-        await expect(() =>
-          page.waitForSelector('[data-testid="rendering-error"]', {
-            timeout: 1000,
-          }),
-        ).rejects.toThrow();
-        await page.waitForSelector('[data-testid="rendered-html"]', {
-          timeout: 1000,
-        });
+        await expectRenderedHtml(page);
       });
     });
 
@@ -241,15 +241,7 @@ describe('integrations', () => {
 
       it('works when rendering in the browser', async () => {
         await page.goto('http://127.0.0.1:3001');
-
-        await expect(() =>
-          page.waitForSelector('[data-testid="rendering-error"]', {
-            timeout: 1000,
-          }),
-        ).rejects.toThrow();
-        await page.waitForSelector('[data-testid="rendered-html"]', {
-          timeout: 1000,
-        });
+        await expectRenderedHtml(page);
       });
     });
   });
@@ -272,15 +264,7 @@ describe('integrations', () => {
       );
       try {
         await page.goto('http://127.0.0.1:4173');
-
-        await expect(() =>
-          page.waitForSelector('[data-testid="rendering-error"]', {
-            timeout: 1000,
-          }),
-        ).rejects.toThrow();
-        await page.waitForSelector('[data-testid="rendered-html"]', {
-          timeout: 1000,
-        });
+        await expectRenderedHtml(page);
       } finally {
         stopWebServer(previewServer);
       }
@@ -294,15 +278,7 @@ describe('integrations', () => {
       );
       try {
         await page.goto('http://127.0.0.1:5173');
-
-        await expect(() =>
-          page.waitForSelector('[data-testid="rendering-error"]', {
-            timeout: 1000,
-          }),
-        ).rejects.toThrow();
-        await page.waitForSelector('[data-testid="rendered-html"]', {
-          timeout: 1000,
-        });
+        await expectRenderedHtml(page);
       } finally {
         stopWebServer(devServer);
       }
