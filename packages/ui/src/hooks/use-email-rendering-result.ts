@@ -1,13 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
-import { getEmailPathFromSlug } from '../actions/get-email-path-from-slug';
+import { applyHotReload } from '../actions/apply-hot-reload';
 import {
   type EmailRenderingResult,
-  invalidateEmailRenderingCache,
   renderEmailByPath,
 } from '../actions/render-email-by-path';
 import { isBuilding, isPreviewDevelopment } from '../app/env';
 import { useEmails } from '../contexts/emails';
-import { planHotReloadRerender } from '../utils/plan-hot-reload-rerender';
+import { getChangedTemplates } from '../utils/plan-hot-reload-rerender';
 import { useHotreload } from './use-hot-reload';
 
 const getRenderingKey = (
@@ -56,28 +55,20 @@ export const useEmailRenderingResult = (
 
   if (!isBuilding && !isPreviewDevelopment) {
     useHotreload(async (changes) => {
-      const { pathToRerender, pathsToInvalidate } = await planHotReloadRerender(
+      const changedTemplates = getChangedTemplates(
         changes,
-        emailPath,
         emailsDirectoryMetadata,
-        getEmailPathFromSlug,
       );
+      if (changedTemplates.length === 0) return;
 
-      for (const staleEmailPath of pathsToInvalidate) {
-        await invalidateEmailRenderingCache(staleEmailPath);
-      }
-
-      // planHotReloadRerender only returns the currently-open preview as
-      // pathToRerender, so re-render it with the active props override to keep
-      // the props editor working across a hot reload.
-      if (pathToRerender) {
-        setRenderingResult(
-          await renderEmailByPath(
-            pathToRerender,
-            true,
-            previewPropsOverrideRef.current,
-          ),
-        );
+      const requestedKey = lastRenderedKey.current;
+      const result = await applyHotReload(
+        changedTemplates,
+        emailPath,
+        previewPropsOverrideRef.current,
+      );
+      if (result && lastRenderedKey.current === requestedKey) {
+        setRenderingResult(result);
       }
     });
   }
