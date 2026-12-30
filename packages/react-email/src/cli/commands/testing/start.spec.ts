@@ -29,7 +29,7 @@ test('starts the Next.js that built the preview server', async () => {
   fs.writeFileSync(path.join(nextDirectory, 'package.json'), '{}');
   fs.writeFileSync(
     path.join(nextDirectory, 'dist/bin/next'),
-    `require('node:fs').writeFileSync(${JSON.stringify(outputPath)}, JSON.stringify({ args: process.argv.slice(2), cwd: process.cwd() }));
+    `require('node:fs').writeFileSync(${JSON.stringify(outputPath)}, JSON.stringify({ args: process.argv.slice(2), cwd: process.cwd(), canRenderTemplates: typeof require('node:vm').SourceTextModule === 'function' }));
 process.exit(3);`,
   );
 
@@ -47,6 +47,7 @@ process.exit(3);`,
   expect(JSON.parse(fs.readFileSync(outputPath, 'utf8'))).toEqual({
     args: ['start', builtPreviewPath],
     cwd: uiLocation,
+    canRenderTemplates: true,
   });
 });
 

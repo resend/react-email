@@ -13,7 +13,10 @@ import type { SpamCheckingResult } from '../../../components/toolbar/spam-assass
 import { PreviewProvider } from '../../../contexts/preview';
 import { ToolbarProvider } from '../../../contexts/toolbar';
 import { getRelevantEmailClients } from '../../../utils/caniemail/email-clients';
-import { getEmailsDirectoryMetadata } from '../../../utils/get-emails-directory-metadata';
+import {
+  getEmailsDirectoryMetadata,
+  isFileAnEmail,
+} from '../../../utils/get-emails-directory-metadata';
 import { getLintingSources, loadLintingRowsFrom } from '../../../utils/linting';
 import { loadStream } from '../../../utils/load-stream';
 import {
@@ -45,6 +48,9 @@ export default async function Page({
   );
 
   if (typeof emailsDirMetadata === 'undefined') {
+    if (isBuilding) {
+      redirect('/');
+    }
     throw new Error(
       `Could not find the emails directory specified under ${emailsDirectoryAbsolutePath}!
 
@@ -53,7 +59,7 @@ This is most likely not an issue with the preview server. Maybe there was a typo
   }
 
   const emailPath = await getEmailPathFromSlug(slug);
-  if (!emailPath) {
+  if (!emailPath || (isBuilding && !(await isFileAnEmail(emailPath)))) {
     redirect('/');
   }
 

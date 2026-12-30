@@ -30,6 +30,7 @@ test('tree(__dirname, 2)', async () => {
     ├── packageJson.ts
     ├── register-spinner-autostopping.spec.ts
     ├── register-spinner-autostopping.ts
+    ├── required-node-flags.ts
     ├── spinner.spec.ts
     ├── spinner.ts
     ├── style-text.ts
