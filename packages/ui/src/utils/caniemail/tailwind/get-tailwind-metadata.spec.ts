@@ -17,9 +17,12 @@ describe('getTailwindMetadata()', () => {
       plugins: ['jsx', 'typescript', 'decorators'],
     });
 
-    const tailwindMetadata = getTailwindMetadata(ast, reactCode, emailPath);
+    const tailwindMetadata = await getTailwindMetadata(
+      ast,
+      reactCode,
+      emailPath,
+    );
 
-    expect(tailwindMetadata).toBeDefined();
-    // console.log(tailwindMetadata);
+    expect(tailwindMetadata.hasTailwind).toBe(true);
   });
 });
