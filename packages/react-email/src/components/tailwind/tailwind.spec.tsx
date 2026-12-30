@@ -39,6 +39,25 @@ describe('Tailwind component', () => {
     expect(html).toContain('color:rgb(255,255,255)');
   });
 
+  it('resolves rgb channels per element under an opacity modifier', async () => {
+    const html = await render(
+      <Tailwind
+        config={{
+          theme: {
+            extend: { colors: { brand: 'rgb(var(--brand, 15 118 110))' } },
+          },
+        }}
+        utility=".dark { --brand: 45 212 191; }"
+      >
+        <Button className="bg-brand/50">Open</Button>
+        <Button className="dark bg-brand/50">Dark</Button>
+      </Tailwind>,
+    );
+
+    expect(html).toContain('background-color:rgb(15,118,110,0.5)');
+    expect(html).toContain('background-color:rgb(45,212,191,0.5)');
+  });
+
   it('allows for complex children manipulation', async () => {
     const actualOutput = await render(
       <Tailwind>

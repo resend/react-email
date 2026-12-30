@@ -187,10 +187,11 @@ export function resolveDerivedColors(node: CssNode) {
             .toArray()
             .filter((child) => child.type === 'Number')
             .map((child) => Number.parseFloat(child.value));
+          if (r === undefined || g === undefined || b === undefined) return;
           parentListItem.data = rgbNode(
-            r!,
-            g!,
-            b!,
+            r,
+            g,
+            b,
             (alpha * Number.parseFloat(opacity.value)) / 100,
           );
         }
