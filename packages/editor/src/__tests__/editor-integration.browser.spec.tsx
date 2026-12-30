@@ -171,8 +171,14 @@ describe('editor integration (browser)', () => {
 
     const editor = getEditor();
     await page.getByText('Hello world').click();
-    await userEvent.keyboard('{Home}');
-    await userEvent.keyboard('{ArrowRight>5/}');
+    await expect
+      .poll(async () => {
+        await userEvent.keyboard('{Home}{ArrowRight>5/}');
+        await new Promise((resolve) => requestAnimationFrame(resolve));
+        await new Promise((resolve) => requestAnimationFrame(resolve));
+        return window.getSelection()?.anchorOffset;
+      })
+      .toBe('Hello'.length);
     await userEvent.keyboard('{Enter}');
 
     await new Promise((resolve) => requestAnimationFrame(resolve));
