@@ -57,6 +57,11 @@ describe('lazy Prism languages', () => {
   });
 
   it('keeps languages that were registered or replaced by the user', () => {
+    const descriptors = Object.getOwnPropertyDescriptors(Prism.languages);
+    onTestFinished(() => {
+      delete Prism.languages['my-language'];
+      Object.defineProperties(Prism.languages, descriptors);
+    });
     const custom = { keyword: /custom/ };
     Prism.languages['my-language'] = custom;
     Prism.languages.wiki = custom;
@@ -67,18 +72,14 @@ describe('lazy Prism languages', () => {
     Prism.languages.g4 = custom;
     expect(Prism.languages.antlr4).not.toBe(custom);
     expect(Prism.languages.g4).toBe(custom);
-
-    delete Prism.languages['my-language'];
   });
 
   it('gives languages the same grammar as defining every component at once', {
     timeout: 60_000,
   }, () => {
     const eagerPrism = loadEveryComponent();
-    const replacedByTheTestAbove = ['wiki', 'g4'];
     const languages = Object.values(prismComponents)
       .flatMap((component) => component.languages)
-      .filter((language) => !replacedByTheTestAbove.includes(language))
       .reverse();
 
     const different = languages.filter(
