@@ -1,6 +1,10 @@
 {
   "$schema": "https://turbo.build/schema.json",
-  "globalDependencies": ["**/.env.*local", "pnpm-lock.yaml"],
+  "globalDependencies": [
+    "**/.env.*local",
+    "pnpm-lock.yaml",
+    "vitest.isolation.ts"
+  ],
   "globalEnv": [
     "SUPABASE_URL",
     "SUPABASE_ANON_KEY",
@@ -59,8 +63,7 @@
       "dependsOn": ["^build"]
     },
     "test": {
-      "dependsOn": ["^build"],
-      "inputs": ["$TURBO_DEFAULT$", "$TURBO_ROOT$/vitest.isolation.ts"]
+      "dependsOn": ["^build"]
     },
     "test:watch": {
       "cache": false
