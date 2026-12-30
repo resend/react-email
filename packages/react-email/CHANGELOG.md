@@ -1,5 +1,23 @@
 # react-email
 
+## 6.11.24
+
+### Patch Changes
+
+- 0eddf08: Fix `email start` crashing on Windows with `spawn npx ENOENT`.
+- 69c87e4: Fix `email export` deleting your email templates when `--outDir` is a template or a folder of templates inside your emails folder.
+- ccff4c8: Make `email dev` start faster in projects with many files.
+- 4596dfb: Make the `email` CLI start faster by loading each command only when it runs.
+- e7d8d72: Make importing `react-email` about 3x faster by loading each `<CodeBlock>` language the first time it is used.
+- 08bbb2f: `<Markdown>` keeps the leading dash of vendor-prefixed styles in `markdownCustomStyles`. `WebkitTextSizeAdjust` was written as `webkit-text-size-adjust`, which email clients ignore.
+- 7be7f53: Fix `<Tailwind>` throwing when a color uses `rgb(var(--brand, 15 118 110))` and a class defines `--brand`.
+- 7d473db: Render `<Tailwind>` emails several times faster after the first render, and stop renders from slowing down as a process renders more emails.
+- e1aaad8: Build with TypeScript 7. The published types are equivalent and still work with TypeScript 5.
+- Updated dependencies [39812d3]
+- Updated dependencies [abd872e]
+- Updated dependencies [e1aaad8]
+  - @react-email/render@2.3.3
+
 ## 6.11.23
 
 ### Patch Changes

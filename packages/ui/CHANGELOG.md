@@ -1,5 +1,14 @@
 # @react-email/ui
 
+## 6.11.24
+
+### Patch Changes
+
+- 56af05d: Fix `email build` sometimes failing with "Unexpected end of file in JSON" in `.react-email-jsx-runtime/package.json`.
+- 3c46279: Show linter, spam and compatibility results sooner by running the checks at the same time and fetching several images and links at once.
+- dd9f586: Keep both the Preview and Code buttons visible in the preview top bar on narrow screens.
+- e1aaad8: Build with TypeScript 7. The published types are equivalent and still work with TypeScript 5.
+
 ## 6.11.23
 
 ### Patch Changes

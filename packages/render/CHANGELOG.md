@@ -1,5 +1,13 @@
 # @react-email/render
 
+## 2.3.3
+
+### Patch Changes
+
+- 39812d3: Make `toPlainText` and `render` with `plainText: true` convert typical emails to text two to three times faster when no conversion options are passed.
+- abd872e: fix `pretty` breaking `<![endif]-->` over two lines when inline content follows an Outlook conditional comment
+- e1aaad8: Build with TypeScript 7. The published types are equivalent and still work with TypeScript 5.
+
 ## 2.3.2
 
 ### Patch Changes
