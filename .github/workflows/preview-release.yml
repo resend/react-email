@@ -7,7 +7,7 @@ permissions:
 concurrency: ${{ github.workflow }}-${{ github.ref }}
 jobs:
   preview-release:
-    # Build secrets: same-repo PRs only; fork PRs evaluate to empty (explicit for review).
+    if: github.event.pull_request.head.repo.full_name == github.repository
     timeout-minutes: 45
     runs-on: depot-ubuntu-22.04-8
     permissions: 
@@ -34,15 +34,12 @@ jobs:
           dir_names_max_depth: 2
       - name: Run Build
         if: steps.changed_packages.outputs.all_changed_and_modified_files != ''
-        run: pnpm build
+        run: pnpm release:build
         env:
-          SPAM_ASSASSIN_HOST: ${{ github.event.pull_request.head.repo.full_name == github.repository && secrets.SPAM_ASSASSIN_HOST || '' }}
-          SPAM_ASSASSIN_PORT: ${{ github.event.pull_request.head.repo.full_name == github.repository && secrets.SPAM_ASSASSIN_PORT || '' }}
-          TURBO_TOKEN: ${{ github.event.pull_request.head.repo.full_name == github.repository && secrets.TURBO_TOKEN || '' }}
-          TURBO_TEAM: ${{ github.event.pull_request.head.repo.full_name == github.repository && secrets.TURBO_TEAM || '' }}
-          REDIS_URL: redis://localhost:6379
+          TURBO_TOKEN: ${{ secrets.TURBO_TOKEN }}
+          TURBO_TEAM: ${{ secrets.TURBO_TEAM }}
       - name: Publish changed packages to pkg.pr.new
-        if: steps.changed_packages.outputs.all_changed_and_modified_files != '' && github.event.pull_request.head.repo.full_name == github.repository
+        if: steps.changed_packages.outputs.all_changed_and_modified_files != ''
         env:
           CHANGED_PACKAGES: ${{ steps.changed_packages.outputs.all_changed_and_modified_files }}
         run: pnpm pkg-pr-new publish $CHANGED_PACKAGES --pnpm
