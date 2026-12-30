@@ -727,7 +727,7 @@ describe('pretty option', () => {
     expect(unprettified.html).not.toBe(prettified.html);
   });
 
-  it('composes layouts too deeply nested for Prettier when pretty is false', async () => {
+  it('composes very deeply nested layouts with and without pretty', async () => {
     let block: JSONContent = {
       type: 'paragraph',
       content: [{ type: 'text', text: 'Deepest paragraph' }],
@@ -738,9 +738,9 @@ describe('pretty option', () => {
 
     const ed = createEditorWithContent({ type: 'doc', content: [block] });
 
-    await expect(composeReactEmail({ editor: ed })).rejects.toThrow(
-      'Maximum call stack size exceeded',
-    );
+    const prettified = await composeReactEmail({ editor: ed });
+    expect(prettified.html).toMatch(/Deepest\s+paragraph/);
+    expect(prettified.html).not.toBe(prettified.unformattedHtml);
 
     const result = await composeReactEmail({ editor: ed, pretty: false });
     expect(result.unformattedHtml).toContain('Deepest paragraph');

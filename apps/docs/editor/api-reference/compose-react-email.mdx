@@ -46,10 +46,10 @@ async function composeReactEmail(params: {
 </ResponseField>
 
 <ResponseField name="pretty" type="boolean" default="true">
-  Formats `html` with Prettier. Set it to `false` to skip formatting. Then `html` is the same
-  as `unformattedHtml`. Prettier is slow on large emails, and it fails with
-  `Maximum call stack size exceeded` on very deeply nested layouts, such as some Stripo or
-  Mailchimp imports.
+  Formats `html` the way Prettier does. Set it to `false` to skip formatting. Then `html` is
+  the same as `unformattedHtml`. Formatting can still fail with
+  `Maximum call stack size exceeded` on extremely deeply nested layouts, such as some Stripo
+  or Mailchimp imports.
 </ResponseField>
 
 ## Return value
