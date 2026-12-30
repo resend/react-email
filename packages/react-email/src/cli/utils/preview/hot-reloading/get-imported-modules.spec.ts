@@ -1,11 +1,6 @@
 import { promises as fs } from 'node:fs';
 import { getImportedModules } from './get-imported-modules.js';
 
-vi.mock('@babel/traverse', async () => {
-  const traverse = await vi.importActual('@babel/traverse');
-  return { default: traverse };
-});
-
 describe('getImportedModules()', () => {
   it('works with this test file', async () => {
     const contents = await fs.readFile(import.meta.filename, 'utf8');
@@ -197,5 +192,83 @@ const React = require('react');
       staticImports: ['./my-module.json'],
       dynamicImportPrefixes: [],
     });
+  });
+
+  it('includes type-only imports and exports', () => {
+    const contents = `
+      import type { A } from './a';
+      import { type B } from './b';
+      export type { C } from './c';
+      export type * from './d';
+      import e = require('./e');
+    `;
+    expect(getImportedModules(contents)).toEqual({
+      staticImports: ['./a', './b', './c', './d', './e'],
+      dynamicImportPrefixes: [],
+    });
+  });
+
+  it('finds imports nested inside TypeScript and JSX', () => {
+    const contents = `
+      declare module 'module' {
+        import { A } from './a';
+      }
+      @decorate(require('./b'))
+      class Example<T> {
+        static value = require('./c') as Example<string>;
+        load = async <K,>(key: K) => import('./d');
+      }
+      export default () => <Text icon={require('./e')}>{import('./f')}</Text>;
+    `;
+    expect(getImportedModules(contents)).toEqual({
+      staticImports: ['./a', './b', './c', './d', './e', './f'],
+      dynamicImportPrefixes: [],
+    });
+  });
+
+  it('ignores imports written in comments, strings, JSX text and regular expressions', () => {
+    const contents = `
+      // import './comment';
+      /* require('./block-comment') */
+      const text = "import a from './string'";
+      const template = \`require('./template') \${require('./real')}\`;
+      const pattern = /import '.\\/pattern'/;
+      export default () => <Text title="import './attribute'">import b from './jsx'; don't</Text>;
+    `;
+    expect(getImportedModules(contents)).toEqual({
+      staticImports: ['./real'],
+      dynamicImportPrefixes: [],
+    });
+  });
+
+  it('ignores calls that are not a plain require() or import() of one path', () => {
+    const contents = `
+      require(path);
+      require('./a', options);
+      require.resolve('./b');
+      loader.require('./c');
+      import(path);
+    `;
+    expect(getImportedModules(contents)).toEqual({
+      staticImports: [],
+      dynamicImportPrefixes: [],
+    });
+  });
+
+  it('finds imports in a file that declares the same name twice', () => {
+    const contents = `
+      import { Text } from './a';
+      import { Text } from './b';
+    `;
+    expect(getImportedModules(contents)).toEqual({
+      staticImports: ['./a', './b'],
+      dynamicImportPrefixes: [],
+    });
+  });
+
+  it('throws when the file cannot be parsed', () => {
+    expect(() =>
+      getImportedModules(`import { Text } from './a'; import {`),
+    ).toThrow('Unexpected token');
   });
 });
