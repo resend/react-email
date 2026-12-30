@@ -43,6 +43,17 @@ describe('removeUnusedClassRules()', () => {
     expect(removeUnusedClassRules(css, keepOnly('a'))).toBe(css);
   });
 
+  it('does not keep a group or peer rule for its marker class', () => {
+    expect(
+      removeUnusedClassRules(
+        String.raw`:is(:where(.group\/a):hover .group-hover\/a\:p-4) { top: 0; } :is(:where(.peer):hover ~ .peer-hover\:p-4) { top: 1px; } .group { top: 2px; }`,
+        keepOnly('group', 'group/a', 'peer', 'peer-hover:p-4'),
+      ),
+    ).toBe(
+      String.raw` :is(:where(.peer):hover ~ .peer-hover\:p-4) { top: 1px; } .group { top: 2px; }`,
+    );
+  });
+
   it('is not confused by braces in strings, comments, escapes or parentheses', () => {
     expect(
       removeUnusedClassRules(

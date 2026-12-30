@@ -5,6 +5,8 @@ const STRUCTURAL_TOKENS =
 const CLASS_SELECTORS =
   /\.(?!\d)((?:\\[0-9a-f]{1,6}\s?|\\.|[\w-]|\P{ASCII})+)/gisu;
 
+const PARENT_MARKER_CLASS = /^(?:[a-z]+:)?(?:group|peer)(?:\/.+)?$/;
+
 function getSelectorClasses(selector: string): string[] {
   return Array.from(selector.matchAll(CLASS_SELECTORS), (match) =>
     ident.decode(match[1]!),
@@ -83,7 +85,9 @@ export function removeUnusedClassRules(
   let keptUntil = 0;
   forEachRule(css, (selector, start, end) => {
     const classes = getSelectorClasses(selector);
-    if (classes.length === 0 || classes.some(isUsed)) return;
+    if (classes.length === 0) return;
+    const owners = classes.filter((name) => !PARENT_MARKER_CLASS.test(name));
+    if ((owners.length > 0 ? owners : classes).some(isUsed)) return;
     keptCss += css.slice(keptUntil, start);
     keptUntil = end;
   });
