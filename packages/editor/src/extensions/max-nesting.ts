@@ -1,10 +1,39 @@
 import { Extension } from '@tiptap/core';
-import type { NodeRange } from '@tiptap/pm/model';
+import type { NodeRange, Node as ProseMirrorNode } from '@tiptap/pm/model';
 import { Plugin, PluginKey } from '@tiptap/pm/state';
 
 export interface MaxNestingOptions {
   maxDepth: number;
   nodeTypes?: string[];
+}
+
+function findTooDeepPositions(
+  doc: ProseMirrorNode,
+  { maxDepth, nodeTypes }: MaxNestingOptions,
+): number[] {
+  const positions: number[] = [];
+
+  const visitChildren = (
+    parent: ProseMirrorNode,
+    parentDepth: number,
+    contentStart: number,
+  ) => {
+    parent.forEach((child, offset) => {
+      const pos = contentStart + offset;
+      const depth =
+        !nodeTypes || nodeTypes.includes(child.type.name)
+          ? parentDepth + 1
+          : parentDepth;
+
+      if (depth > maxDepth) {
+        positions.push(pos);
+      }
+      visitChildren(child, depth, pos + 1);
+    });
+  };
+  visitChildren(doc, 0, 0);
+
+  return positions;
 }
 
 export const MaxNesting = Extension.create<MaxNestingOptions>({
@@ -37,44 +66,27 @@ export const MaxNesting = Extension.create<MaxNestingOptions>({
           // Collect all ranges that need to be lifted
           const rangesToLift: { range: NodeRange; target: number }[] = [];
 
-          newState.doc.descendants((node, pos) => {
-            let depth = 0;
-            let currentPos = pos;
-            let currentNode = node;
-
-            while (currentNode && depth <= maxDepth) {
-              if (!nodeTypes || nodeTypes.includes(currentNode.type.name)) {
-                depth++;
-              }
-
-              const $pos = newState.doc.resolve(currentPos);
-              if ($pos.depth === 0) {
-                break;
-              }
-
-              currentPos = $pos.before($pos.depth);
-              currentNode = newState.doc.nodeAt(currentPos)!;
-            }
-
-            if (depth > maxDepth) {
-              const $pos = newState.doc.resolve(pos);
-              if ($pos.depth > 0) {
-                const range = $pos.blockRange();
-                if (
-                  range &&
-                  'canReplace' in newState.schema.nodes.doc &&
-                  typeof newState.schema.nodes.doc.canReplace === 'function' &&
-                  newState.schema.nodes.doc.canReplace(
-                    range.start - 1,
-                    range.end + 1,
-                    newState.doc.slice(range.start, range.end).content,
-                  )
-                ) {
-                  rangesToLift.push({ range, target: range.start - 1 });
-                }
+          for (const pos of findTooDeepPositions(newState.doc, {
+            maxDepth,
+            nodeTypes,
+          })) {
+            const $pos = newState.doc.resolve(pos);
+            if ($pos.depth > 0) {
+              const range = $pos.blockRange();
+              if (
+                range &&
+                'canReplace' in newState.schema.nodes.doc &&
+                typeof newState.schema.nodes.doc.canReplace === 'function' &&
+                newState.schema.nodes.doc.canReplace(
+                  range.start - 1,
+                  range.end + 1,
+                  newState.doc.slice(range.start, range.end).content,
+                )
+              ) {
+                rangesToLift.push({ range, target: range.start - 1 });
               }
             }
-          });
+          }
 
           if (rangesToLift.length === 0) {
             return null;
@@ -95,39 +107,9 @@ export const MaxNesting = Extension.create<MaxNestingOptions>({
             return true;
           }
 
-          let wouldCreateDeepNesting = false;
-          const newDoc = tr.doc;
-
-          newDoc.descendants((node, pos) => {
-            if (wouldCreateDeepNesting) {
-              return false;
-            }
-
-            let depth = 0;
-            let currentPos = pos;
-            let currentNode = node;
-
-            while (currentNode && depth <= maxDepth) {
-              if (!nodeTypes || nodeTypes.includes(currentNode.type.name)) {
-                depth++;
-              }
-
-              const $pos = newDoc.resolve(currentPos);
-              if ($pos.depth === 0) {
-                break;
-              }
-
-              currentPos = $pos.before($pos.depth);
-              currentNode = newDoc.nodeAt(currentPos)!;
-            }
-
-            if (depth > maxDepth) {
-              wouldCreateDeepNesting = true;
-              return false;
-            }
-          });
-
-          return !wouldCreateDeepNesting;
+          return (
+            findTooDeepPositions(tr.doc, { maxDepth, nodeTypes }).length === 0
+          );
         },
       }),
     ];
