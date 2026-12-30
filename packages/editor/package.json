@@ -145,7 +145,7 @@
     "postcss-import": "16.1.1",
     "tsconfig": "workspace:*",
     "tsx": "catalog:",
-    "typescript": "5.9.3",
+    "typescript": "catalog:",
     "vitest-browser-react": "2.2.0"
   },
   "publishConfig": {
