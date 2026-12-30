@@ -2,4 +2,4 @@
 "@react-email/ui": patch
 ---
 
-Render previews about 3x faster, and use much less memory, by compiling React, Tailwind and Prettier once instead of once per template.
+Render previews about 2x faster, with less than half the memory, by compiling React, Tailwind and Prettier once instead of once per template.
