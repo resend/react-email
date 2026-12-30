@@ -52,6 +52,15 @@ describe('removeUnusedClassRules()', () => {
     ).toBe('/* .x { */ .a { content: "}"; } .c { color: red; }');
   });
 
+  it('looks inside at-rules that follow a comment', () => {
+    expect(
+      removeUnusedClassRules(
+        '/* one */ /* two */ @media print { /* three */ .a { top: 0; } .b { top: 1px; } }',
+        keepOnly('b'),
+      ),
+    ).toBe('/* one */ /* two */ @media print { /* three */ .b { top: 1px; } }');
+  });
+
   it('keeps at-rules, statements and decimal keyframe selectors', () => {
     const css =
       '@import "a.css"; @property --x { syntax: "*"; } @keyframes spin { 12.5% { top: 0; } to { top: 1px; } }';

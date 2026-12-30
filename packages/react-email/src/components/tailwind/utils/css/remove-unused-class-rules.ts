@@ -4,7 +4,6 @@ const STRUCTURAL_TOKENS =
   /\\.|\/\*.*?\*\/|"[^"\\]*(?:\\.[^"\\]*)*"|'[^'\\]*(?:\\.[^'\\]*)*'|[()[\]{};]/gs;
 const CLASS_SELECTORS =
   /\.(?!\d)((?:\\[0-9a-f]{1,6}\s?|\\.|[\w-]|\P{ASCII})+)/gisu;
-const AT_RULE_PRELUDE = /^(?:\s|\/\*.*?\*\/)*@/s;
 
 function getSelectorClasses(selector: string): string[] {
   return Array.from(selector.matchAll(CLASS_SELECTORS), (match) =>
@@ -32,10 +31,17 @@ function forEachRule(
     }
     if (parenthesesDepth > 0) continue;
 
+    if (token.startsWith('/*')) {
+      if (ruleDepth === 0 && css.slice(statementStart, index).trim() === '') {
+        statementStart = index + token.length;
+      }
+      continue;
+    }
+
     if (token === '{') {
       if (
         ruleDepth === 0 &&
-        AT_RULE_PRELUDE.test(css.slice(statementStart, index))
+        css.slice(statementStart, index).trimStart().startsWith('@')
       ) {
         statementStart = index + 1;
         continue;
