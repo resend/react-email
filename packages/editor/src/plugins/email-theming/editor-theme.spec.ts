@@ -72,6 +72,41 @@ describe('theme styles of a document', () => {
     expect(await exportHtml()).not.toBe(original);
   });
 
+  it('keeps the styles of editors open at the same time apart', async () => {
+    const content = '<p><a href="https://resend.com">link</a></p>';
+    const open = (theme: 'basic' | 'minimal') =>
+      new Editor({
+        extensions: [StarterKit, EmailTheming.configure({ theme })],
+        content,
+      });
+    const exportOf = async (target: Editor) =>
+      (await composeReactEmail({ editor: target, pretty: false })).html;
+
+    editor = open('basic');
+    const sameTheme = open('basic');
+    const otherTheme = open('minimal');
+
+    const basic = await exportOf(editor);
+    const minimal = await exportOf(otherTheme);
+    expect(minimal).not.toBe(basic);
+    expect(await exportOf(sameTheme)).toBe(basic);
+
+    setGlobalStyles(editor, linkColor('#c2410c'));
+    setGlobalStyles(sameTheme, linkColor('#15803d'));
+
+    const [first, second, third] = await Promise.all(
+      [editor, sameTheme, otherTheme].map(exportOf),
+    );
+    expect(first).toContain('color:#c2410c');
+    expect(first).not.toContain('color:#15803d');
+    expect(second).toContain('color:#15803d');
+    expect(second).not.toContain('color:#c2410c');
+    expect(third).toBe(minimal);
+
+    sameTheme.destroy();
+    otherTheme.destroy();
+  });
+
   it('does the same theme work however long the document is', async () => {
     const normalize = vi.spyOn(normalization, 'normalizeThemePanelStyles');
 
