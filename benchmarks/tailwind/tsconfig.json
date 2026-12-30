@@ -7,7 +7,6 @@
     "target": "esnext",
     "noUncheckedIndexedAccess": true,
     "resolveJsonModule": true,
-    "moduleResolution": "Node",
     "declarationMap": false,
     "declaration": false,
     "outDir": "dist"
