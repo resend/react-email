@@ -11,18 +11,14 @@ const vendoredPackages = [
   'styled-jsx',
 ];
 
+const dependenciesOfPreviewServer = ['esbuild', '@esbuild/*', 'jiti'];
+const usedOnlyToOptimizeImages = ['sharp', '@img/*', 'detect-libc', 'semver'];
+const usedOnlyByLocalWebpack = ['webpack'];
+
 const ignoredPackages = [
-  // resolved from the dependencies of @react-email/ui
-  'esbuild',
-  '@esbuild/*',
-  'jiti',
-  // only for image optimization, which the preview server turns off
-  'sharp',
-  '@img/*',
-  'detect-libc',
-  'semver',
-  // only for NEXT_PRIVATE_LOCAL_WEBPACK
-  'webpack',
+  ...dependenciesOfPreviewServer,
+  ...usedOnlyToOptimizeImages,
+  ...usedOnlyByLocalWebpack,
 ];
 
 const matchesPackage = (patterns: string[], packageName: string) =>
@@ -65,9 +61,7 @@ const readTrace = (tracePath: string) => {
   return files.map((file) => path.resolve(path.dirname(tracePath), file));
 };
 
-// Next checks that these files exist whenever it loads a config, but the trace
-// doesn't have them since they are only read by `next build`.
-const findConfigAliasTargets = (nextDirectory: string) => {
+const findFilesCheckedWhenLoadingConfig = (nextDirectory: string) => {
   const configUtils = fs.readFileSync(
     path.join(nextDirectory, 'dist', 'server', 'config-utils.js'),
     'utf8',
@@ -115,7 +109,7 @@ export const vendorNextRuntime = (
 
   const tracedFiles = [
     ...findTraces(buildDirectory).flatMap(readTrace),
-    ...findConfigAliasTargets(nextDirectory),
+    ...findFilesCheckedWhenLoadingConfig(nextDirectory),
   ];
 
   for (const tracedFile of new Set(tracedFiles)) {
