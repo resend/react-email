@@ -1,7 +1,7 @@
 import * as React from 'react';
 import { markAsElement } from '../element-marker.js';
 import type { PrismLanguage } from './languages-available.js';
-import { Prism } from './prism.js';
+import { Prism } from './lazy-prism.js';
 import type { Theme } from './themes.js';
 
 type PrismToken = InstanceType<typeof Prism.Token>;
