@@ -14,7 +14,7 @@ const loadFreshPrism = (): typeof Prism => {
 
 const loadEveryComponent = () => {
   const eagerPrism = loadFreshPrism();
-  for (const component of Object.values(prismComponents)) {
+  for (const component of prismComponents) {
     component.define(eagerPrism);
   }
   return eagerPrism;
@@ -78,8 +78,8 @@ describe('lazy Prism languages', () => {
     timeout: 60_000,
   }, () => {
     const eagerPrism = loadEveryComponent();
-    const languages = Object.values(prismComponents)
-      .flatMap((component) => component.languages)
+    const languages = prismComponents
+      .flatMap((component) => component.names)
       .reverse();
 
     const different = languages.filter(
