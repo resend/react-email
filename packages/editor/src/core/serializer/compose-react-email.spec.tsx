@@ -732,17 +732,17 @@ describe('pretty option', () => {
       block = { type: 'blockquote', content: [block] };
     }
 
-    const ed = new Editor({
+    editor = new Editor({
       element: null,
       extensions: [StarterKit],
       content: { type: 'doc', content: [block] },
     });
 
-    await expect(composeReactEmail({ editor: ed })).rejects.toThrow(
+    await expect(composeReactEmail({ editor })).rejects.toThrow(
       'Maximum call stack size exceeded',
     );
 
-    const result = await composeReactEmail({ editor: ed, pretty: false });
+    const result = await composeReactEmail({ editor, pretty: false });
     expect(result.unformattedHtml).toContain('Deepest paragraph');
     expect(result.html).toBe(result.unformattedHtml);
   });
