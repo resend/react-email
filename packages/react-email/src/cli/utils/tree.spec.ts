@@ -28,6 +28,7 @@ test('tree(__dirname, 2)', async () => {
     ├── get-ui-location.ts
     ├── index.ts
     ├── packageJson.ts
+    ├── register-spinner-autostopping.spec.ts
     ├── register-spinner-autostopping.ts
     ├── spinner.spec.ts
     ├── spinner.ts
