@@ -208,7 +208,7 @@ describe('pretty', () => {
     `);
   });
 
-  it('only loads prettier once pretty is called', async () => {
+  it('only loads prettier when it is needed', async () => {
     vi.resetModules();
     const loadStandalone = vi.fn();
     vi.doMock('prettier/standalone', async (importOriginal) => {
@@ -223,6 +223,11 @@ describe('pretty', () => {
       expect(await lazyPretty('<div><p>Hello</p></div>')).toBe(
         '<div><p>Hello</p></div>\n',
       );
+      expect(loadStandalone).not.toHaveBeenCalled();
+
+      expect(
+        await lazyPretty('<div><p>Hello</p></div>', { printWidth: 20 }),
+      ).toBe('<div>\n  <p>Hello</p>\n</div>\n');
       expect(loadStandalone).toHaveBeenCalledOnce();
     } finally {
       vi.doUnmock('prettier/standalone');

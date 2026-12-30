@@ -1,5 +1,6 @@
 import type { Options, Plugin } from 'prettier';
 import type { builders } from 'prettier/doc';
+import { formatHtml } from './format-html';
 
 interface HtmlNode {
   type?: 'element' | 'text' | 'ieConditionalComment';
@@ -141,15 +142,22 @@ const defaults: Options = {
   parser: 'html',
 };
 
-export const pretty = async (str: string, options: Options = {}) => {
+async function formatWithPrettier(html: string, options: Options) {
   prettierPromise ??= importPrettier();
-  const { format, html } = await prettierPromise;
+  const { format, html: plugin } = await prettierPromise;
 
-  const formatted = await format(str.replaceAll('\0', ''), {
+  return format(html, {
     ...defaults,
-    plugins: [html],
+    plugins: [plugin],
     ...options,
   });
+}
+
+export const pretty = async (str: string, options: Options = {}) => {
+  const html = str.replaceAll('\0', '');
+  const formatted =
+    (Object.keys(options).length === 0 ? formatHtml(html) : undefined) ??
+    (await formatWithPrettier(html, options));
 
   return formatted.replaceAll(/<!\s+\[endif\]-->/g, '<![endif]-->');
 };
