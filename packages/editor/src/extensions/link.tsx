@@ -8,20 +8,16 @@ export type LinkOptions = TipTapLinkOptions;
 
 import { editorEventBus } from '../core';
 import { EmailMark } from '../core/serializer/email-mark';
-import {
-  getEmailTheming,
-  getMergedCssJs,
-  getResolvedNodeStyles,
-} from '../plugins/email-theming/extension';
+import { getEditorCssJs } from '../plugins/email-theming/editor-theme';
+import { getResolvedNodeStyles } from '../plugins/email-theming/extension';
 import { inlineCssToJs, jsToInlineCss } from '../utils/styles';
 import { processStylesForUnlink } from './preserved-style';
 
 function resolveThemedLinkStyle(editor: Editor): string {
-  const theming = getEmailTheming(editor);
   const resolved = getResolvedNodeStyles(
     { type: 'link', attrs: {} },
     0,
-    getMergedCssJs(theming.theme, theming.styles),
+    getEditorCssJs(editor),
   );
   return jsToInlineCss(resolved).replace(/;$/, '');
 }

@@ -1,4 +1,5 @@
 import { type Editor, mergeAttributes, Node } from '@tiptap/core';
+import type { Node as ProseMirrorNode } from '@tiptap/pm/model';
 
 const GLOBAL_CONTENT_NODE_TYPE = 'globalContent' as const;
 
@@ -17,9 +18,7 @@ declare module '@tiptap/core' {
   }
 }
 
-let cachedGlobalPosition: number | null = null;
-
-function findGlobalContentPositions(doc: Editor['state']['doc']) {
+function findGlobalContentPositions(doc: ProseMirrorNode) {
   const positions: number[] = [];
 
   doc.descendants((node, position) => {
@@ -31,30 +30,34 @@ function findGlobalContentPositions(doc: Editor['state']['doc']) {
   return positions;
 }
 
-function getCachedGlobalContentPosition(doc: Editor['state']['doc']) {
-  if (cachedGlobalPosition != null) {
-    try {
-      if (
-        doc.nodeAt(cachedGlobalPosition)?.type.name === GLOBAL_CONTENT_NODE_TYPE
-      ) {
-        return cachedGlobalPosition;
-      }
-    } catch {
-      cachedGlobalPosition = null;
-    }
+const globalContentNodes = new WeakMap<
+  ProseMirrorNode,
+  ProseMirrorNode | null
+>();
+
+function findGlobalContentNode(doc: ProseMirrorNode): ProseMirrorNode | null {
+  const cached = globalContentNodes.get(doc);
+  if (cached !== undefined) {
+    return cached;
   }
 
-  const positions = findGlobalContentPositions(doc);
-  cachedGlobalPosition = positions[0] ?? null;
-  return cachedGlobalPosition;
+  let found: ProseMirrorNode | null = null;
+  doc.descendants((node) => {
+    if (found) {
+      return false;
+    }
+    if (node.type.name === GLOBAL_CONTENT_NODE_TYPE) {
+      found = node;
+    }
+    return !node.inlineContent;
+  });
+
+  globalContentNodes.set(doc, found);
+  return found;
 }
 
 export function getGlobalContent(key: string, editor: Editor): unknown | null {
-  const position = getCachedGlobalContentPosition(editor.state.doc);
-  if (cachedGlobalPosition == null) {
-    return null;
-  }
-  return editor.state.doc.nodeAt(position)?.attrs.data[key] ?? null;
+  return findGlobalContentNode(editor.state.doc)?.attrs.data[key] ?? null;
 }
 
 export const GlobalContent = Node.create<GlobalContentOptions>({
@@ -105,30 +108,22 @@ export const GlobalContent = Node.create<GlobalContentOptions>({
       setGlobalContent:
         (key: string, value: unknown) =>
         ({ tr, dispatch }) => {
-          const ensureGlobalPosition = () => {
-            const positions = findGlobalContentPositions(tr.doc);
+          if (dispatch) {
+            const [position, ...duplicates] = findGlobalContentPositions(
+              tr.doc,
+            );
 
-            for (let i = positions.length - 1; i > 0; i--) {
-              tr.delete(positions[i], positions[i] + 1);
+            for (const duplicate of duplicates.reverse()) {
+              tr.delete(duplicate, duplicate + 1);
             }
 
-            const pos = positions[0] ?? -1;
-            if (pos >= 0) {
-              cachedGlobalPosition = pos;
-            } else {
-              cachedGlobalPosition = 0;
+            if (position === undefined) {
               tr.insert(0, this.type.create());
             }
-          };
 
-          if (dispatch) {
-            ensureGlobalPosition();
-
-            if (cachedGlobalPosition == null) {
-              return false;
-            }
-            tr.setNodeAttribute(cachedGlobalPosition, 'data', {
-              ...tr.doc.nodeAt(cachedGlobalPosition)?.attrs.data,
+            const globalPosition = position ?? 0;
+            tr.setNodeAttribute(globalPosition, 'data', {
+              ...tr.doc.nodeAt(globalPosition)?.attrs.data,
               [key]: value,
             });
           }

@@ -17,10 +17,8 @@ import {
   mergeCssJs,
   transformToCssJs,
 } from './css-transforms';
-import {
-  inferThemeFromPanelStyles,
-  normalizeThemePanelStyles,
-} from './normalization';
+import { getEditorCssJs, getEmailStyles, getEmailTheme } from './editor-theme';
+import { normalizeThemePanelStyles } from './normalization';
 import { isThemeConfig, themeStylesToPanelOverrides } from './theme-config';
 import {
   DEFAULT_INBOX_FONT_SIZE_PX,
@@ -275,10 +273,6 @@ export function useEmailTheming(editor: Editor | null) {
   });
 }
 
-function getEmailStyles(editor: Editor) {
-  return getGlobalContent('styles', editor) as PanelGroup[] | null;
-}
-
 /**
  * Sets the global panel styles on the editor document.
  * Persists into the `GlobalContent` node under the `'styles'` key.
@@ -303,34 +297,6 @@ export function setGlobalCssInjected(editor: Editor, css: string): boolean {
   return editor.commands.setGlobalContent('css', css);
 }
 
-function getEmailTheme(editor: Editor): EditorTheme {
-  const extensionOptions = (
-    editor.extensionManager.extensions.find(
-      (extension) => extension.name === 'theming',
-    ) as { options?: { theme?: EditorThemeInput } }
-  )?.options?.theme;
-
-  if (isThemeConfig(extensionOptions)) {
-    return extensionOptions.extends ?? 'minimal';
-  }
-
-  if (extensionOptions === 'basic' || extensionOptions === 'minimal') {
-    return extensionOptions;
-  }
-
-  const globalTheme = getGlobalContent('theme', editor) as EditorTheme | null;
-  if (globalTheme === 'basic' || globalTheme === 'minimal') {
-    return globalTheme;
-  }
-
-  const inferredTheme = inferThemeFromPanelStyles(getEmailStyles(editor));
-  if (inferredTheme) {
-    return inferredTheme;
-  }
-
-  return 'basic';
-}
-
 function getEmailCss(editor: Editor) {
   return getGlobalContent('css', editor) as string | null;
 }
@@ -346,17 +312,11 @@ export const EmailTheming = Extension.create<{
       theme: undefined as EditorThemeInput | undefined,
       serializerPlugin: {
         getNodeStyles(node, depth, editor): React.CSSProperties {
-          const theming = getEmailTheming(editor);
-
-          return getResolvedNodeStyles(
-            node,
-            depth,
-            getMergedCssJs(theming.theme, theming.styles),
-          );
+          return getResolvedNodeStyles(node, depth, getEditorCssJs(editor));
         },
         BaseTemplate({ previewText, children, editor, previewMode = false }) {
-          const { css: globalCss, styles, theme } = getEmailTheming(editor);
-          const mergedStyles = getMergedCssJs(theme, styles);
+          const globalCss = getEmailCss(editor);
+          const mergedStyles = getEditorCssJs(editor);
           const mobileCss = getMobileFontSizeCss(mergedStyles.body?.fontSize);
 
           return (

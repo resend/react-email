@@ -63,7 +63,7 @@ function buildRef(editor: Editor | null): EmailEditorRef {
     },
     getEmailText: async () => {
       if (!editor) return '';
-      const result = await composeReactEmail({ editor });
+      const result = await composeReactEmail({ editor, pretty: false });
       return result.text;
     },
     getJSON: () => editor?.getJSON() ?? { type: 'doc', content: [] },
