@@ -20,6 +20,20 @@ describe('<Hr> component', () => {
     );
   });
 
+  it('lets a custom border replace the default one', async () => {
+    const html = await render(<Hr style={{ border: '2px solid red' }} />);
+    expect(html).toContain('<hr style="width:100%;border:2px solid red"/>');
+  });
+
+  it('draws no default line when border is none', async () => {
+    const html = await render(
+      <Hr style={{ border: 'none', borderBottom: '2px dashed blue' }} />,
+    );
+    expect(html).toContain(
+      '<hr style="width:100%;border:none;border-bottom:2px dashed blue"/>',
+    );
+  });
+
   it('renders correctly', async () => {
     const actualOutput = await render(<Hr />);
     expect(actualOutput).toMatchInlineSnapshot(
