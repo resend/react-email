@@ -1,7 +1,8 @@
 import * as React from 'react';
 import type { Config } from 'tailwindcss';
 import { useSuspensedPromise } from './hooks/use-suspended-promise.js';
-import { mapReactTree } from './utils/react/map-react-tree.js';
+import { getConfigKey } from './utils/get-config-key.js';
+import { walkReactTree } from './utils/react/walk-react-tree.js';
 import { cloneElementWithInlinedStyles } from './utils/tailwindcss/clone-element-with-inlined-styles.js';
 import { setupStyleResolver } from './utils/tailwindcss/setup-style-resolver.js';
 
@@ -116,13 +117,11 @@ export function Tailwind({ children, config, theme, utility }: TailwindProps) {
   };
   const resolveStyles = useSuspensedPromise(
     () => setupStyleResolver(twConfigData),
-    JSON.stringify(twConfigData, (_key, value) =>
-      typeof value === 'function' ? value.toString() : value,
-    ),
+    getConfigKey(twConfigData),
   );
 
   const classesUsed = new Set<string>();
-  let mappedChildren: React.ReactNode = mapReactTree(children, (node) => {
+  let mappedChildren: React.ReactNode = walkReactTree(children, (node) => {
     if (React.isValidElement<EmailElementProps>(node)) {
       if (node.props.className) {
         for (const className of node.props.className.split(/\s+/)) {
@@ -140,7 +139,7 @@ export function Tailwind({ children, config, theme, utility }: TailwindProps) {
   const hasNonInlineStylesToApply = nonInlinableClasses.length > 0;
   let appliedNonInlineStyles = false as boolean;
 
-  mappedChildren = mapReactTree(mappedChildren, (node) => {
+  mappedChildren = walkReactTree(mappedChildren, (node) => {
     if (React.isValidElement<EmailElementProps>(node)) {
       const elementWithInlinedStyles = cloneElementWithInlinedStyles(
         node,
