@@ -9,32 +9,29 @@ export interface HotReloadRerenderPlan {
   pathsToInvalidate: string[];
 }
 
-export const planHotReloadRerender = async (
+export const getChangedTemplates = (
   changes: HotReloadChange[],
-  currentEmailPath: string,
   emailsDirectoryMetadata: EmailsDirectory,
+): string[] => [
+  ...new Set(
+    changes
+      .map((change) => change.filename)
+      .filter((filename) =>
+        containsEmailTemplate(filename, emailsDirectoryMetadata),
+      ),
+  ),
+];
+
+export const planHotReloadRerender = async (
+  changedTemplates: string[],
+  currentEmailPath: string,
   resolveEmailPathFromSlug: (slug: string) => Promise<string | undefined>,
 ): Promise<HotReloadRerenderPlan> => {
   let pathToRerender: string | null = null;
   const pathsToInvalidate: string[] = [];
 
-  for (const change of changes) {
-    // ex: apple-receipt.tsx — the path relative to the emails directory, which
-    // is equivalent to the slug.
-    const relativePathForChangedFile = change.filename;
-
-    if (
-      !containsEmailTemplate(
-        relativePathForChangedFile,
-        emailsDirectoryMetadata,
-      )
-    ) {
-      continue;
-    }
-
-    const pathForChangedEmail = await resolveEmailPathFromSlug(
-      relativePathForChangedFile,
-    );
+  for (const changedTemplate of changedTemplates) {
+    const pathForChangedEmail = await resolveEmailPathFromSlug(changedTemplate);
     if (!pathForChangedEmail) {
       continue;
     }

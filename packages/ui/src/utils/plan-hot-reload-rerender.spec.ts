@@ -1,7 +1,10 @@
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import type { EmailsDirectory } from './get-emails-directory-metadata';
-import { planHotReloadRerender } from './plan-hot-reload-rerender';
+import {
+  getChangedTemplates,
+  planHotReloadRerender,
+} from './plan-hot-reload-rerender';
 import type { HotReloadChange } from './types/hot-reload-change';
 
 const emailsDir = path.resolve('/emails');
@@ -32,9 +35,8 @@ const sharedComponentSaveChanges: HotReloadChange[] = [
 describe('planHotReloadRerender()', () => {
   it('re-renders only the open preview and invalidates the other dependents', async () => {
     const { pathToRerender, pathsToInvalidate } = await planHotReloadRerender(
-      sharedComponentSaveChanges,
+      getChangedTemplates(sharedComponentSaveChanges, metadata),
       pathOf('email-001.tsx'),
-      metadata,
       resolveEmailPathFromSlug,
     );
 
@@ -48,9 +50,11 @@ describe('planHotReloadRerender()', () => {
 
   it('ignores changes that are not email templates (the shared component itself)', async () => {
     const { pathToRerender, pathsToInvalidate } = await planHotReloadRerender(
-      [{ event: 'change', filename: '_components/button.tsx' }],
+      getChangedTemplates(
+        [{ event: 'change', filename: '_components/button.tsx' }],
+        metadata,
+      ),
       pathOf('email-001.tsx'),
-      metadata,
       resolveEmailPathFromSlug,
     );
 
@@ -60,9 +64,8 @@ describe('planHotReloadRerender()', () => {
 
   it('does not re-render anything when the open preview is unaffected', async () => {
     const { pathToRerender, pathsToInvalidate } = await planHotReloadRerender(
-      [{ event: 'change', filename: 'email-002.tsx' }],
+      ['email-002.tsx'],
       pathOf('email-001.tsx'),
-      metadata,
       resolveEmailPathFromSlug,
     );
 
@@ -72,12 +75,8 @@ describe('planHotReloadRerender()', () => {
 
   it('deduplicates repeated changes for the same template', async () => {
     const { pathsToInvalidate } = await planHotReloadRerender(
-      [
-        { event: 'change', filename: 'email-002.tsx' },
-        { event: 'change', filename: 'email-002.tsx' },
-      ],
+      ['email-002.tsx', 'email-002.tsx'],
       pathOf('email-001.tsx'),
-      metadata,
       resolveEmailPathFromSlug,
     );
 
