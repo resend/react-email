@@ -260,4 +260,131 @@ describe('useSuspensedPromise', () => {
     expect(thrown3).toBeInstanceOf(Promise);
     expect(promiseFn).toHaveBeenCalledOnce();
   });
+
+  describe('with many different keys', () => {
+    beforeEach(() => {
+      vi.useFakeTimers({ toFake: ['Date'] });
+    });
+
+    afterEach(() => {
+      vi.useRealTimers();
+    });
+
+    const suspend = (promiseFn: () => Promise<unknown>, key: string) => {
+      try {
+        useSuspensedPromise(promiseFn, key);
+      } catch (thrown) {
+        return thrown as Promise<unknown>;
+      }
+      throw new Error(`Expected "${key}" to suspend`);
+    };
+
+    const loadMany = async (prefix: string, afterLoad?: () => void) => {
+      for (let i = 0; i < 1_000; i++) {
+        const promiseFn = () => Promise.resolve(i);
+        await suspend(promiseFn, `${prefix}-${i}`);
+        expect(useSuspensedPromise(promiseFn, `${prefix}-${i}`)).toBe(i);
+        vi.advanceTimersByTime(10);
+        afterLoad?.();
+      }
+    };
+
+    it('does not keep every result forever', async () => {
+      const promiseFn = vi.fn(() => Promise.resolve('result'));
+      await suspend(promiseFn, 'dropped');
+      expect(useSuspensedPromise(promiseFn, 'dropped')).toBe('result');
+
+      await loadMany('dropped-filler');
+
+      await suspend(promiseFn, 'dropped');
+      expect(useSuspensedPromise(promiseFn, 'dropped')).toBe('result');
+      expect(promiseFn).toHaveBeenCalledTimes(2);
+    });
+
+    it('does not keep every error forever', async () => {
+      const error = new Error('test-error');
+      const promiseFn = vi.fn(() => Promise.reject(error));
+      await suspend(promiseFn, 'dropped-error');
+      expect(() => useSuspensedPromise(promiseFn, 'dropped-error')).toThrow(
+        error,
+      );
+
+      await loadMany('dropped-error-filler');
+
+      await suspend(promiseFn, 'dropped-error');
+      expect(promiseFn).toHaveBeenCalledTimes(2);
+    });
+
+    it('keeps a result that is still being used', async () => {
+      const promiseFn = vi.fn(() => Promise.resolve('result'));
+      await suspend(promiseFn, 'used');
+
+      await loadMany('used-filler', () => {
+        expect(useSuspensedPromise(promiseFn, 'used')).toBe('result');
+      });
+
+      expect(promiseFn).toHaveBeenCalledOnce();
+    });
+
+    it('keeps every result that is read again on each retry', async () => {
+      const promiseFns = Array.from({ length: 200 }, (_, i) =>
+        vi.fn(() => Promise.resolve(i)),
+      );
+      for (let loaded = 0; loaded < promiseFns.length; loaded++) {
+        for (let i = 0; i < loaded; i++) {
+          expect(useSuspensedPromise(promiseFns[i]!, `retry-${i}`)).toBe(i);
+        }
+        await suspend(promiseFns[loaded]!, `retry-${loaded}`);
+        vi.advanceTimersByTime(10);
+      }
+
+      for (const promiseFn of promiseFns) {
+        expect(promiseFn).toHaveBeenCalledOnce();
+      }
+    });
+
+    it('keeps a promise that is still pending', async () => {
+      let resolve!: (value: string) => void;
+      const promiseFn = vi.fn(
+        () => new Promise<string>((res) => (resolve = res)),
+      );
+      const promise = suspend(promiseFn, 'pending');
+
+      await loadMany('pending-filler');
+
+      expect(suspend(promiseFn, 'pending')).toBe(promise);
+      resolve('result');
+      await promise;
+      expect(useSuspensedPromise(promiseFn, 'pending')).toBe('result');
+      expect(promiseFn).toHaveBeenCalledOnce();
+    });
+
+    it('does not keep results that are never read forever', async () => {
+      const promiseFn = vi.fn(() => Promise.resolve('result'));
+      await suspend(promiseFn, 'abandoned');
+
+      for (let i = 0; i < 1_000; i++) {
+        await suspend(() => Promise.resolve(i), `abandoned-filler-${i}`);
+        vi.advanceTimersByTime(100);
+      }
+
+      await suspend(promiseFn, 'abandoned');
+      expect(useSuspensedPromise(promiseFn, 'abandoned')).toBe('result');
+      expect(promiseFn).toHaveBeenCalledTimes(2);
+    });
+
+    it('keeps settled results until they are read for the first time', async () => {
+      const promiseFns = Array.from({ length: 1_000 }, (_, i) =>
+        vi.fn(() => Promise.resolve(i)),
+      );
+      await Promise.all(
+        promiseFns.map((promiseFn, i) => suspend(promiseFn, `unread-${i}`)),
+      );
+
+      promiseFns.forEach((promiseFn, i) => {
+        expect(useSuspensedPromise(promiseFn, `unread-${i}`)).toBe(i);
+        expect(promiseFn).toHaveBeenCalledOnce();
+      });
+    });
+  });
 });
