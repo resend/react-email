@@ -1,78 +1,72 @@
 import { parse } from '@babel/parser';
-
-import traverseModule from '@babel/traverse';
-
-const traverse =
-  typeof traverseModule === 'function'
-    ? traverseModule
-    : // @ts-expect-error we keep this check here so that this still works with the dev:preview script's use of tsx
-      traverseModule.default;
+import type { Node } from '@babel/types';
 
 export interface ImportedModules {
   staticImports: string[];
   dynamicImportPrefixes: string[];
 }
 
+const isNode = (value: unknown): value is Node =>
+  typeof (value as Node | null | undefined)?.type === 'string';
+
 export const getImportedModules = (contents: string): ImportedModules => {
   const staticImports: string[] = [];
   const dynamicImportPrefixes: string[] = [];
-  const parsedContents = parse(contents, {
+  const { program } = parse(contents, {
     sourceType: 'unambiguous',
     strictMode: false,
     errorRecovery: true,
+    attachComment: false,
     plugins: ['jsx', 'typescript', 'decorators'],
   });
 
-  traverse(parsedContents, {
-    ImportDeclaration({ node }) {
-      staticImports.push(node.source.value);
-    },
-    ExportAllDeclaration({ node }) {
-      staticImports.push(node.source.value);
-    },
-    ExportNamedDeclaration({ node }) {
+  const collectFrom = (node: Node) => {
+    if (
+      node.type === 'ImportDeclaration' ||
+      node.type === 'ExportAllDeclaration' ||
+      node.type === 'ExportNamedDeclaration'
+    ) {
       if (node.source) {
         staticImports.push(node.source.value);
       }
-    },
-    TSExternalModuleReference({ node }) {
+    } else if (node.type === 'TSExternalModuleReference') {
       staticImports.push(node.expression.value);
-    },
-    CallExpression({ node }) {
-      if ('name' in node.callee && node.callee.name === 'require') {
-        if (node.arguments.length === 1) {
-          const importPathNode = node.arguments[0]!;
-          if (importPathNode!.type === 'StringLiteral') {
-            staticImports.push(importPathNode.value);
-          }
-        }
-        return;
-      }
-
-      if (node.callee.type === 'Import' && node.arguments.length === 1) {
-        const argument = node.arguments[0]!;
-        if (argument.type === 'StringLiteral') {
-          staticImports.push(argument.value);
-          return;
-        }
-        if (argument.type === 'TemplateLiteral' && argument.quasis.length > 0) {
+    } else if (
+      node.type === 'CallExpression' &&
+      node.arguments.length === 1 &&
+      (node.callee.type === 'Import' ||
+        (node.callee.type === 'Identifier' && node.callee.name === 'require'))
+    ) {
+      const argument = node.arguments[0]!;
+      if (argument.type === 'StringLiteral') {
+        staticImports.push(argument.value);
+      } else if (
+        node.callee.type === 'Import' &&
+        argument.type === 'TemplateLiteral'
+      ) {
+        const { cooked, raw } = argument.quasis[0]!.value;
+        const leadingStatic = cooked ?? raw;
+        if (leadingStatic.length > 0) {
           if (argument.expressions.length === 0) {
-            const onlyQuasi = argument.quasis[0]!;
-            const staticPath = onlyQuasi.value.cooked ?? onlyQuasi.value.raw;
-            if (staticPath.length > 0) {
-              staticImports.push(staticPath);
-            }
-            return;
-          }
-          const firstQuasi = argument.quasis[0]!;
-          const leadingStatic = firstQuasi.value.cooked ?? firstQuasi.value.raw;
-          if (leadingStatic.length > 0) {
+            staticImports.push(leadingStatic);
+          } else {
             dynamicImportPrefixes.push(leadingStatic);
           }
         }
       }
-    },
-  });
+    }
+
+    for (const value of Object.values(node)) {
+      if (Array.isArray(value)) {
+        for (const child of value) {
+          if (isNode(child)) collectFrom(child);
+        }
+      } else if (isNode(value)) {
+        collectFrom(value);
+      }
+    }
+  };
+  collectFrom(program);
 
   return { staticImports, dynamicImportPrefixes };
 };

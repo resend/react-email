@@ -16,11 +16,6 @@ const pathToTemporaryFile = path.join(
   './.temporary-file.ts',
 );
 
-vi.mock('@babel/traverse', async () => {
-  const traverse = await vi.importActual('@babel/traverse');
-  return { default: traverse };
-});
-
 describe('createDependencyGraph()', async () => {
   if (existsSync(pathToTemporaryFile)) {
     await fs.rm(pathToTemporaryFile);

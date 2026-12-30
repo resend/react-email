@@ -49,7 +49,6 @@
   },
   "dependencies": {
     "@babel/parser": "catalog:",
-    "@babel/traverse": "catalog:",
     "@react-email/render": "workspace:>=2.3.2",
     "chokidar": "^5.0.0",
     "commander": "catalog:",
@@ -69,10 +68,9 @@
     "tsconfig-paths": "4.2.0"
   },
   "devDependencies": {
+    "@babel/types": "7.29.7",
     "@react-email/render": "workspace:*",
     "@responsive-email/react-email": "catalog:",
-    "@types/babel__core": "catalog:",
-    "@types/babel__traverse": "catalog:",
     "@types/css-tree": "catalog:",
     "@types/mime-types": "catalog:",
     "@types/prompts": "2.4.9",

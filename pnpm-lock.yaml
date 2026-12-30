@@ -775,9 +775,6 @@ importers:
       '@babel/parser':
         specifier: 'catalog:'
         version: 7.29.2
-      '@babel/traverse':
-        specifier: 'catalog:'
-        version: 7.29.0(supports-color@8.1.1)
       '@react-email/render':
         specifier: workspace:>=2.3.2
         version: link:../render
@@ -830,15 +827,12 @@ importers:
         specifier: 4.2.0
         version: 4.2.0
     devDependencies:
+      '@babel/types':
+        specifier: 7.29.7
+        version: 7.29.7
       '@responsive-email/react-email':
         specifier: 'catalog:'
         version: 0.0.4(react@19.2.4)
-      '@types/babel__core':
-        specifier: 'catalog:'
-        version: 7.20.5
-      '@types/babel__traverse':
-        specifier: 'catalog:'
-        version: 7.20.7
       '@types/css-tree':
         specifier: 'catalog:'
         version: 2.3.11
