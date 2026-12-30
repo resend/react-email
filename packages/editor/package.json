@@ -82,7 +82,7 @@
     "clean": "rm -rf dist",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "test:unit": "vitest run --project unit",
+    "test:unit": "vitest run --project \"unit*\"",
     "test:browser": "vitest run --project browser",
     "test:watch": "vitest"
   },
