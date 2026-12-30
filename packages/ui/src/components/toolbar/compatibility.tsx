@@ -39,13 +39,8 @@ export const useCompatibility = ({
       const stream = await checkCompatibility(reactMarkup, emailPath);
       for await (const result of loadStream(stream)) {
         if (result.status !== 'error') continue;
-        setResults((current) => {
-          if (!current) {
-            return [result];
-          }
-          rawResults = [...current, result];
-          return rawResults;
-        });
+        rawResults = [...rawResults, result];
+        setResults(rawResults);
       }
     } catch (exception) {
       console.error(exception);

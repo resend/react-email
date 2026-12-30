@@ -1,9 +1,12 @@
 // @ts-nocheck
-import * as PrismImport from "prismjs";
-// this avoids an issue that was happening when importing inside of
-// a pages router Next app
-const Prism: typeof import("prismjs") = PrismImport.default ?? PrismImport;
-export { Prism };
+export interface PrismComponent {
+  languages: string[];
+  requires: string[];
+  define: (prism: typeof import("prismjs")) => void;
+}
+
+export const prismComponents: Record<string, PrismComponent> = {
+markup: { languages: ["markup", "html", "mathml", "svg", "xml", "ssml", "atom", "rss"], requires: ["js-extras"], define(Prism) {
 (Prism.languages.markup = {
   comment: { pattern: /<!--(?:(?!<!--)[\s\S])*?-->/, greedy: !0 },
   prolog: { pattern: /<\?[\s\S]+?\?>/, greedy: !0 },
@@ -139,7 +142,9 @@ export { Prism };
   (Prism.languages.xml = Prism.languages.extend("markup", {})),
   (Prism.languages.ssml = Prism.languages.xml),
   (Prism.languages.atom = Prism.languages.xml),
-  (Prism.languages.rss = Prism.languages.xml),
+  (Prism.languages.rss = Prism.languages.xml);
+}},
+css: { languages: ["css"], requires: ["markup", "css-extras"], define(Prism) {
   (function (e) {
     var t =
         /(?:"(?:\\(?:\r\n|[\s\S])|[^"\\\r\n])*"|'(?:\\(?:\r\n|[\s\S])|[^'\\\r\n])*')/,
@@ -209,7 +214,9 @@ export { Prism };
         (e.languages.css.atrule.inside.rest = e.languages.css),
         e.languages.markup);
     t && (t.tag.addInlined("style", "css"), t.tag.addAttribute("style", "css"));
-  })(Prism),
+  })(Prism);
+}},
+clike: { languages: ["clike"], requires: ["javascript"], define(Prism) {
   (Prism.languages.clike = {
     comment: [
       {
@@ -236,7 +243,9 @@ export { Prism };
     number: /\b0x[\da-f]+\b|(?:\b\d+(?:\.\d*)?|\B\.\d+)(?:e[+-]?\d+)?/i,
     operator: /[<>]=?|[!=]=?=?|--?|\+\+?|&&?|\|\|?|[?*/~^%]/,
     punctuation: /[{}[\];(),.:]/,
-  }),
+  });
+}},
+regex: { languages: ["regex"], requires: [], define(Prism) {
   (function (e) {
     var t = { pattern: /\\[\\(){}[\]^$+*?|.]/, alias: "escape" },
       n =
@@ -304,7 +313,9 @@ export { Prism };
       },
       alternation: { pattern: /\|/, alias: "keyword" },
     };
-  })(Prism),
+  })(Prism);
+}},
+javascript: { languages: ["javascript", "js"], requires: ["regex", "jsdoc"], define(Prism) {
   (Prism.languages.javascript = Prism.languages.extend("clike", {
     "class-name": [
       Prism.languages.clike["class-name"],
@@ -457,7 +468,9 @@ export { Prism };
         .source,
       "javascript",
     )),
-  (Prism.languages.js = Prism.languages.javascript),
+  (Prism.languages.js = Prism.languages.javascript);
+}},
+abap: { languages: ["abap"], requires: [], define(Prism) {
   (Prism.languages.abap = {
     comment: /^\*.*/m,
     string: /(`|')(?:\\.|(?!\1)[^\\\r\n])*\1/,
@@ -491,7 +504,9 @@ export { Prism };
       { pattern: /[|{}]/, alias: "punctuation" },
     ],
     punctuation: /[,.:()]/,
-  }),
+  });
+}},
+abnf: { languages: ["abnf"], requires: [], define(Prism) {
   (function () {
     var e =
       "(?:ALPHA|BIT|CHAR|CR|CRLF|CTL|DIGIT|DQUOTE|HEXDIG|HTAB|LF|LWSP|OCTET|SP|VCHAR|WSP)";
@@ -536,7 +551,9 @@ export { Prism };
       operator: /=\/?|\//,
       punctuation: /[()\[\]]/,
     };
-  })(),
+  })();
+}},
+actionscript: { languages: ["actionscript"], requires: ["js-extras"], define(Prism) {
   (Prism.languages.actionscript = Prism.languages.extend("javascript", {
     keyword:
       /\b(?:as|break|case|catch|class|const|default|delete|do|dynamic|each|else|extends|final|finally|for|function|get|if|implements|import|in|include|instanceof|interface|internal|is|namespace|native|new|null|override|package|private|protected|public|return|set|static|super|switch|this|throw|try|typeof|use|var|void|while|with)\b/,
@@ -553,7 +570,9 @@ export { Prism };
         lookbehind: !0,
         inside: Prism.languages.markup,
       },
-    }),
+    });
+}},
+ada: { languages: ["ada"], requires: [], define(Prism) {
   (Prism.languages.ada = {
     comment: /--.*/,
     string: /"(?:""|[^"\r\f\n])*"/,
@@ -572,7 +591,9 @@ export { Prism };
     punctuation: /\.\.?|[,;():]/,
     char: /'.'/,
     variable: /\b[a-z](?:\w)*\b/i,
-  }),
+  });
+}},
+agda: { languages: ["agda"], requires: [], define(Prism) {
   (Prism.languages.agda = {
     comment: /\{-[\s\S]*?(?:-\}|$)|--.*/,
     string: { pattern: /"(?:\\(?:\r\n|[\s\S])|[^\\\r\n"])*"/, greedy: !0 },
@@ -582,7 +603,9 @@ export { Prism };
     operator: { pattern: /(^\s*|\s)(?:[=|:∀→λ\\?_]|->)(?=\s)/, lookbehind: !0 },
     keyword:
       /\b(?:Set|abstract|constructor|data|eta-equality|field|forall|hiding|import|in|inductive|infix|infixl|infixr|instance|let|macro|module|mutual|no-eta-equality|open|overlap|pattern|postulate|primitive|private|public|quote|quoteContext|quoteGoal|quoteTerm|record|renaming|rewrite|syntax|tactic|unquote|unquoteDecl|unquoteDef|using|variable|where|with)\b/,
-  }),
+  });
+}},
+al: { languages: ["al"], requires: [], define(Prism) {
   (Prism.languages.al = {
     comment: /\/\/.*|\/\*[\s\S]*?\*\//,
     string: {
@@ -606,7 +629,9 @@ export { Prism };
       /\b(?:automation|biginteger|bigtext|blob|boolean|byte|char|clienttype|code|completiontriggererrorlevel|connectiontype|database|dataclassification|datascope|date|dateformula|datetime|decimal|defaultlayout|dialog|dictionary|dotnetassembly|dotnettypedeclaration|duration|errorinfo|errortype|executioncontext|executionmode|fieldclass|fieldref|fieldtype|file|filterpagebuilder|guid|httpclient|httpcontent|httpheaders|httprequestmessage|httpresponsemessage|instream|integer|joker|jsonarray|jsonobject|jsontoken|jsonvalue|keyref|list|moduledependencyinfo|moduleinfo|none|notification|notificationscope|objecttype|option|outstream|pageresult|record|recordid|recordref|reportformat|securityfilter|sessionsettings|tableconnectiontype|tablefilter|testaction|testfield|testfilterfield|testpage|testpermissions|testrequestpage|text|textbuilder|textconst|textencoding|time|transactionmodel|transactiontype|variant|verbosity|version|view|views|webserviceactioncontext|webserviceactionresultcode|xmlattribute|xmlattributecollection|xmlcdata|xmlcomment|xmldeclaration|xmldocument|xmldocumenttype|xmlelement|xmlnamespacemanager|xmlnametable|xmlnode|xmlnodelist|xmlprocessinginstruction|xmlreadoptions|xmltext|xmlwriteoptions)\b/i,
     operator: /\.\.|:[=:]|[-+*/]=?|<>|[<>]=?|=|\b(?:and|div|mod|not|or|xor)\b/i,
     punctuation: /[()\[\]{}:.;,]/,
-  }),
+  });
+}},
+antlr4: { languages: ["antlr4", "g4"], requires: [], define(Prism) {
   (Prism.languages.antlr4 = {
     comment: /\/\/.*|\/\*[\s\S]*?(?:\*\/|$)/,
     string: { pattern: /'(?:\\.|[^\\'\r\n])*'/, greedy: !0 },
@@ -651,7 +676,9 @@ export { Prism };
     operator: /\.\.|->|[|~]|[*+?]\??/,
     punctuation: /[;:()=]/,
   }),
-  (Prism.languages.g4 = Prism.languages.antlr4),
+  (Prism.languages.g4 = Prism.languages.antlr4);
+}},
+apacheconf: { languages: ["apacheconf"], requires: [], define(Prism) {
   (Prism.languages.apacheconf = {
     comment: /#.*/,
     "directive-inline": {
@@ -691,7 +718,9 @@ export { Prism };
     },
     variable: /[$%]\{?(?:\w\.?[-+:]?)+\}?/,
     regex: /\^?.*\$|\^.*\$?/,
-  }),
+  });
+}},
+sql: { languages: ["sql"], requires: [], define(Prism) {
   (Prism.languages.sql = {
     comment: {
       pattern: /(^|[^\\])(?:\/\*[\s\S]*?\*\/|(?:--|\/\/|#).*)/,
@@ -721,7 +750,9 @@ export { Prism };
     operator:
       /[-+*\/=%^~]|&&?|\|\|?|!=?|<(?:=>?|<|>)?|>[>=]?|\b(?:AND|BETWEEN|DIV|ILIKE|IN|IS|LIKE|NOT|OR|REGEXP|RLIKE|SOUNDS LIKE|XOR)\b/i,
     punctuation: /[;[\]()`,.]/,
-  }),
+  });
+}},
+apex: { languages: ["apex"], requires: ["clike"], define(Prism) {
   (function (e) {
     var t =
         /\b(?:(?:after|before)(?=\s+[a-z])|abstract|activate|and|any|array|as|asc|autonomous|begin|bigdecimal|blob|boolean|break|bulk|by|byte|case|cast|catch|char|class|collect|commit|const|continue|currency|date|datetime|decimal|default|delete|desc|do|double|else|end|enum|exception|exit|export|extends|final|finally|float|for|from|get(?=\s*[{};])|global|goto|group|having|hint|if|implements|import|in|inner|insert|instanceof|int|integer|interface|into|join|like|limit|list|long|loop|map|merge|new|not|null|nulls|number|object|of|on|or|outer|override|package|parallel|pragma|private|protected|public|retrieve|return|rollback|select|set|short|sObject|sort|static|string|super|switch|synchronized|system|testmethod|then|this|throw|time|transaction|transient|trigger|try|undelete|update|upsert|using|virtual|void|webservice|when|where|while|(?:inherited|with|without)\s+sharing)\b/i,
@@ -781,7 +812,9 @@ export { Prism };
         /[!=](?:==?)?|\?\.?|&&|\|\||--|\+\+|[-+*/^&|]=?|:|<<?=?|>{1,3}=?/,
       punctuation: /[()\[\]{};,.]/,
     };
-  })(Prism),
+  })(Prism);
+}},
+apl: { languages: ["apl"], requires: [], define(Prism) {
   (Prism.languages.apl = {
     comment: /(?:⍝|#[! ]).*$/m,
     string: { pattern: /'(?:[^'\r\n]|'')*'/, greedy: !0 },
@@ -797,7 +830,9 @@ export { Prism };
     assignment: { pattern: /←/, alias: "keyword" },
     punctuation: /[\[;\]()◇⋄]/,
     dfn: { pattern: /[{}⍺⍵⍶⍹∇⍫:]/, alias: "builtin" },
-  }),
+  });
+}},
+applescript: { languages: ["applescript"], requires: [], define(Prism) {
   (Prism.languages.applescript = {
     comment: [
       /\(\*(?:\(\*(?:[^*]|\*(?!\)))*\*\)|(?!\(\*)[\s\S])*?\*\)/,
@@ -815,7 +850,9 @@ export { Prism };
     "class-name":
       /\b(?:POSIX file|RGB color|alias|application|boolean|centimeters|centimetres|class|constant|cubic centimeters|cubic centimetres|cubic feet|cubic inches|cubic meters|cubic metres|cubic yards|date|degrees Celsius|degrees Fahrenheit|degrees Kelvin|feet|file|gallons|grams|inches|integer|kilograms|kilometers|kilometres|list|liters|litres|meters|metres|miles|number|ounces|pounds|quarts|real|record|reference|script|square feet|square kilometers|square kilometres|square meters|square metres|square miles|square yards|text|yards)\b/,
     punctuation: /[{}():,¬«»《》]/,
-  }),
+  });
+}},
+aql: { languages: ["aql"], requires: [], define(Prism) {
   (Prism.languages.aql = {
     comment: /\/\/.*|\/\*[\s\S]*?\*\//,
     property: {
@@ -844,7 +881,9 @@ export { Prism };
     ],
     operator: /\*{2,}|[=!]~|[!=<>]=?|&&|\|\||[-+*/%]/,
     punctuation: /::|[?.:,;()[\]{}]/,
-  }),
+  });
+}},
+c: { languages: ["c"], requires: ["clike", "cilkc"], define(Prism) {
   (Prism.languages.c = Prism.languages.extend("clike", {
     comment: {
       pattern:
@@ -904,7 +943,9 @@ export { Prism };
     constant:
       /\b(?:EOF|NULL|SEEK_CUR|SEEK_END|SEEK_SET|__DATE__|__FILE__|__LINE__|__TIMESTAMP__|__TIME__|__func__|stderr|stdin|stdout)\b/,
   }),
-  delete Prism.languages.c.boolean,
+  delete Prism.languages.c.boolean;
+}},
+cpp: { languages: ["cpp"], requires: ["cilkcpp"], define(Prism) {
   (function (e) {
     var t =
         /\b(?:alignas|alignof|asm|auto|bool|break|case|catch|char|char16_t|char32_t|char8_t|class|co_await|co_return|co_yield|compl|concept|const|const_cast|consteval|constexpr|constinit|continue|decltype|default|delete|do|double|dynamic_cast|else|enum|explicit|export|extern|final|float|for|friend|goto|if|import|inline|int|int16_t|int32_t|int64_t|int8_t|long|module|mutable|namespace|new|noexcept|nullptr|operator|override|private|protected|public|register|reinterpret_cast|requires|return|short|signed|sizeof|static|static_assert|static_cast|struct|switch|template|this|thread_local|throw|try|typedef|typeid|typename|uint16_t|uint32_t|uint64_t|uint8_t|union|unsigned|using|virtual|void|volatile|wchar_t|while)\b/,
@@ -998,7 +1039,9 @@ export { Prism };
         { "class-name": /\b[a-z_]\w*\b(?!\s*::)/i },
         e.languages.cpp["base-clause"],
       );
-  })(Prism),
+  })(Prism);
+}},
+arduino: { languages: ["arduino", "ino"], requires: ["cpp"], define(Prism) {
   (Prism.languages.arduino = Prism.languages.extend("cpp", {
     keyword:
       /\b(?:String|array|bool|boolean|break|byte|case|catch|continue|default|do|double|else|finally|for|function|goto|if|in|instanceof|int|integer|long|loop|new|null|return|setup|string|switch|throw|try|void|while|word)\b/,
@@ -1007,14 +1050,18 @@ export { Prism };
     builtin:
       /\b(?:Audio|BSSID|Bridge|Client|Console|EEPROM|Esplora|EsploraTFT|Ethernet|EthernetClient|EthernetServer|EthernetUDP|File|FileIO|FileSystem|Firmata|GPRS|GSM|GSMBand|GSMClient|GSMModem|GSMPIN|GSMScanner|GSMServer|GSMVoiceCall|GSM_SMS|HttpClient|IPAddress|IRread|Keyboard|KeyboardController|LiquidCrystal|LiquidCrystal_I2C|Mailbox|Mouse|MouseController|PImage|Process|RSSI|RobotControl|RobotMotor|SD|SPI|SSID|Scheduler|Serial|Server|Servo|SoftwareSerial|Stepper|Stream|TFT|Task|USBHost|WiFi|WiFiClient|WiFiServer|WiFiUDP|Wire|YunClient|YunServer|abs|addParameter|analogRead|analogReadResolution|analogReference|analogWrite|analogWriteResolution|answerCall|attach|attachGPRS|attachInterrupt|attached|autoscroll|available|background|beep|begin|beginPacket|beginSD|beginSMS|beginSpeaker|beginTFT|beginTransmission|beginWrite|bit|bitClear|bitRead|bitSet|bitWrite|blink|blinkVersion|buffer|changePIN|checkPIN|checkPUK|checkReg|circle|cityNameRead|cityNameWrite|clear|clearScreen|click|close|compassRead|config|connect|connected|constrain|cos|countryNameRead|countryNameWrite|createChar|cursor|debugPrint|delay|delayMicroseconds|detach|detachInterrupt|digitalRead|digitalWrite|disconnect|display|displayLogos|drawBMP|drawCompass|encryptionType|end|endPacket|endSMS|endTransmission|endWrite|exists|exitValue|fill|find|findUntil|flush|gatewayIP|get|getAsynchronously|getBand|getButton|getCurrentCarrier|getIMEI|getKey|getModifiers|getOemKey|getPINUsed|getResult|getSignalStrength|getSocket|getVoiceCallStatus|getXChange|getYChange|hangCall|height|highByte|home|image|interrupts|isActionDone|isDirectory|isListening|isPIN|isPressed|isValid|keyPressed|keyReleased|keyboardRead|knobRead|leftToRight|line|lineFollowConfig|listen|listenOnLocalhost|loadImage|localIP|lowByte|macAddress|maintain|map|max|messageAvailable|micros|millis|min|mkdir|motorsStop|motorsWrite|mouseDragged|mouseMoved|mousePressed|mouseReleased|move|noAutoscroll|noBlink|noBuffer|noCursor|noDisplay|noFill|noInterrupts|noListenOnLocalhost|noStroke|noTone|onReceive|onRequest|open|openNextFile|overflow|parseCommand|parseFloat|parseInt|parsePacket|pauseMode|peek|pinMode|playFile|playMelody|point|pointTo|position|pow|prepare|press|print|printFirmwareVersion|printVersion|println|process|processInput|pulseIn|put|random|randomSeed|read|readAccelerometer|readBlue|readButton|readBytes|readBytesUntil|readGreen|readJoystickButton|readJoystickSwitch|readJoystickX|readJoystickY|readLightSensor|readMessage|readMicrophone|readNetworks|readRed|readSlider|readString|readStringUntil|readTemperature|ready|rect|release|releaseAll|remoteIP|remoteNumber|remotePort|remove|requestFrom|retrieveCallingNumber|rewindDirectory|rightToLeft|rmdir|robotNameRead|robotNameWrite|run|runAsynchronously|runShellCommand|runShellCommandAsynchronously|running|scanNetworks|scrollDisplayLeft|scrollDisplayRight|seek|sendAnalog|sendDigitalPortPair|sendDigitalPorts|sendString|sendSysex|serialEvent|setBand|setBitOrder|setClockDivider|setCursor|setDNS|setDataMode|setFirmwareVersion|setMode|setPINUsed|setSpeed|setTextSize|setTimeout|shiftIn|shiftOut|shutdown|sin|size|sqrt|startLoop|step|stop|stroke|subnetMask|switchPIN|tan|tempoWrite|text|tone|transfer|tuneWrite|turn|updateIR|userNameRead|userNameWrite|voiceCall|waitContinue|width|write|writeBlue|writeGreen|writeJSON|writeMessage|writeMicroseconds|writeRGB|writeRed|yield)\b/,
   })),
-  (Prism.languages.ino = Prism.languages.arduino),
+  (Prism.languages.ino = Prism.languages.arduino);
+}},
+arff: { languages: ["arff"], requires: [], define(Prism) {
   (Prism.languages.arff = {
     comment: /%.*/,
     string: { pattern: /(["'])(?:\\.|(?!\1)[^\\\r\n])*\1/, greedy: !0 },
     keyword: /@(?:attribute|data|end|relation)\b/i,
     number: /\b\d+(?:\.\d+)?\b/,
     punctuation: /[{},]/,
-  }),
+  });
+}},
+armasm: { languages: ["armasm", "arm-asm"], requires: [], define(Prism) {
   (Prism.languages.armasm = {
     comment: { pattern: /;.*/, greedy: !0 },
     string: {
@@ -1045,7 +1092,9 @@ export { Prism };
     operator: /<>|<<|>>|&&|\|\||[=!<>/]=?|[+\-*%#?&|^]|:[A-Z]+:/,
     punctuation: /[()[\],]/,
   }),
-  (Prism.languages["arm-asm"] = Prism.languages.armasm),
+  (Prism.languages["arm-asm"] = Prism.languages.armasm);
+}},
+bash: { languages: ["bash", "sh", "shell"], requires: [], define(Prism) {
   (function (e) {
     for (
       var t =
@@ -1221,7 +1270,9 @@ export { Prism };
     )
       i[r[o]] = e.languages.bash[r[o]];
     (e.languages.sh = e.languages.bash), (e.languages.shell = e.languages.bash);
-  })(Prism),
+  })(Prism);
+}},
+yaml: { languages: ["yaml", "yml"], requires: [], define(Prism) {
   (function (e) {
     var t = /[*&][^\s[\]{},]+/,
       n =
@@ -1322,7 +1373,9 @@ export { Prism };
       punctuation: /---|[:[\]{}\-,|>?]|\.\.\./,
     }),
       (e.languages.yml = e.languages.yaml);
-  })(Prism),
+  })(Prism);
+}},
+markdown: { languages: ["markdown", "md"], requires: ["markup", "yaml"], define(Prism) {
   (function (s) {
     var t = /(?:\\.|[^\\\n\r]|(?:\n|\r\n?)(?![\r\n]))/.source;
     function e(e) {
@@ -1621,7 +1674,9 @@ export { Prism };
       d = { amp: "&", lt: "<", gt: ">", quot: '"' },
       c = String.fromCodePoint || String.fromCharCode;
     s.languages.md = s.languages.markdown;
-  })(Prism),
+  })(Prism);
+}},
+arturo: { languages: ["arturo", "art"], requires: ["bash", "js-extras"], define(Prism) {
   (function (n) {
     function e(e, t) {
       return {
@@ -1680,7 +1735,9 @@ export { Prism };
       boolean: { pattern: /\b(?:false|maybe|true)\b/ },
     }),
       (n.languages.art = n.languages.arturo);
-  })(Prism),
+  })(Prism);
+}},
+asciidoc: { languages: ["asciidoc", "adoc"], requires: [], define(Prism) {
   (function (e) {
     var t = {
         pattern:
@@ -1838,7 +1895,9 @@ export { Prism };
           (e.attributes.title = e.content.replace(/&amp;/, "&"));
       }),
       (e.languages.adoc = e.languages.asciidoc);
-  })(Prism),
+  })(Prism);
+}},
+csharp: { languages: ["csharp", "cs", "dotnet"], requires: ["xml-doc"], define(Prism) {
   (function (n) {
     function a(e, n) {
       return e.replace(/<<(\d+)>>/g, function (e, t) {
@@ -2128,7 +2187,9 @@ export { Prism };
       char: { pattern: RegExp(E), greedy: !0 },
     }),
       (n.languages.dotnet = n.languages.cs = n.languages.csharp);
-  })(Prism),
+  })(Prism);
+}},
+aspnet: { languages: ["aspnet"], requires: ["xml-doc"], define(Prism) {
   (Prism.languages.aspnet = Prism.languages.extend("markup", {
     "page-directive": {
       pattern: /<%\s*@.*%>/,
@@ -2174,7 +2235,9 @@ export { Prism };
         inside: Prism.languages.csharp || {},
       },
     },
-  ),
+  );
+}},
+asm6502: { languages: ["asm6502"], requires: [], define(Prism) {
   (Prism.languages.asm6502 = {
     comment: /;.*/,
     directive: { pattern: /\.\w+(?= )/, alias: "property" },
@@ -2189,7 +2252,9 @@ export { Prism };
     "decimal-number": { pattern: /#?\b\d+\b/, alias: "number" },
     register: { pattern: /\b[xya]\b/i, alias: "variable" },
     punctuation: /[(),:]/,
-  }),
+  });
+}},
+asmatmel: { languages: ["asmatmel"], requires: [], define(Prism) {
   (Prism.languages.asmatmel = {
     comment: { pattern: /;.*/, greedy: !0 },
     string: { pattern: /(["'`])(?:\\.|(?!\1)[^\\\r\n])*\1/, greedy: !0 },
@@ -2207,7 +2272,9 @@ export { Prism };
     register: { pattern: /\b[acznvshtixy]\b/i, alias: "variable" },
     operator: />>=?|<<=?|&[&=]?|\|[\|=]?|[-+*/%^!=<>?]=?/,
     punctuation: /[(),:]/,
-  }),
+  });
+}},
+autohotkey: { languages: ["autohotkey"], requires: [], define(Prism) {
   (Prism.languages.autohotkey = {
     comment: [
       { pattern: /(^|\s);.*/, lookbehind: !0 },
@@ -2241,7 +2308,9 @@ export { Prism };
       /\b(?:Abort|AboveNormal|Add|ahk_class|ahk_exe|ahk_group|ahk_id|ahk_pid|All|Alnum|Alpha|AltSubmit|AltTab|AltTabAndMenu|AltTabMenu|AltTabMenuDismiss|AlwaysOnTop|AutoSize|Background|BackgroundTrans|BelowNormal|between|BitAnd|BitNot|BitOr|BitShiftLeft|BitShiftRight|BitXOr|Bold|Border|Button|ByRef|Catch|Checkbox|Checked|CheckedGray|Choose|ChooseString|Close|Color|ComboBox|Contains|ControlList|Count|Date|DateTime|Days|DDL|Default|DeleteAll|Delimiter|Deref|Destroy|Digit|Disable|Disabled|DropDownList|Edit|Eject|Else|Enable|Enabled|Error|Exist|Expand|ExStyle|FileSystem|Finally|First|Flash|Float|FloatFast|Focus|Font|for|global|Grid|Group|GroupBox|GuiClose|GuiContextMenu|GuiDropFiles|GuiEscape|GuiSize|Hdr|Hidden|Hide|High|HKCC|HKCR|HKCU|HKEY_CLASSES_ROOT|HKEY_CURRENT_CONFIG|HKEY_CURRENT_USER|HKEY_LOCAL_MACHINE|HKEY_USERS|HKLM|HKU|Hours|HScroll|Icon|IconSmall|ID|IDLast|If|IfEqual|IfExist|IfGreater|IfGreaterOrEqual|IfInString|IfLess|IfLessOrEqual|IfMsgBox|IfNotEqual|IfNotExist|IfNotInString|IfWinActive|IfWinExist|IfWinNotActive|IfWinNotExist|Ignore|ImageList|in|Integer|IntegerFast|Interrupt|is|italic|Join|Label|LastFound|LastFoundExist|Limit|Lines|List|ListBox|ListView|local|Lock|Logoff|Low|Lower|Lowercase|MainWindow|Margin|Maximize|MaximizeBox|MaxSize|Minimize|MinimizeBox|MinMax|MinSize|Minutes|MonthCal|Mouse|Move|Multi|NA|No|NoActivate|NoDefault|NoHide|NoIcon|NoMainWindow|norm|Normal|NoSort|NoSortHdr|NoStandard|Not|NoTab|NoTimers|Number|Off|Ok|On|OwnDialogs|Owner|Parse|Password|Picture|Pixel|Pos|Pow|Priority|ProcessName|Radio|Range|Read|ReadOnly|Realtime|Redraw|Region|REG_BINARY|REG_DWORD|REG_EXPAND_SZ|REG_MULTI_SZ|REG_SZ|Relative|Rename|Report|Resize|Restore|Retry|RGB|Screen|Seconds|Section|Serial|SetLabel|ShiftAltTab|Show|Single|Slider|SortDesc|Standard|static|Status|StatusBar|StatusCD|strike|Style|Submit|SysMenu|Tab2|TabStop|Text|Theme|Throw|Tile|ToggleCheck|ToggleEnable|ToolWindow|Top|Topmost|TransColor|Transparent|Tray|TreeView|Try|TryAgain|Type|UnCheck|underline|Unicode|Unlock|Until|UpDown|Upper|Uppercase|UseErrorLevel|Vis|VisFirst|Visible|VScroll|Wait|WaitClose|WantCtrlA|WantF2|WantReturn|While|Wrap|Xdigit|xm|xp|xs|Yes|ym|yp|ys)\b/i,
     function: /[^(); \t,\n+*\-=?>:\\\/<&%\[\]]+(?=\()/,
     punctuation: /[{}[\]():,]/,
-  }),
+  });
+}},
+autoit: { languages: ["autoit"], requires: [], define(Prism) {
   (Prism.languages.autoit = {
     comment: [
       /;.*/,
@@ -2273,7 +2342,9 @@ export { Prism };
     boolean: /\b(?:False|True)\b/i,
     operator: /<[=>]?|[-+*\/=&>]=?|[?^]|\b(?:And|Not|Or)\b/i,
     punctuation: /[\[\]().,:]/,
-  }),
+  });
+}},
+avisynth: { languages: ["avisynth", "avs"], requires: [], define(Prism) {
   (function (e) {
     function t(e, t, n) {
       return RegExp(
@@ -2411,7 +2482,9 @@ export { Prism };
       punctuation: /[{}\[\]();,.]/,
     }),
       (e.languages.avs = e.languages.avisynth);
-  })(Prism),
+  })(Prism);
+}},
+"avro-idl": { languages: ["avro-idl", "avdl"], requires: [], define(Prism) {
   (Prism.languages["avro-idl"] = {
     comment: { pattern: /\/\/.*|\/\*[\s\S]*?\*\//, greedy: !0 },
     string: {
@@ -2449,7 +2522,9 @@ export { Prism };
     operator: /=/,
     punctuation: /[()\[\]{}<>.:,;-]/,
   }),
-  (Prism.languages.avdl = Prism.languages["avro-idl"]),
+  (Prism.languages.avdl = Prism.languages["avro-idl"]);
+}},
+awk: { languages: ["awk", "gawk"], requires: [], define(Prism) {
   (Prism.languages.awk = {
     hashbang: { pattern: /^#!.*/, greedy: !0, alias: "comment" },
     comment: { pattern: /#.*/, greedy: !0 },
@@ -2471,7 +2546,9 @@ export { Prism };
     operator: /--|\+\+|!?~|>&|>>|<<|(?:\*\*|[<>!=+\-*/%^])=?|&&|\|[|&]|[?:]/,
     punctuation: /[()[\]{},;]/,
   }),
-  (Prism.languages.gawk = Prism.languages.awk),
+  (Prism.languages.gawk = Prism.languages.awk);
+}},
+basic: { languages: ["basic"], requires: [], define(Prism) {
   (Prism.languages.basic = {
     comment: { pattern: /(?:!|REM\b).+/i, inside: { keyword: /^REM/i } },
     string: { pattern: /"(?:""|[!#$%&'()*,\/:;<=>?^\w +\-.])*"/, greedy: !0 },
@@ -2482,7 +2559,9 @@ export { Prism };
       /\b(?:ABS|ACCESS|ACOS|ANGLE|AREA|ARITHMETIC|ARRAY|ASIN|ASK|AT|ATN|BASE|BEGIN|BREAK|CAUSE|CEIL|CHR|CLIP|COLLATE|COLOR|CON|COS|COSH|COT|CSC|DATE|DATUM|DEBUG|DECIMAL|DEF|DEG|DEGREES|DELETE|DET|DEVICE|DISPLAY|DOT|ELAPSED|EPS|ERASABLE|EXLINE|EXP|EXTERNAL|EXTYPE|FILETYPE|FIXED|FP|GO|GRAPH|HANDLER|IDN|IMAGE|IN|INT|INTERNAL|IP|IS|KEYED|LBOUND|LCASE|LEFT|LEN|LENGTH|LET|LINE|LINES|LOG|LOG10|LOG2|LTRIM|MARGIN|MAT|MAX|MAXNUM|MID|MIN|MISSING|MOD|NATIVE|NUL|NUMERIC|OF|OPTION|ORD|ORGANIZATION|OUTIN|OUTPUT|PI|POINT|POINTER|POINTS|POS|PRINT|PROGRAM|PROMPT|RAD|RADIANS|RANDOMIZE|RECORD|RECSIZE|RECTYPE|RELATIVE|REMAINDER|REPEAT|REST|RETRY|REWRITE|RIGHT|RND|ROUND|RTRIM|SAME|SEC|SELECT|SEQUENTIAL|SET|SETTER|SGN|SIN|SINH|SIZE|SKIP|SQR|STANDARD|STATUS|STR|STREAM|STYLE|TAB|TAN|TANH|TEMPLATE|TEXT|THERE|TIME|TIMEOUT|TRACE|TRANSFORM|TRUNCATE|UBOUND|UCASE|USE|VAL|VARIABLE|VIEWPORT|WHEN|WINDOW|WITH|ZER|ZONEWIDTH)(?:\$|\b)/i,
     operator: /<[=>]?|>=?|[+\-*\/^=&]|\b(?:AND|EQV|IMP|NOT|OR|XOR)\b/i,
     punctuation: /[,;:()]/,
-  }),
+  });
+}},
+batch: { languages: ["batch"], requires: [], define(Prism) {
   (function () {
     var e = /%%?[~:\w]+%?|!\S+!/,
       t = {
@@ -2570,7 +2649,9 @@ export { Prism };
       operator: /[&@]/,
       punctuation: /[()']/,
     };
-  })(),
+  })();
+}},
+bbcode: { languages: ["bbcode", "shortcode"], requires: [], define(Prism) {
   (Prism.languages.bbcode = {
     tag: {
       pattern:
@@ -2591,7 +2672,9 @@ export { Prism };
       },
     },
   }),
-  (Prism.languages.shortcode = Prism.languages.bbcode),
+  (Prism.languages.shortcode = Prism.languages.bbcode);
+}},
+bbj: { languages: ["bbj"], requires: [], define(Prism) {
   (Prism.languages.bbj = {
     comment: { pattern: /(^|[^\\:])rem\s+.*/i, lookbehind: !0, greedy: !0 },
     string: { pattern: /(['"])(?:(?!\1|\\).|\\.)*\1/, greedy: !0 },
@@ -2602,7 +2685,9 @@ export { Prism };
     boolean: /\b(?:BBjAPI\.TRUE|BBjAPI\.FALSE)\b/i,
     operator: /<[=>]?|>=?|[+\-*\/^=&]|\b(?:and|not|or|xor)\b/i,
     punctuation: /[.,;:()]/,
-  }),
+  });
+}},
+bicep: { languages: ["bicep"], requires: [], define(Prism) {
   (Prism.languages.bicep = {
     comment: [
       {
@@ -2660,7 +2745,9 @@ export { Prism };
   }),
   (Prism.languages.bicep[
     "interpolated-string"
-  ].inside.interpolation.inside.expression.inside = Prism.languages.bicep),
+  ].inside.interpolation.inside.expression.inside = Prism.languages.bicep);
+}},
+birb: { languages: ["birb"], requires: ["clike"], define(Prism) {
   (Prism.languages.birb = Prism.languages.extend("clike", {
     string: { pattern: /r?("|')(?:\\.|(?!\1)[^\\])*\1/, greedy: !0 },
     "class-name": [
@@ -2674,7 +2761,9 @@ export { Prism };
   })),
   Prism.languages.insertBefore("birb", "function", {
     metadata: { pattern: /<\w+>/, greedy: !0, alias: "symbol" },
-  }),
+  });
+}},
+bison: { languages: ["bison"], requires: ["opencl"], define(Prism) {
   (Prism.languages.bison = Prism.languages.extend("c", {})),
   Prism.languages.insertBefore("bison", "comment", {
     bison: {
@@ -2700,7 +2789,9 @@ export { Prism };
         punctuation: /%[%?]|[|:;\[\]<>]/,
       },
     },
-  }),
+  });
+}},
+bnf: { languages: ["bnf", "rbnf"], requires: [], define(Prism) {
   (Prism.languages.bnf = {
     string: { pattern: /"[^\r\n"]*"|'[^\r\n']*'/ },
     definition: {
@@ -2711,7 +2802,9 @@ export { Prism };
     rule: { pattern: /<[^<>\r\n\t]+>/, inside: { punctuation: /^<|>$/ } },
     operator: /::=|[|()[\]{}*+?]|\.{3}/,
   }),
-  (Prism.languages.rbnf = Prism.languages.bnf),
+  (Prism.languages.rbnf = Prism.languages.bnf);
+}},
+bqn: { languages: ["bqn"], requires: [], define(Prism) {
   (Prism.languages.bqn = {
     shebang: { pattern: /^#![ \t]*\/.*/, alias: "important", greedy: !0 },
     comment: { pattern: /#.*/, greedy: !0 },
@@ -2756,7 +2849,9 @@ export { Prism };
     "primitive-1-operators": { pattern: /[`˜˘¨⁼⌜´˝˙]/, alias: "operator" },
     "primitive-2-operators": { pattern: /[∘⊸⟜○⌾⎉⚇⍟⊘◶⎊]/, alias: "operator" },
     punctuation: /[←⇐↩(){}⟨⟩[\]‿·⋄,.;:?]/,
-  }),
+  });
+}},
+brainfuck: { languages: ["brainfuck"], requires: [], define(Prism) {
   (Prism.languages.brainfuck = {
     pointer: { pattern: /<|>/, alias: "keyword" },
     increment: { pattern: /\+/, alias: "inserted" },
@@ -2764,7 +2859,9 @@ export { Prism };
     branching: { pattern: /\[|\]/, alias: "important" },
     operator: /[.,]/,
     comment: /\S+/,
-  }),
+  });
+}},
+brightscript: { languages: ["brightscript"], requires: [], define(Prism) {
   (Prism.languages.brightscript = {
     comment: /(?:\brem|').*/i,
     "directive-statement": {
@@ -2800,7 +2897,9 @@ export { Prism };
   }),
   (Prism.languages.brightscript[
     "directive-statement"
-  ].inside.expression.inside = Prism.languages.brightscript),
+  ].inside.expression.inside = Prism.languages.brightscript);
+}},
+bro: { languages: ["bro"], requires: [], define(Prism) {
   (Prism.languages.bro = {
     comment: {
       pattern: /(^|[^\\$])#.*/,
@@ -2824,7 +2923,9 @@ export { Prism };
     operator: /--?|\+\+?|!=?=?|<=?|>=?|==?=?|&&|\|\|?|\?|\*|\/|~|\^|%/,
     number: /\b0x[\da-f]+\b|(?:\b\d+(?:\.\d*)?|\B\.\d+)(?:e[+-]?\d+)?/i,
     punctuation: /[{}[\];(),.:]/,
-  }),
+  });
+}},
+bsl: { languages: ["bsl", "oscript"], requires: [], define(Prism) {
   (Prism.languages.bsl = {
     comment: /\/\/.*/,
     string: [
@@ -2872,7 +2973,9 @@ export { Prism };
       },
     ],
   }),
-  (Prism.languages.oscript = Prism.languages.bsl),
+  (Prism.languages.oscript = Prism.languages.bsl);
+}},
+cfscript: { languages: ["cfscript", "cfc"], requires: ["clike"], define(Prism) {
   (Prism.languages.cfscript = Prism.languages.extend("clike", {
     comment: [
       {
@@ -2909,7 +3012,9 @@ export { Prism };
     },
   }),
   delete Prism.languages.cfscript["class-name"],
-  (Prism.languages.cfc = Prism.languages.cfscript),
+  (Prism.languages.cfc = Prism.languages.cfscript);
+}},
+chaiscript: { languages: ["chaiscript"], requires: ["cpp"], define(Prism) {
   (Prism.languages.chaiscript = Prism.languages.extend("clike", {
     string: {
       pattern: /(^|[^\\])'(?:[^'\\]|\\[\s\S])*'/,
@@ -2959,7 +3064,9 @@ export { Prism };
         string: /[\s\S]+/,
       },
     },
-  }),
+  });
+}},
+cil: { languages: ["cil"], requires: [], define(Prism) {
   (Prism.languages.cil = {
     comment: /\/\/.*/,
     string: {
@@ -2979,14 +3086,18 @@ export { Prism };
     boolean: /\b(?:false|true)\b/,
     number: /\b-?(?:0x[0-9a-f]+|\d+)(?:\.[0-9a-f]+)?\b/i,
     punctuation: /[{}[\];(),:=]|IL_[0-9A-Za-z]+/,
-  }),
+  });
+}},
+cilkc: { languages: ["cilkc", "cilk-c"], requires: ["opencl"], define(Prism) {
   (Prism.languages.cilkc = Prism.languages.insertBefore("c", "function", {
     "parallel-keyword": {
       pattern: /\bcilk_(?:for|reducer|s(?:cope|pawn|ync))\b/,
       alias: "keyword",
     },
   })),
-  (Prism.languages["cilk-c"] = Prism.languages.cilkc),
+  (Prism.languages["cilk-c"] = Prism.languages.cilkc);
+}},
+cilkcpp: { languages: ["cilkcpp", "cilk-cpp", "cilk"], requires: ["opencl"], define(Prism) {
   (Prism.languages.cilkcpp = Prism.languages.insertBefore("cpp", "function", {
     "parallel-keyword": {
       pattern: /\bcilk_(?:for|reducer|s(?:cope|pawn|ync))\b/,
@@ -2994,7 +3105,9 @@ export { Prism };
     },
   })),
   (Prism.languages["cilk-cpp"] = Prism.languages.cilkcpp),
-  (Prism.languages.cilk = Prism.languages.cilkcpp),
+  (Prism.languages.cilk = Prism.languages.cilkcpp);
+}},
+clojure: { languages: ["clojure"], requires: [], define(Prism) {
   (Prism.languages.clojure = {
     comment: { pattern: /;.*/, greedy: !0 },
     string: { pattern: /"(?:[^"\\]|\\.)*"/, greedy: !0 },
@@ -3017,7 +3130,9 @@ export { Prism };
     },
     operator: /[#@^`~]/,
     punctuation: /[{}\[\](),]/,
-  }),
+  });
+}},
+cmake: { languages: ["cmake"], requires: [], define(Prism) {
   (Prism.languages.cmake = {
     comment: /#.*/,
     string: {
@@ -3045,7 +3160,9 @@ export { Prism };
     number: /\b\d+(?:\.\d+)*\b/,
     function: /\b[a-z_]\w*(?=\s*\()\b/i,
     punctuation: /[()>}]|\$[<{]/,
-  }),
+  });
+}},
+cobol: { languages: ["cobol"], requires: [], define(Prism) {
   (Prism.languages.cobol = {
     comment: { pattern: /\*>.*|(^[ \t]*)\*.*/m, lookbehind: !0, greedy: !0 },
     string: {
@@ -3086,7 +3203,9 @@ export { Prism };
       },
     ],
     punctuation: /[.:,()]/,
-  }),
+  });
+}},
+coffeescript: { languages: ["coffeescript", "coffee"], requires: ["js-extras"], define(Prism) {
   (function (e) {
     var t = /#(?!\{).+/,
       n = { pattern: /#\{[^}]+\}/, alias: "variable" };
@@ -3139,7 +3258,9 @@ export { Prism };
       }),
       delete e.languages.coffeescript["template-string"],
       (e.languages.coffee = e.languages.coffeescript);
-  })(Prism),
+  })(Prism);
+}},
+concurnas: { languages: ["concurnas", "conc"], requires: [], define(Prism) {
   (Prism.languages.concurnas = {
     comment: {
       pattern: /(^|[^\\])(?:\/\*[\s\S]*?(?:\*\/|$)|\/\/.*)/,
@@ -3197,7 +3318,9 @@ export { Prism };
       },
     },
   }),
-  (Prism.languages.conc = Prism.languages.concurnas),
+  (Prism.languages.conc = Prism.languages.concurnas);
+}},
+csp: { languages: ["csp"], requires: [], define(Prism) {
   (function () {
     function e(e) {
       return RegExp(
@@ -3246,7 +3369,9 @@ export { Prism };
       ],
       punctuation: /;/,
     };
-  })(),
+  })();
+}},
+cooklang: { languages: ["cooklang"], requires: [], define(Prism) {
   (function (e) {
     var t = /(?:(?!\s)[\d$+<=a-zA-Z\x80-\uFFFF])+/.source,
       n = /[^{}@#]+/.source,
@@ -3339,7 +3464,9 @@ export { Prism };
         },
       },
     };
-  })(Prism),
+  })(Prism);
+}},
+coq: { languages: ["coq"], requires: [], define(Prism) {
   (function (e) {
     for (
       var t = /\(\*(?:[^(*]|\((?!\*)|\*(?!\))|<self>)*\*\)/.source, n = 0;
@@ -3387,7 +3514,9 @@ export { Prism };
           /\/\\|\\\/|\.{2,3}|:{1,2}=|\*\*|[-=]>|<(?:->?|[+:=>]|<:)|>(?:=|->)|\|[-|]?|[-!%&*+/<=>?@^~']/,
         punctuation: /\.\(|`\(|@\{|`\{|\{\||\[=|:>|[:.,;(){}\[\]]/,
       });
-  })(Prism),
+  })(Prism);
+}},
+ruby: { languages: ["ruby", "rb"], requires: ["clike"], define(Prism) {
   (function (e) {
     (e.languages.ruby = e.languages.extend("clike", {
       comment: { pattern: /#.*|^=begin\s[\s\S]*?^=end/m, greedy: !0 },
@@ -3531,7 +3660,9 @@ export { Prism };
         constant: /\b[A-Z][A-Z0-9_]*(?:[?!]|\b)/,
       }),
       (e.languages.rb = e.languages.ruby);
-  })(Prism),
+  })(Prism);
+}},
+crystal: { languages: ["crystal"], requires: ["ruby"], define(Prism) {
   (function (e) {
     (e.languages.crystal = e.languages.extend("ruby", {
       keyword: [
@@ -3573,7 +3704,9 @@ export { Prism };
           greedy: !0,
         },
       });
-  })(Prism),
+  })(Prism);
+}},
+"css-extras": { languages: [], requires: ["css"], define(Prism) {
   (function (e) {
     var t = /("|')(?:\\(?:\r\n|[\s\S])|(?!\1)[^\\\r\n])*\1/,
       t =
@@ -3662,11 +3795,15 @@ export { Prism };
       unit: t,
       number: n,
     });
-  })(Prism),
+  })(Prism);
+}},
+csv: { languages: ["csv"], requires: [], define(Prism) {
   (Prism.languages.csv = {
     value: /[^\r\n,"]+|"(?:[^"]|"")*"(?!")/,
     punctuation: /,/,
-  }),
+  });
+}},
+cue: { languages: ["cue"], requires: [], define(Prism) {
   (function (e) {
     var t =
       "(?:" +
@@ -3730,7 +3867,9 @@ export { Prism };
       (e.languages.cue[
         "string-literal"
       ].inside.interpolation.inside.expression.inside = e.languages.cue);
-  })(Prism),
+  })(Prism);
+}},
+cypher: { languages: ["cypher"], requires: [], define(Prism) {
   (Prism.languages.cypher = {
     comment: /\/\/.*/,
     string: {
@@ -3758,7 +3897,9 @@ export { Prism };
     number: /\b(?:0x[\da-fA-F]+|\d+(?:\.\d+)?(?:[eE][+-]?\d+)?)\b/,
     operator: /:|<--?|--?>?|<>|=~?|[<>]=?|[+*/%^|]|\.\.\.?/,
     punctuation: /[()[\]{},;.]/,
-  }),
+  });
+}},
+d: { languages: ["d"], requires: ["clike"], define(Prism) {
   (Prism.languages.d = Prism.languages.extend("clike", {
     comment: [
       { pattern: /^\s*#!.+/, greedy: !0 },
@@ -3820,7 +3961,9 @@ export { Prism };
         /\b(?:[ABCD][LHX]|E?(?:BP|DI|SI|SP)|[BS]PL|[ECSDGF]S|CR[0234]|[DS]IL|DR[012367]|E[ABCD]X|X?MM[0-7]|R(?:1[0-5]|[89])[BWD]?|R[ABCD]X|R[BS]P|R[DS]I|TR[3-7]|XMM(?:1[0-5]|[89])|YMM(?:1[0-5]|\d))\b|\bST(?:\([0-7]\)|\b)/,
       alias: "variable",
     },
-  }),
+  });
+}},
+dart: { languages: ["dart"], requires: ["clike"], define(Prism) {
   (function (e) {
     var t = [
         /\b(?:async|sync|yield)\*/,
@@ -3885,7 +4028,9 @@ export { Prism };
           },
         },
       });
-  })(Prism),
+  })(Prism);
+}},
+dataweave: { languages: ["dataweave"], requires: [], define(Prism) {
   (Prism.languages.dataweave = {
     url: /\b[A-Za-z]+:\/\/[\w/:.?=&-]+|\burn:[\w:.?=&-]+/,
     property: {
@@ -3911,7 +4056,9 @@ export { Prism };
     punctuation: /[{}[\];(),.:@]/,
     operator: /<<|>>|->|[<>~=]=?|!=|--?-?|\+\+?|!|\?/,
     boolean: /\b(?:false|true)\b/,
-  }),
+  });
+}},
+dax: { languages: ["dax"], requires: [], define(Prism) {
   (Prism.languages.dax = {
     comment: {
       pattern: /(^|[^\\])(?:\/\*[\s\S]*?\*\/|(?:--|\/\/).*)/,
@@ -3932,7 +4079,9 @@ export { Prism };
     number: /\b\d+(?:\.\d*)?|\B\.\d+\b/,
     operator: /:=|[-+*\/=^]|&&?|\|\||<(?:=>?|<|>)?|>[>=]?|\b(?:IN|NOT)\b/i,
     punctuation: /[;\[\](){}`,.]/,
-  }),
+  });
+}},
+dhall: { languages: ["dhall"], requires: [], define(Prism) {
   (Prism.languages.dhall = {
     comment:
       /--.*|\{-(?:[^-{]|-(?!\})|\{(?!-)|\{-(?:[^-{]|-(?!\})|\{(?!-))*-\})*-\}/,
@@ -3981,7 +4130,9 @@ export { Prism };
     "class-name": /\b[A-Z]\w*\b/,
   }),
   (Prism.languages.dhall.string.inside.interpolation.inside.expression.inside =
-    Prism.languages.dhall),
+    Prism.languages.dhall);
+}},
+diff: { languages: ["diff"], requires: [], define(Prism) {
   (function (a) {
     a.languages.diff = {
       coord: [/^(?:\*{3}|-{3}|\+{3}).*$/m, /^@@.*@@$/m, /^\d.*$/m],
@@ -4009,7 +4160,9 @@ export { Prism };
         });
     }),
       Object.defineProperty(a.languages.diff, "PREFIXES", { value: r });
-  })(Prism),
+  })(Prism);
+}},
+"markup-templating": { languages: ["markup-templating"], requires: [], define(Prism) {
   (function (m) {
     function g(e, t) {
       return "___" + e.toUpperCase() + t + "___";
@@ -4075,7 +4228,9 @@ export { Prism };
         },
       },
     });
-  })(Prism),
+  })(Prism);
+}},
+django: { languages: ["django", "jinja2"], requires: ["markup-templating"], define(Prism) {
   (function (e) {
     e.languages.django = {
       comment: /^\{#[\s\S]*?#\}$/,
@@ -4112,7 +4267,9 @@ export { Prism };
       e.hooks.add("after-tokenize", function (e) {
         n.tokenizePlaceholders(e, "jinja2");
       });
-  })(Prism),
+  })(Prism);
+}},
+"dns-zone-file": { languages: ["dns-zone-file", "dns-zone"], requires: [], define(Prism) {
   (Prism.languages["dns-zone-file"] = {
     comment: /;.*/,
     string: { pattern: /"(?:\\.|[^"\\\r\n])*"/, greedy: !0 },
@@ -4134,7 +4291,9 @@ export { Prism };
     },
     punctuation: /[()]/,
   }),
-  (Prism.languages["dns-zone"] = Prism.languages["dns-zone-file"]),
+  (Prism.languages["dns-zone"] = Prism.languages["dns-zone-file"]);
+}},
+docker: { languages: ["docker", "dockerfile"], requires: [], define(Prism) {
   (function (e) {
     var t = /\\[\r\n](?:\s|\\[\r\n]|#.*(?!.))*(?![\s#]|\\[\r\n])/.source,
       n = /(?:[ \t]+(?![ \t])(?:<SP_BS>)?|<SP_BS>)/.source.replace(
@@ -4225,7 +4384,9 @@ export { Prism };
       comment: o,
     }),
       (e.languages.dockerfile = e.languages.docker);
-  })(Prism),
+  })(Prism);
+}},
+dot: { languages: ["dot", "gv"], requires: ["js-extras"], define(Prism) {
   (function (e) {
     var n =
         "(?:" +
@@ -4290,7 +4451,9 @@ export { Prism };
       punctuation: /[\[\]{};,]/,
     }),
       (e.languages.gv = e.languages.dot);
-  })(Prism),
+  })(Prism);
+}},
+ebnf: { languages: ["ebnf"], requires: [], define(Prism) {
   (Prism.languages.ebnf = {
     comment: /\(\*[\s\S]*?\*\)/,
     string: { pattern: /"[^"\r\n]*"|'[^'\r\n]*'/, greedy: !0 },
@@ -4303,7 +4466,9 @@ export { Prism };
     rule: /\b[a-z]\w*(?:[ \t]+[a-z]\w*)*\b/i,
     punctuation: /\([:/]|[:/]\)|[.,;()[\]{}]/,
     operator: /[-=|*/!]/,
-  }),
+  });
+}},
+editorconfig: { languages: ["editorconfig"], requires: [], define(Prism) {
   (Prism.languages.editorconfig = {
     comment: /[;#].*/,
     section: {
@@ -4326,7 +4491,9 @@ export { Prism };
       alias: "attr-value",
       inside: { punctuation: /^=/ },
     },
-  }),
+  });
+}},
+eiffel: { languages: ["eiffel"], requires: [], define(Prism) {
   (Prism.languages.eiffel = {
     comment: /--.*/,
     string: [
@@ -4345,7 +4512,9 @@ export { Prism };
     ],
     punctuation: /:=|<<|>>|\(\||\|\)|->|\.(?=\w)|[{}[\];(),:?]/,
     operator: /\\\\|\|\.\.\||\.\.|\/[~\/=]?|[><]=?|[-+*^=~]/,
-  }),
+  });
+}},
+ejs: { languages: ["ejs", "eta"], requires: ["js-extras"], define(Prism) {
   (function (t) {
     (t.languages.ejs = {
       delimiter: { pattern: /^<%[-_=]?|[-_]?%>$/, alias: "punctuation" },
@@ -4366,7 +4535,9 @@ export { Prism };
         t.languages["markup-templating"].tokenizePlaceholders(e, "ejs");
       }),
       (t.languages.eta = t.languages.ejs);
-  })(Prism),
+  })(Prism);
+}},
+elixir: { languages: ["elixir"], requires: [], define(Prism) {
   (Prism.languages.elixir = {
     doc: {
       pattern:
@@ -4420,7 +4591,9 @@ export { Prism };
         },
       },
     };
-  }),
+  });
+}},
+elm: { languages: ["elm"], requires: [], define(Prism) {
   (Prism.languages.elm = {
     comment: /--.*|\{-[\s\S]*?-\}/,
     char: {
@@ -4447,7 +4620,9 @@ export { Prism };
     hvariable: /\b(?:[A-Z]\w*\.)*[a-z]\w*\b/,
     constant: /\b(?:[A-Z]\w*\.)*[A-Z]\w*\b/,
     punctuation: /[{}[\]|(),.:]/,
-  }),
+  });
+}},
+lua: { languages: ["lua"], requires: [], define(Prism) {
   (Prism.languages.lua = {
     comment: /^#!.+|--(?:\[(=*)\[[\s\S]*?\]\1\]|.*)/m,
     string: {
@@ -4465,7 +4640,9 @@ export { Prism };
       { pattern: /(^|[^.])\.\.(?!\.)/, lookbehind: !0 },
     ],
     punctuation: /[\[\](){},;]|\.+|:+/,
-  }),
+  });
+}},
+etlua: { languages: ["etlua"], requires: ["lua"], define(Prism) {
   (function (t) {
     (t.languages.etlua = {
       delimiter: { pattern: /^<%[-=]?|-?%>$/, alias: "punctuation" },
@@ -4481,7 +4658,9 @@ export { Prism };
       t.hooks.add("after-tokenize", function (e) {
         t.languages["markup-templating"].tokenizePlaceholders(e, "etlua");
       });
-  })(Prism),
+  })(Prism);
+}},
+erb: { languages: ["erb"], requires: ["ruby"], define(Prism) {
   (function (t) {
     (t.languages.erb = {
       delimiter: {
@@ -4505,7 +4684,9 @@ export { Prism };
       t.hooks.add("after-tokenize", function (e) {
         t.languages["markup-templating"].tokenizePlaceholders(e, "erb");
       });
-  })(Prism),
+  })(Prism);
+}},
+erlang: { languages: ["erlang"], requires: [], define(Prism) {
   (Prism.languages.erlang = {
     comment: /%.+/,
     string: { pattern: /"(?:\\.|[^\\"\r\n])*"/, greedy: !0 },
@@ -4530,7 +4711,9 @@ export { Prism };
     ],
     atom: /\b[a-z][\w@]*/,
     punctuation: /[()[\]{}:;,.#|]|<<|>>/,
-  }),
+  });
+}},
+"excel-formula": { languages: ["excel-formula", "xls", "xlsx"], requires: [], define(Prism) {
   (Prism.languages["excel-formula"] = {
     comment: {
       pattern: /(\bN\(\s*)"(?:[^"]|"")*"(?=\s*\))/i,
@@ -4573,7 +4756,9 @@ export { Prism };
     punctuation: /[[\]();{}|]/,
   }),
   (Prism.languages.xlsx = Prism.languages.xls =
-    Prism.languages["excel-formula"]),
+    Prism.languages["excel-formula"]);
+}},
+fsharp: { languages: ["fsharp"], requires: ["xml-doc"], define(Prism) {
   (Prism.languages.fsharp = Prism.languages.extend("clike", {
     comment: [
       {
@@ -4645,7 +4830,9 @@ export { Prism };
         /'(?:[^\\']|\\(?:.|\d{3}|x[a-fA-F\d]{2}|u[a-fA-F\d]{4}|U[a-fA-F\d]{8}))'B?/,
       greedy: !0,
     },
-  }),
+  });
+}},
+factor: { languages: ["factor"], requires: [], define(Prism) {
   (function (e) {
     function t(e) {
       return (e + "").replace(/([.?*+\^$\[\]\\(){}|\-])/g, "\\$1");
@@ -5399,7 +5586,9 @@ export { Prism };
       "output>sequence",
     ])),
       (e.languages.factor = i);
-  })(Prism),
+  })(Prism);
+}},
+false: { languages: ["false"], requires: [], define(Prism) {
   (Prism.languages.false = {
     comment: { pattern: /\{[^}]*\}/ },
     string: { pattern: /"[^"]*"/, greedy: !0 },
@@ -5410,7 +5599,9 @@ export { Prism };
     punctuation: /\[|\]/,
     variable: /[a-z]/,
     "non-standard": { pattern: /[()<BDO®]/, alias: "bold" },
-  }),
+  });
+}},
+"firestore-security-rules": { languages: ["firestore-security-rules"], requires: ["clike"], define(Prism) {
   (Prism.languages["firestore-security-rules"] = Prism.languages.extend(
     "clike",
     {
@@ -5441,7 +5632,9 @@ export { Prism };
       alias: "builtin",
       inside: { punctuation: /,/ },
     },
-  }),
+  });
+}},
+flow: { languages: ["flow"], requires: ["javascript"], define(Prism) {
   (function (e) {
     (e.languages.flow = e.languages.extend("javascript", {})),
       e.languages.insertBefore("flow", "keyword", {
@@ -5472,7 +5665,9 @@ export { Prism };
           lookbehind: !0,
         },
       );
-  })(Prism),
+  })(Prism);
+}},
+fortran: { languages: ["fortran"], requires: [], define(Prism) {
   (Prism.languages.fortran = {
     "quoted-number": { pattern: /[BOZ](['"])[A-F0-9]+\1/i, alias: "number" },
     string: {
@@ -5494,7 +5689,9 @@ export { Prism };
       { pattern: /(^|(?!\().)\/(?!\))/, lookbehind: !0 },
     ],
     punctuation: /\(\/|\/\)|[(),;:&]/,
-  }),
+  });
+}},
+ftl: { languages: ["ftl"], requires: [], define(Prism) {
   (function (n) {
     for (
       var a =
@@ -5595,7 +5792,9 @@ export { Prism };
       n.hooks.add("after-tokenize", function (e) {
         n.languages["markup-templating"].tokenizePlaceholders(e, "ftl");
       });
-  })(Prism),
+  })(Prism);
+}},
+gml: { languages: ["gml", "gamemakerlanguage"], requires: ["clike"], define(Prism) {
   (Prism.languages.gamemakerlanguage = Prism.languages.gml =
     Prism.languages.extend("clike", {
       keyword:
@@ -5608,7 +5807,9 @@ export { Prism };
         /\b(?:GM_build_date|GM_version|action_(?:continue|restart|reverse|stop)|all|gamespeed_(?:fps|microseconds)|global|local|noone|other|pi|pointer_(?:invalid|null)|self|timezone_(?:local|utc)|undefined|ev_(?:create|destroy|step|alarm|keyboard|mouse|collision|other|draw|draw_(?:begin|end|post|pre)|keypress|keyrelease|trigger|(?:left|middle|no|right)_button|(?:left|middle|right)_press|(?:left|middle|right)_release|mouse_(?:enter|leave|wheel_down|wheel_up)|global_(?:left|middle|right)_button|global_(?:left|middle|right)_press|global_(?:left|middle|right)_release|joystick(?:1|2)_(?:button1|button2|button3|button4|button5|button6|button7|button8|down|left|right|up)|outside|boundary|game_start|game_end|room_start|room_end|no_more_lives|animation_end|end_of_path|no_more_health|user\d|gui|gui_begin|gui_end|step_(?:begin|end|normal))|vk_(?:alt|anykey|backspace|control|delete|down|end|enter|escape|home|insert|left|nokey|pagedown|pageup|pause|printscreen|return|right|shift|space|tab|up|f\d|numpad\d|add|decimal|divide|lalt|lcontrol|lshift|multiply|ralt|rcontrol|rshift|subtract)|achievement_(?:filter_(?:all_players|favorites_only|friends_only)|friends_info|info|leaderboard_info|our_info|pic_loaded|show_(?:achievement|bank|friend_picker|leaderboard|profile|purchase_prompt|ui)|type_challenge|type_score_challenge)|asset_(?:font|object|path|room|script|shader|sound|sprite|tiles|timeline|unknown)|audio_(?:3d|falloff_(?:exponent_distance|exponent_distance_clamped|inverse_distance|inverse_distance_clamped|linear_distance|linear_distance_clamped|none)|mono|new_system|old_system|stereo)|bm_(?:add|complex|dest_alpha|dest_color|dest_colour|inv_dest_alpha|inv_dest_color|inv_dest_colour|inv_src_alpha|inv_src_color|inv_src_colour|max|normal|one|src_alpha|src_alpha_sat|src_color|src_colour|subtract|zero)|browser_(?:chrome|firefox|ie|ie_mobile|not_a_browser|opera|safari|safari_mobile|tizen|unknown|windows_store)|buffer_(?:bool|f16|f32|f64|fast|fixed|generalerror|grow|invalidtype|network|outofbounds|outofspace|s16|s32|s8|seek_end|seek_relative|seek_start|string|text|u16|u32|u64|u8|vbuffer|wrap)|c_(?:aqua|black|blue|dkgray|fuchsia|gray|green|lime|ltgray|maroon|navy|olive|orange|purple|red|silver|teal|white|yellow)|cmpfunc_(?:always|equal|greater|greaterequal|less|lessequal|never|notequal)|cr_(?:appstart|arrow|beam|cross|default|drag|handpoint|hourglass|none|size_all|size_nesw|size_ns|size_nwse|size_we|uparrow)|cull_(?:clockwise|counterclockwise|noculling)|device_(?:emulator|tablet)|device_ios_(?:ipad|ipad_retina|iphone|iphone5|iphone6|iphone6plus|iphone_retina|unknown)|display_(?:landscape|landscape_flipped|portrait|portrait_flipped)|dll_(?:cdecl|cdel|stdcall)|ds_type_(?:grid|list|map|priority|queue|stack)|ef_(?:cloud|ellipse|explosion|firework|flare|rain|ring|smoke|smokeup|snow|spark|star)|fa_(?:archive|bottom|center|directory|hidden|left|middle|readonly|right|sysfile|top|volumeid)|fb_login_(?:default|fallback_to_webview|forcing_safari|forcing_webview|no_fallback_to_webview|use_system_account)|iap_(?:available|canceled|ev_consume|ev_product|ev_purchase|ev_restore|ev_storeload|failed|purchased|refunded|status_available|status_loading|status_processing|status_restoring|status_unavailable|status_uninitialised|storeload_failed|storeload_ok|unavailable)|leaderboard_type_(?:number|time_mins_secs)|lighttype_(?:dir|point)|matrix_(?:projection|view|world)|mb_(?:any|left|middle|none|right)|network_(?:config_(?:connect_timeout|disable_reliable_udp|enable_reliable_udp|use_non_blocking_socket)|socket_(?:bluetooth|tcp|udp)|type_(?:connect|data|disconnect|non_blocking_connect))|of_challenge_(?:lose|tie|win)|os_(?:android|ios|linux|macosx|ps3|ps4|psvita|unknown|uwp|win32|win8native|windows|winphone|xboxone)|phy_debug_render_(?:aabb|collision_pairs|coms|core_shapes|joints|obb|shapes)|phy_joint_(?:anchor_1_x|anchor_1_y|anchor_2_x|anchor_2_y|angle|angle_limits|damping_ratio|frequency|length_1|length_2|lower_angle_limit|max_force|max_length|max_motor_force|max_motor_torque|max_torque|motor_force|motor_speed|motor_torque|reaction_force_x|reaction_force_y|reaction_torque|speed|translation|upper_angle_limit)|phy_particle_data_flag_(?:category|color|colour|position|typeflags|velocity)|phy_particle_flag_(?:colormixing|colourmixing|elastic|powder|spring|tensile|viscous|wall|water|zombie)|phy_particle_group_flag_(?:rigid|solid)|pr_(?:linelist|linestrip|pointlist|trianglefan|trianglelist|trianglestrip)|ps_(?:distr|shape)_(?:diamond|ellipse|gaussian|invgaussian|line|linear|rectangle)|pt_shape_(?:circle|cloud|disk|explosion|flare|line|pixel|ring|smoke|snow|spark|sphere|square|star)|ty_(?:real|string)|gp_(?:face\d|axislh|axislv|axisrh|axisrv|padd|padl|padr|padu|select|shoulderl|shoulderlb|shoulderr|shoulderrb|start|stickl|stickr)|lb_disp_(?:none|numeric|time_ms|time_sec)|lb_sort_(?:ascending|descending|none)|ov_(?:achievements|community|friends|gamegroup|players|settings)|ugc_(?:filetype_(?:community|microtrans)|list_(?:Favorited|Followed|Published|Subscribed|UsedOrPlayed|VotedDown|VotedOn|VotedUp|WillVoteLater)|match_(?:AllGuides|Artwork|Collections|ControllerBindings|IntegratedGuides|Items|Items_Mtx|Items_ReadyToUse|Screenshots|UsableInGame|Videos|WebGuides)|query_(?:AcceptedForGameRankedByAcceptanceDate|CreatedByFriendsRankedByPublicationDate|FavoritedByFriendsRankedByPublicationDate|NotYetRated)|query_RankedBy(?:NumTimesReported|PublicationDate|TextSearch|TotalVotesAsc|Trend|Vote|VotesUp)|result_success|sortorder_CreationOrder(?:Asc|Desc)|sortorder_(?:ForModeration|LastUpdatedDesc|SubscriptionDateDesc|TitleAsc|VoteScoreDesc)|visibility_(?:friends_only|private|public))|vertex_usage_(?:binormal|blendindices|blendweight|color|colour|depth|fog|normal|position|psize|sample|tangent|texcoord|textcoord)|vertex_type_(?:float\d|color|colour|ubyte4)|input_type|layerelementtype_(?:background|instance|oldtilemap|particlesystem|sprite|tile|tilemap|undefined)|se_(?:chorus|compressor|echo|equalizer|flanger|gargle|none|reverb)|text_type|tile_(?:flip|index_mask|mirror|rotate)|(?:obj|rm|scr|spr)\w+)\b/,
       variable:
         /\b(?:alarm|application_surface|async_load|background_(?:alpha|blend|color|colour|foreground|height|hspeed|htiled|index|showcolor|showcolour|visible|vspeed|vtiled|width|x|xscale|y|yscale)|bbox_(?:bottom|left|right|top)|browser_(?:height|width)|caption_(?:health|lives|score)|current_(?:day|hour|minute|month|second|time|weekday|year)|cursor_sprite|debug_mode|delta_time|direction|display_aa|error_(?:last|occurred)|event_(?:action|number|object|type)|fps|fps_real|friction|game_(?:display|project|save)_(?:id|name)|gamemaker_(?:pro|registered|version)|gravity|gravity_direction|(?:h|v)speed|health|iap_data|id|image_(?:alpha|angle|blend|depth|index|number|speed|xscale|yscale)|instance_(?:count|id)|keyboard_(?:key|lastchar|lastkey|string)|layer|lives|mask_index|mouse_(?:button|lastbutton|x|y)|object_index|os_(?:browser|device|type|version)|path_(?:endaction|index|orientation|position|positionprevious|scale|speed)|persistent|phy_(?:rotation|(?:col_normal|collision|com|linear_velocity|position|speed)_(?:x|y)|angular_(?:damping|velocity)|position_(?:x|y)previous|speed|linear_damping|bullet|fixed_rotation|active|mass|inertia|dynamic|kinematic|sleeping|collision_points)|pointer_(?:invalid|null)|room|room_(?:caption|first|height|last|persistent|speed|width)|score|secure_mode|show_(?:health|lives|score)|solid|speed|sprite_(?:height|index|width|xoffset|yoffset)|temp_directory|timeline_(?:index|loop|position|running|speed)|transition_(?:color|kind|steps)|undefined|view_(?:angle|current|enabled|(?:h|v)(?:border|speed)|(?:h|w|x|y)port|(?:h|w|x|y)view|object|surface_id|visible)|visible|webgl_enabled|working_directory|(?:x|y)(?:previous|start)|x|y|argument(?:_relitive|_count|\d)|argument|global|local|other|self)\b/,
-    })),
+    }));
+}},
+gap: { languages: ["gap"], requires: [], define(Prism) {
   (Prism.languages.gap = {
     shell: {
       pattern: /^gap>[\s\S]*?(?=^gap>|$(?![\s\S]))/m,
@@ -5653,7 +5854,9 @@ export { Prism };
     operator: /->|[-+*/^~=!]|<>|[<>]=?|:=|\.\./,
     punctuation: /[()[\]{},;.:]/,
   }),
-  (Prism.languages.gap.shell.inside.gap.inside = Prism.languages.gap),
+  (Prism.languages.gap.shell.inside.gap.inside = Prism.languages.gap);
+}},
+gcode: { languages: ["gcode"], requires: [], define(Prism) {
   (Prism.languages.gcode = {
     comment: /;.*|\B\(.*?\)\B/,
     string: { pattern: /"(?:""|[^"])*"/, greedy: !0 },
@@ -5661,7 +5864,9 @@ export { Prism };
     property: /\b[A-Z]/,
     checksum: { pattern: /(\*)\d+/, lookbehind: !0, alias: "number" },
     punctuation: /[:*]/,
-  }),
+  });
+}},
+gdscript: { languages: ["gdscript"], requires: [], define(Prism) {
   (Prism.languages.gdscript = {
     comment: /#.*/,
     string: {
@@ -5686,7 +5891,9 @@ export { Prism };
     boolean: /\b(?:false|true)\b/,
     operator: /->|:=|&&|\|\||<<|>>|[-+*/%&|!<>=]=?|[~^]/,
     punctuation: /[.:,;()[\]{}]/,
-  }),
+  });
+}},
+gedcom: { languages: ["gedcom"], requires: [], define(Prism) {
   (Prism.languages.gedcom = {
     "line-value": {
       pattern:
@@ -5710,7 +5917,9 @@ export { Prism };
       pattern: /@\w[\w!"$%&'()*+,\-./:;<=>?[\\\]^`{|}~\x80-\xfe #]*@/,
       alias: "variable",
     },
-  }),
+  });
+}},
+gettext: { languages: ["gettext", "po"], requires: [], define(Prism) {
   (Prism.languages.gettext = {
     comment: [
       { pattern: /# .*/, greedy: !0, alias: "translator-comment" },
@@ -5733,7 +5942,9 @@ export { Prism };
     number: /\b\d+\b/,
     punctuation: /[\[\]]/,
   }),
-  (Prism.languages.po = Prism.languages.gettext),
+  (Prism.languages.po = Prism.languages.gettext);
+}},
+gherkin: { languages: ["gherkin"], requires: [], define(Prism) {
   (function (e) {
     var t = /(?:\r?\n|\r)[ \t]*\|.+\|(?:(?!\|).)*/.source;
     e.languages.gherkin = {
@@ -5785,7 +5996,9 @@ export { Prism };
       },
       outline: { pattern: /<[^>]+>/, alias: "variable" },
     };
-  })(Prism),
+  })(Prism);
+}},
+git: { languages: ["git"], requires: [], define(Prism) {
   (Prism.languages.git = {
     comment: /^#.*/m,
     deleted: /^[-–].*/m,
@@ -5794,11 +6007,15 @@ export { Prism };
     command: { pattern: /^.*\$ git .*$/m, inside: { parameter: /\s--?\w+/ } },
     coord: /^@@.*@@$/m,
     "commit-sha1": /^commit \w{40}$/m,
-  }),
+  });
+}},
+glsl: { languages: ["glsl"], requires: ["c"], define(Prism) {
   (Prism.languages.glsl = Prism.languages.extend("c", {
     keyword:
       /\b(?:active|asm|atomic_uint|attribute|[ibdu]?vec[234]|bool|break|buffer|case|cast|centroid|class|coherent|common|const|continue|d?mat[234](?:x[234])?|default|discard|do|double|else|enum|extern|external|false|filter|fixed|flat|float|for|fvec[234]|goto|half|highp|hvec[234]|[iu]?sampler2DMS(?:Array)?|[iu]?sampler2DRect|[iu]?samplerBuffer|[iu]?samplerCube|[iu]?samplerCubeArray|[iu]?sampler[123]D|[iu]?sampler[12]DArray|[iu]?image2DMS(?:Array)?|[iu]?image2DRect|[iu]?imageBuffer|[iu]?imageCube|[iu]?imageCubeArray|[iu]?image[123]D|[iu]?image[12]DArray|if|in|inline|inout|input|int|interface|invariant|layout|long|lowp|mediump|namespace|noinline|noperspective|out|output|partition|patch|precise|precision|public|readonly|resource|restrict|return|sample|sampler[12]DArrayShadow|sampler[12]DShadow|sampler2DRectShadow|sampler3DRect|samplerCubeArrayShadow|samplerCubeShadow|shared|short|sizeof|smooth|static|struct|subroutine|superp|switch|template|this|true|typedef|uint|uniform|union|unsigned|using|varying|void|volatile|while|writeonly)\b/,
-  })),
+  }));
+}},
+gn: { languages: ["gn", "gni"], requires: [], define(Prism) {
   (Prism.languages.gn = {
     comment: { pattern: /#.*/, greedy: !0 },
     "string-literal": {
@@ -5840,7 +6057,9 @@ export { Prism };
   (Prism.languages.gn[
     "string-literal"
   ].inside.interpolation.inside.expression.inside = Prism.languages.gn),
-  (Prism.languages.gni = Prism.languages.gn),
+  (Prism.languages.gni = Prism.languages.gn);
+}},
+"linker-script": { languages: ["linker-script", "ld"], requires: [], define(Prism) {
   (Prism.languages["linker-script"] = {
     comment: {
       pattern: /(^|\s)\/\*[\s\S]*?(?:$|\*\/)/,
@@ -5855,7 +6074,9 @@ export { Prism };
     operator: />>=?|<<=?|->|\+\+|--|&&|\|\||::|[?:~]|[-+*/%&|^!=<>]=?/,
     punctuation: /[(){},;]/,
   }),
-  (Prism.languages.ld = Prism.languages["linker-script"]),
+  (Prism.languages.ld = Prism.languages["linker-script"]);
+}},
+go: { languages: ["go"], requires: ["clike"], define(Prism) {
   (Prism.languages.go = Prism.languages.extend("clike", {
     string: {
       pattern: /(^|[^\\])"(?:\\.|[^"\\\r\n])*"|`[^`]*`/,
@@ -5878,7 +6099,9 @@ export { Prism };
   Prism.languages.insertBefore("go", "string", {
     char: { pattern: /'(?:\\.|[^'\\\r\n]){0,10}'/, greedy: !0 },
   }),
-  delete Prism.languages.go["class-name"],
+  delete Prism.languages.go["class-name"];
+}},
+"go-module": { languages: ["go-module", "go-mod"], requires: [], define(Prism) {
   (Prism.languages["go-mod"] = Prism.languages["go-module"] =
     {
       comment: { pattern: /\/\/.*/, greedy: !0 },
@@ -5898,7 +6121,9 @@ export { Prism };
       },
       operator: /=>/,
       punctuation: /[()[\],]/,
-    }),
+    });
+}},
+gradle: { languages: ["gradle"], requires: ["clike"], define(Prism) {
   (function (e) {
     var t = {
       pattern: /((?:^|[^\\$])(?:\\{2})*)\$(?:\w+|\{[^{}]*\})/,
@@ -5947,7 +6172,9 @@ export { Prism };
         },
       }),
       (t.inside.expression.inside = e.languages.gradle);
-  })(Prism),
+  })(Prism);
+}},
+graphql: { languages: ["graphql"], requires: ["markdown"], define(Prism) {
   (Prism.languages.graphql = {
     comment: /#.*/,
     description: {
@@ -6079,7 +6306,9 @@ export { Prism };
       n ? Array.isArray(n) || (e.alias = n = [n]) : (e.alias = n = []),
         n.push(t);
     }
-  }),
+  });
+}},
+groovy: { languages: ["groovy"], requires: ["clike"], define(Prism) {
   (function (e) {
     var t = {
       pattern: /((?:^|[^\\$])(?:\\{2})*)\$(?:\w+|\{[^{}]*\})/,
@@ -6128,7 +6357,9 @@ export { Prism };
         },
       }),
       (t.inside.expression.inside = e.languages.groovy);
-  })(Prism),
+  })(Prism);
+}},
+less: { languages: ["less"], requires: ["css"], define(Prism) {
   (Prism.languages.less = Prism.languages.extend("css", {
     comment: [
       /\/\*[\s\S]*?\*\//,
@@ -6157,7 +6388,9 @@ export { Prism };
       lookbehind: !0,
       alias: "function",
     },
-  }),
+  });
+}},
+scss: { languages: ["scss"], requires: ["css"], define(Prism) {
   (Prism.languages.scss = Prism.languages.extend("css", {
     comment: {
       pattern: /(^|[^\\])(?:\/\*[\s\S]*?\*\/|\/\/.*)/,
@@ -6205,7 +6438,9 @@ export { Prism };
       lookbehind: !0,
     },
   }),
-  (Prism.languages.scss.atrule.inside.rest = Prism.languages.scss),
+  (Prism.languages.scss.atrule.inside.rest = Prism.languages.scss);
+}},
+textile: { languages: ["textile"], requires: ["markup"], define(Prism) {
   (function (e) {
     var n = /\([^|()\n]+\)|\[[^\]\n]+\]|\{[^}\n]+\}/.source,
       a = /\)|\((?![^|()\n]+\))/.source;
@@ -6419,7 +6654,9 @@ export { Prism };
       (e.footnote = i.footnote),
       (e.acronym = i.acronym),
       (e.mark = i.mark);
-  })(Prism),
+  })(Prism);
+}},
+haml: { languages: ["haml"], requires: ["coffeescript", "erb", "less", "scss", "textile"], define(Prism) {
   (function (e) {
     e.languages.haml = {
       "multiline-comment": {
@@ -6541,7 +6778,9 @@ export { Prism };
         });
     }
     e.languages.insertBefore("haml", "filter", n);
-  })(Prism),
+  })(Prism);
+}},
+handlebars: { languages: ["handlebars", "hbs", "mustache"], requires: [], define(Prism) {
   (function (t) {
     (t.languages.handlebars = {
       comment: /\{\{![\s\S]*?\}\}/,
@@ -6573,7 +6812,9 @@ export { Prism };
       }),
       (t.languages.hbs = t.languages.handlebars),
       (t.languages.mustache = t.languages.handlebars);
-  })(Prism),
+  })(Prism);
+}},
+haskell: { languages: ["haskell", "hs"], requires: [], define(Prism) {
   (Prism.languages.haskell = {
     comment: {
       pattern:
@@ -6615,7 +6856,9 @@ export { Prism };
     },
     punctuation: /[{}[\];(),.:]/,
   }),
-  (Prism.languages.hs = Prism.languages.haskell),
+  (Prism.languages.hs = Prism.languages.haskell);
+}},
+haxe: { languages: ["haxe"], requires: ["clike"], define(Prism) {
   (Prism.languages.haxe = Prism.languages.extend("clike", {
     string: { pattern: /"(?:[^"\\]|\\[\s\S])*"/, greedy: !0 },
     "class-name": [
@@ -6671,7 +6914,9 @@ export { Prism };
     preprocessor: { pattern: /#(?:else|elseif|end|if)\b.*/, alias: "property" },
     metadata: { pattern: /@:?[\w.]+/, alias: "symbol" },
     reification: { pattern: /\$(?:\w+|(?=\{))/, alias: "important" },
-  }),
+  });
+}},
+hcl: { languages: ["hcl"], requires: [], define(Prism) {
   (Prism.languages.hcl = {
     comment: /(?:\/\/|#).*|\/\*[\s\S]*?(?:\*\/|$)/,
     heredoc: {
@@ -6733,7 +6978,9 @@ export { Prism };
     number: /\b0x[\da-f]+\b|\b\d+(?:\.\d*)?(?:e[+-]?\d+)?/i,
     boolean: /\b(?:false|true)\b/i,
     punctuation: /[=\[\]{}]/,
-  }),
+  });
+}},
+hlsl: { languages: ["hlsl"], requires: ["c"], define(Prism) {
   (Prism.languages.hlsl = Prism.languages.extend("c", {
     "class-name": [
       Prism.languages.c["class-name"],
@@ -6746,7 +6993,9 @@ export { Prism };
     number:
       /(?:(?:\b\d+(?:\.\d*)?|\B\.\d+)(?:[eE][+-]?\d+)?|\b0x[\da-fA-F]+)[fFhHlLuU]?\b/,
     boolean: /\b(?:false|true)\b/,
-  })),
+  }));
+}},
+hoon: { languages: ["hoon"], requires: [], define(Prism) {
   (Prism.languages.hoon = {
     comment: { pattern: /::.*/, greedy: !0 },
     string: { pattern: /"(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*'/, greedy: !0 },
@@ -6755,7 +7004,9 @@ export { Prism };
     function: /(?:\+[-+] {2})?(?:[a-z](?:[a-z0-9-]*[a-z0-9])?)/,
     keyword:
       /\.[\^\+\*=\?]|![><:\.=\?!]|=[>|:,\.\-\^<+;/~\*\?]|\?[>|:\.\-\^<\+&~=@!]|\|[\$_%:\.\-\^~\*=@\?]|\+[|\$\+\*]|:[_\-\^\+~\*]|%[_:\.\-\^\+~\*=]|\^[|:\.\-\+&~\*=\?]|\$[|_%:<>\-\^&~@=\?]|;[:<\+;\/~\*=]|~[>|\$_%<\+\/&=\?!]|--|==/,
-  }),
+  });
+}},
+hpkp: { languages: ["hpkp"], requires: [], define(Prism) {
   (Prism.languages.hpkp = {
     directive: {
       pattern:
@@ -6764,7 +7015,9 @@ export { Prism };
     },
     operator: /=/,
     punctuation: /;/,
-  }),
+  });
+}},
+hsts: { languages: ["hsts"], requires: [], define(Prism) {
   (Prism.languages.hsts = {
     directive: {
       pattern: /\b(?:includeSubDomains|max-age|preload)(?=[\s;=]|$)/i,
@@ -6772,7 +7025,9 @@ export { Prism };
     },
     operator: /=/,
     punctuation: /;/,
-  }),
+  });
+}},
+json: { languages: ["json", "webmanifest"], requires: [], define(Prism) {
   (Prism.languages.json = {
     property: {
       pattern: /(^|[^\\])"(?:\\.|[^\\"\r\n])*"(?=\s*:)/,
@@ -6791,7 +7046,9 @@ export { Prism };
     boolean: /\b(?:false|true)\b/,
     null: { pattern: /\bnull\b/, alias: "keyword" },
   }),
-  (Prism.languages.webmanifest = Prism.languages.json),
+  (Prism.languages.webmanifest = Prism.languages.json);
+}},
+uri: { languages: ["uri", "url"], requires: [], define(Prism) {
   (Prism.languages.uri = {
     scheme: {
       pattern: /^[a-z][a-z0-9+.-]*:/im,
@@ -6864,7 +7121,9 @@ export { Prism };
       inside: { "path-separator": /\// },
     },
   }),
-  (Prism.languages.url = Prism.languages.uri),
+  (Prism.languages.url = Prism.languages.uri);
+}},
+http: { languages: ["http"], requires: ["csp", "hpkp", "hsts", "json", "uri", "js-extras"], define(Prism) {
   (function (e) {
     function t(e) {
       return RegExp("(^(?:" + e + "):[ \t]*(?![ \t]))[^]+", "i");
@@ -6974,7 +7233,9 @@ export { Prism };
           inside: s[n],
         }));
     a && e.languages.insertBefore("http", "header", a);
-  })(Prism),
+  })(Prism);
+}},
+ichigojam: { languages: ["ichigojam"], requires: [], define(Prism) {
   (Prism.languages.ichigojam = {
     comment: /(?:\B'|REM)(?:[^\n\r]*)/i,
     string: { pattern: /"(?:""|[!#$%&'()*,\/:;<=>?^\w +\-.])*"/, greedy: !0 },
@@ -6986,7 +7247,9 @@ export { Prism };
     label: /(?:\B@\S+)/,
     operator: /<[=>]?|>=?|\|\||&&|[+\-*\/=|&^~!]|\b(?:AND|NOT|OR)\b/i,
     punctuation: /[\[,;:()\]]/,
-  }),
+  });
+}},
+icon: { languages: ["icon"], requires: [], define(Prism) {
   (Prism.languages.icon = {
     comment: /#.*/,
     string: {
@@ -7006,7 +7269,9 @@ export { Prism };
     operator:
       /[+-]:(?!=)|(?:[\/?@^%&]|\+\+?|--?|==?=?|~==?=?|\*\*?|\|\|\|?|<(?:->?|<?=?)|>>?=?)(?::=)?|:(?:=:?)?|[!.\\|~]/,
     punctuation: /[\[\](){},;]/,
-  }),
+  });
+}},
+"icu-message-format": { languages: ["icu-message-format"], requires: [], define(Prism) {
   (function (e) {
     function n(e, t) {
       return t <= 0
@@ -7121,7 +7386,9 @@ export { Prism };
       (e.languages["icu-message-format"].argument.inside.content.inside[
         "choice-style"
       ].inside.rest = e.languages["icu-message-format"]);
-  })(Prism),
+  })(Prism);
+}},
+idris: { languages: ["idris", "idr"], requires: ["haskell"], define(Prism) {
   (Prism.languages.idris = Prism.languages.extend("haskell", {
     comment: { pattern: /(?:(?:--|\|\|\|).*$|\{-[\s\S]*?-\})/m },
     keyword:
@@ -7135,7 +7402,9 @@ export { Prism };
       inside: { punctuation: /\./ },
     },
   }),
-  (Prism.languages.idr = Prism.languages.idris),
+  (Prism.languages.idr = Prism.languages.idris);
+}},
+ignore: { languages: ["ignore", "gitignore", "hgignore", "npmignore"], requires: [], define(Prism) {
   (function (e) {
     (e.languages.ignore = {
       comment: /^#.*/m,
@@ -7152,7 +7421,9 @@ export { Prism };
       (e.languages.gitignore = e.languages.ignore),
       (e.languages.hgignore = e.languages.ignore),
       (e.languages.npmignore = e.languages.ignore);
-  })(Prism),
+  })(Prism);
+}},
+inform7: { languages: ["inform7"], requires: [], define(Prism) {
   (Prism.languages.inform7 = {
     string: {
       pattern: /"[^"]*"/,
@@ -7209,7 +7480,9 @@ export { Prism };
   (Prism.languages.inform7.string.inside.substitution.inside.rest.text = {
     pattern: /\S(?:\s*\S)*/,
     alias: "comment",
-  }),
+  });
+}},
+ini: { languages: ["ini"], requires: [], define(Prism) {
   (Prism.languages.ini = {
     comment: { pattern: /(^[ \f\t\v]*)[#;][^\n\r]*/m, lookbehind: !0 },
     section: {
@@ -7237,7 +7510,9 @@ export { Prism };
       inside: { "inner-value": { pattern: /^("|').+(?=\1$)/, lookbehind: !0 } },
     },
     punctuation: /=/,
-  }),
+  });
+}},
+io: { languages: ["io"], requires: [], define(Prism) {
   (Prism.languages.io = {
     comment: {
       pattern: /(^|[^\\])(?:\/\*[\s\S]*?(?:\*\/|$)|\/\/.*|#.*)/,
@@ -7259,7 +7534,9 @@ export { Prism };
     operator:
       /[=!*/%+\-^&|]=|>>?=?|<<?=?|:?:?=|\+\+?|--?|\*\*?|\/\/?|%|\|\|?|&&?|\b(?:and|not|or|return)\b|@@?|\?\??|\.\./,
     punctuation: /[{}[\];(),.:]/,
-  }),
+  });
+}},
+j: { languages: ["j"], requires: [], define(Prism) {
   (Prism.languages.j = {
     comment: { pattern: /\bNB\..*/, greedy: !0 },
     string: { pattern: /'(?:''|[^'\r\n])*'/, greedy: !0 },
@@ -7279,7 +7556,9 @@ export { Prism };
       alias: "variable",
     },
     punctuation: /[()]/,
-  }),
+  });
+}},
+java: { languages: ["java"], requires: ["clike", "javadoc"], define(Prism) {
   (function (e) {
     var t =
         /\b(?:abstract|assert|boolean|break|byte|case|catch|char|class|const|continue|default|do|double|else|enum|exports|extends|final|finally|float|for|goto|if|implements|import|instanceof|int|interface|long|module|native|new|non-sealed|null|open|opens|package|permits|private|protected|provides|public|record(?!\s*[(){}[\]<>=%~.:,;?+\-*/&|^])|requires|return|sealed|short|static|strictfp|super|switch|synchronized|this|throw|throws|to|transient|transitive|try|uses|var|void|volatile|while|with|yield)\b/,
@@ -7405,7 +7684,9 @@ export { Prism };
           inside: { punctuation: /\./ },
         },
       });
-  })(Prism),
+  })(Prism);
+}},
+scala: { languages: ["scala"], requires: ["java"], define(Prism) {
   (Prism.languages.scala = Prism.languages.extend("java", {
     "triple-quoted-string": {
       pattern: /"""[\s\S]*?"""/,
@@ -7443,7 +7724,9 @@ export { Prism };
   }),
   delete Prism.languages.scala["class-name"],
   delete Prism.languages.scala.function,
-  delete Prism.languages.scala.constant,
+  delete Prism.languages.scala.constant;
+}},
+javadoclike: { languages: ["javadoclike"], requires: ["java", "php"], define(Prism) {
   (function (l) {
     var e = (l.languages.javadoclike = {
       parameter: {
@@ -7487,7 +7770,9 @@ export { Prism };
       },
     }),
       e.addSupport(["java", "javascript", "php"], e);
-  })(Prism),
+  })(Prism);
+}},
+javadoc: { languages: ["javadoc"], requires: ["js-templates"], define(Prism) {
   (function (e) {
     var t = /(^(?:[\t ]*(?:\*\s*)*))[^*\s].*$/m,
       n = /#\s*\w+(?:\s*\([^()]*\))?/.source,
@@ -7565,7 +7850,9 @@ export { Prism };
         entity: e.languages.markup.entity,
       }),
       e.languages.javadoclike.addSupport("java", e.languages.javadoc);
-  })(Prism),
+  })(Prism);
+}},
+javastacktrace: { languages: ["javastacktrace"], requires: [], define(Prism) {
   (Prism.languages.javastacktrace = {
     summary: {
       pattern:
@@ -7644,7 +7931,9 @@ export { Prism };
         keyword: /\b[a-z]+(?: [a-z]+)*\b/,
       },
     },
-  }),
+  });
+}},
+jexl: { languages: ["jexl"], requires: [], define(Prism) {
   (Prism.languages.jexl = {
     string: /(["'])(?:\\[\s\S]|(?!\1)[^\\])*\1/,
     transform: {
@@ -7660,7 +7949,9 @@ export { Prism };
     boolean: /\b(?:false|true)\b/,
     keyword: /\bin\b/,
     punctuation: /[{}[\](),.]/,
-  }),
+  });
+}},
+jolie: { languages: ["jolie"], requires: ["clike"], define(Prism) {
   (Prism.languages.jolie = Prism.languages.extend("clike", {
     string: {
       pattern: /(^|[^\\])"(?:\\[\s\S]|[^"\\])*"/,
@@ -7698,7 +7989,9 @@ export { Prism };
       pattern:
         /\b(?:Aggregates|[Ii]nterfaces|Java|Javascript|Jolie|[Ll]ocation|OneWay|[Pp]rotocol|Redirects|RequestResponse)\b(?=[ \t]*:)/,
     },
-  }),
+  });
+}},
+jq: { languages: ["jq"], requires: [], define(Prism) {
   (function (e) {
     var t = /\\\((?:[^()]|\([^()]*\))*\)/.source,
       n = RegExp(
@@ -7754,7 +8047,9 @@ export { Prism };
         dot: { pattern: /\./, alias: "important" },
       });
     a.interpolation.inside.content.inside = e;
-  })(Prism),
+  })(Prism);
+}},
+"js-templates": { languages: [], requires: ["css", "sql", "graphql"], define(Prism) {
   (function (g) {
     var e = g.languages.javascript["template-string"],
       n = e.pattern.source,
@@ -7904,7 +8199,9 @@ export { Prism };
           }
         })(e.tokens);
     });
-  })(Prism),
+  })(Prism);
+}},
+typescript: { languages: ["typescript", "ts"], requires: ["javascript"], define(Prism) {
   (function (e) {
     (e.languages.typescript = e.languages.extend("javascript", {
       "class-name": {
@@ -7947,7 +8244,9 @@ export { Prism };
         },
       }),
       (e.languages.ts = e.languages.typescript);
-  })(Prism),
+  })(Prism);
+}},
+jsdoc: { languages: ["jsdoc"], requires: ["javadoclike", "typescript"], define(Prism) {
   (function (e) {
     var t = e.languages.javascript,
       n = /\{(?:[^{}]|\{(?:[^{}]|\{[^{}]*\})*\})+\}/.source,
@@ -8021,7 +8320,9 @@ export { Prism };
         },
       }),
       e.languages.javadoclike.addSupport("javascript", e.languages.jsdoc);
-  })(Prism),
+  })(Prism);
+}},
+n4js: { languages: ["n4js", "n4jsd"], requires: ["javascript"], define(Prism) {
   (Prism.languages.n4js = Prism.languages.extend("javascript", {
     keyword:
       /\b(?:Array|any|boolean|break|case|catch|class|const|constructor|continue|debugger|declare|default|delete|do|else|enum|export|extends|false|finally|for|from|function|get|if|implements|import|in|instanceof|interface|let|module|new|null|number|package|private|protected|public|return|set|static|string|super|switch|this|throw|true|try|typeof|var|void|while|with|yield)\b/,
@@ -8029,7 +8330,9 @@ export { Prism };
   Prism.languages.insertBefore("n4js", "constant", {
     annotation: { pattern: /@+\w+/, alias: "operator" },
   }),
-  (Prism.languages.n4jsd = Prism.languages.n4js),
+  (Prism.languages.n4jsd = Prism.languages.n4js);
+}},
+"js-extras": { languages: [], requires: ["javascript"], define(Prism) {
   (function (e) {
     function t(e, t) {
       return RegExp(
@@ -8136,7 +8439,9 @@ export { Prism };
               : i).inside || {};
       (i.inside = r)["maybe-class-name"] = /^[A-Z][\s\S]*/;
     }
-  })(Prism),
+  })(Prism);
+}},
+json5: { languages: ["json5"], requires: ["json"], define(Prism) {
   (function (e) {
     var t = /("|')(?:\\(?:\r\n?|\n|.)|(?!\1)[^\\\r\n])*\1/;
     e.languages.json5 = e.languages.extend("json", {
@@ -8152,13 +8457,17 @@ export { Prism };
       number:
         /[+-]?\b(?:NaN|Infinity|0x[a-fA-F\d]+)\b|[+-]?(?:\b\d+(?:\.\d*)?|\B\.\d+)(?:[eE][+-]?\d+\b)?/,
     });
-  })(Prism),
+  })(Prism);
+}},
+jsonp: { languages: ["jsonp"], requires: ["json"], define(Prism) {
   (Prism.languages.jsonp = Prism.languages.extend("json", {
     punctuation: /[{}[\]();,.]/,
   })),
   Prism.languages.insertBefore("jsonp", "punctuation", {
     function: /(?!\s)[_$a-zA-Z\xA0-\uFFFF](?:(?!\s)[$\w\xA0-\uFFFF])*(?=\s*\()/,
-  }),
+  });
+}},
+jsstacktrace: { languages: ["jsstacktrace"], requires: [], define(Prism) {
   (Prism.languages.jsstacktrace = {
     "error-message": { pattern: /^\S.*/m, alias: "string" },
     "stack-frame": {
@@ -8194,7 +8503,9 @@ export { Prism };
         },
       },
     },
-  }),
+  });
+}},
+julia: { languages: ["julia"], requires: [], define(Prism) {
   (Prism.languages.julia = {
     comment: {
       pattern:
@@ -8221,7 +8532,9 @@ export { Prism };
       /&&|\|\||[-+*^%÷⊻&$\\]=?|\/[\/=]?|!=?=?|\|[=>]?|<(?:<=?|[=:|])?|>(?:=|>>?=?)?|==?=?|[~≠≤≥'√∛]/,
     punctuation: /::?|[{}[\]();,.?]/,
     constant: /\b(?:(?:Inf|NaN)(?:16|32|64)?|im|pi)\b|[πℯ]/,
-  }),
+  });
+}},
+keepalived: { languages: ["keepalived"], requires: [], define(Prism) {
   (Prism.languages.keepalived = {
     comment: { pattern: /[#!].*/, greedy: !0 },
     string: {
@@ -8260,7 +8573,9 @@ export { Prism };
     number: { pattern: /(^|[^\w.-])-?\d+(?:\.\d+)?/, lookbehind: !0 },
     boolean: /\b(?:false|no|off|on|true|yes)\b/,
     punctuation: /[\{\}]/,
-  }),
+  });
+}},
+keyman: { languages: ["keyman"], requires: [], define(Prism) {
   (Prism.languages.keyman = {
     comment: { pattern: /\bc .*/i, greedy: !0 },
     string: { pattern: /"[^"\r\n]*"|'[^'\r\n]*'/, greedy: !0 },
@@ -8293,7 +8608,9 @@ export { Prism };
     number: /\b(?:U\+[\dA-F]+|d\d+|x[\da-f]+|\d+)\b/i,
     operator: /[+>\\$]|\.\./,
     punctuation: /[()=,]/,
-  }),
+  });
+}},
+kotlin: { languages: ["kotlin", "kt", "kts"], requires: ["clike"], define(Prism) {
   (function (e) {
     (e.languages.kotlin = e.languages.extend("clike", {
       keyword: {
@@ -8365,7 +8682,9 @@ export { Prism };
       }),
       (e.languages.kt = e.languages.kotlin),
       (e.languages.kts = e.languages.kotlin);
-  })(Prism),
+  })(Prism);
+}},
+kumir: { languages: ["kumir", "kum"], requires: [], define(Prism) {
   (function (e) {
     var n = /\s\x00-\x1f\x22-\x2f\x3a-\x3f\x5b-\x5e\x60\x7b-\x7e/.source;
     function t(e, t) {
@@ -8435,7 +8754,9 @@ export { Prism };
       },
     }),
       (e.languages.kum = e.languages.kumir);
-  })(Prism),
+  })(Prism);
+}},
+kusto: { languages: ["kusto"], requires: [], define(Prism) {
   (Prism.languages.kusto = {
     comment: { pattern: /\/\/.*/, greedy: !0 },
     string: {
@@ -8467,7 +8788,9 @@ export { Prism };
       /\b(?:0x[0-9A-Fa-f]+|\d+(?:\.\d+)?(?:[Ee][+-]?\d+)?)(?:(?:min|sec|[mnµ]s|[dhms]|microsecond|tick)\b)?|[+-]?\binf\b/,
     operator: /=>|[!=]~|[!=<>]=?|[-+*/%|]|\.\./,
     punctuation: /[()\[\]{},;.:]/,
-  }),
+  });
+}},
+latex: { languages: ["latex", "tex", "context"], requires: [], define(Prism) {
   (function (e) {
     var t = /\\(?:[^a-z()[\]]|[a-z*]+)/i,
       n = { "equation-command": { pattern: t, alias: "regex" } };
@@ -8510,7 +8833,9 @@ export { Prism };
     }),
       (e.languages.tex = e.languages.latex),
       (e.languages.context = e.languages.latex);
-  })(Prism),
+  })(Prism);
+}},
+php: { languages: ["php"], requires: ["phpdoc", "php-extras"], define(Prism) {
   (function (t) {
     var e = /\/\*[\s\S]*?\*\/|\/\/.*|#(?!\[).*/,
       n = [
@@ -8802,7 +9127,9 @@ export { Prism };
       t.hooks.add("after-tokenize", function (e) {
         t.languages["markup-templating"].tokenizePlaceholders(e, "php");
       });
-  })(Prism),
+  })(Prism);
+}},
+latte: { languages: ["latte"], requires: ["php-extras"], define(Prism) {
   (function (t) {
     t.languages.latte = {
       comment: /^\{\*[\s\S]*/,
@@ -8854,7 +9181,9 @@ export { Prism };
       t.hooks.add("after-tokenize", function (e) {
         t.languages["markup-templating"].tokenizePlaceholders(e, "latte");
       });
-  })(Prism),
+  })(Prism);
+}},
+scheme: { languages: ["scheme"], requires: [], define(Prism) {
   (Prism.languages.scheme = {
     comment:
       /;.*|#;\s*(?:\((?:[^()]|\([^()]*\))*\)|\[(?:[^\[\]]|\[[^\[\]]*\])*\])|#\|(?:[^#|]|#(?!\|)|\|(?!#)|#\|(?:[^#|]|#(?!\|)|\|(?!#))*\|#)*\|#/,
@@ -8934,7 +9263,9 @@ export { Prism };
       greedy: !0,
     },
     punctuation: /[()\[\]']/,
-  }),
+  });
+}},
+lilypond: { languages: ["lilypond", "ly"], requires: ["scheme"], define(Prism) {
   (function (e) {
     for (
       var t =
@@ -9001,7 +9332,9 @@ export { Prism };
       "embedded-lilypond"
     ].inside.lilypond.inside = a),
       (e.languages.ly = a);
-  })(Prism),
+  })(Prism);
+}},
+liquid: { languages: ["liquid"], requires: [], define(Prism) {
   (Prism.languages.liquid = {
     comment: {
       pattern: /(^\{%\s*comment\s*%\})[\s\S]+(?=\{%\s*endcomment\s*%\}$)/,
@@ -9046,7 +9379,9 @@ export { Prism };
   }),
   Prism.hooks.add("after-tokenize", function (e) {
     Prism.languages["markup-templating"].tokenizePlaceholders(e, "liquid");
-  }),
+  });
+}},
+lisp: { languages: ["lisp", "elisp", "emacs", "emacs-lisp"], requires: [], define(Prism) {
   (function (e) {
     function t(e) {
       return RegExp(/(\()/.source + "(?:" + e + ")" + /(?=[\s\)])/.source);
@@ -9183,7 +9518,9 @@ export { Prism };
       (e.languages.elisp = o),
       (e.languages.emacs = o),
       (e.languages["emacs-lisp"] = o);
-  })(Prism),
+  })(Prism);
+}},
+livescript: { languages: ["livescript"], requires: [], define(Prism) {
   (Prism.languages.livescript = {
     comment: [
       { pattern: /(^|[^\\])\/\*[\s\S]*?\*\//, lookbehind: !0 },
@@ -9257,7 +9594,9 @@ export { Prism };
   }),
   (Prism.languages.livescript[
     "interpolated-string"
-  ].inside.interpolation.inside.rest = Prism.languages.livescript),
+  ].inside.interpolation.inside.rest = Prism.languages.livescript);
+}},
+llvm: { languages: ["llvm"], requires: [], define(Prism) {
   (Prism.languages.llvm = {
     comment: /;.*/,
     string: { pattern: /"[^"]*"/, greedy: !0 },
@@ -9273,7 +9612,9 @@ export { Prism };
     number:
       /[+-]?\b\d+(?:\.\d+)?(?:[eE][+-]?\d+)?\b|\b0x[\dA-Fa-f]+\b|\b0xK[\dA-Fa-f]{20}\b|\b0x[ML][\dA-Fa-f]{32}\b|\b0xH[\dA-Fa-f]{4}\b/,
     punctuation: /[{}[\];(),.!*=<>]/,
-  }),
+  });
+}},
+log: { languages: ["log"], requires: ["javastacktrace"], define(Prism) {
   (Prism.languages.log = {
     string: {
       pattern: /"(?:[^"\\\r\n]|\\.)*"|'(?![st] | \w)(?:[^'\\\r\n]|\\.)*'/,
@@ -9377,7 +9718,9 @@ export { Prism };
     },
     operator: /[;:?<=>~/@!$%&+\-|^(){}*#]/,
     punctuation: /[\[\].,]/,
-  }),
+  });
+}},
+lolcode: { languages: ["lolcode"], requires: [], define(Prism) {
   (Prism.languages.lolcode = {
     comment: [/\bOBTW\s[\s\S]*?\sTLDR\b/, /\bBTW.+/],
     string: {
@@ -9419,7 +9762,9 @@ export { Prism };
       lookbehind: !0,
     },
     punctuation: /\.{3}|…|,|!/,
-  }),
+  });
+}},
+magma: { languages: ["magma"], requires: [], define(Prism) {
   (Prism.languages.magma = {
     output: {
       pattern:
@@ -9445,7 +9790,9 @@ export { Prism };
     },
     operator: /->|[-+*/^~!|#=]|:=|\.\./,
     punctuation: /[()[\]{}<>,;.:]/,
-  }),
+  });
+}},
+makefile: { languages: ["makefile"], requires: [], define(Prism) {
   (Prism.languages.makefile = {
     comment: {
       pattern: /(^|[^\\])#(?:\\(?:\r\n|[\s\S])|[^\\\r\n])*/,
@@ -9474,7 +9821,9 @@ export { Prism };
     },
     operator: /(?:::|[?:+!])?=|[|@]/,
     punctuation: /[:;(){}]/,
-  }),
+  });
+}},
+mata: { languages: ["mata"], requires: [], define(Prism) {
   (function (e) {
     var t =
       /\bvoid\b|<org>|\b(?:complex|numeric|pointer(?:\s*\([^()]*\))?|real|string|(?:class|struct)\s+\w+|transmorphic)(?:\s*<org>)?/.source.replace(
@@ -9517,7 +9866,9 @@ export { Prism };
       operator: /\.\.|\+\+|--|&&|\|\||:?(?:[!=<>]=|[+\-*/^<>&|:])|[!?=\\#’`']/,
       punctuation: /[()[\]{},;.]/,
     };
-  })(Prism),
+  })(Prism);
+}},
+matlab: { languages: ["matlab"], requires: [], define(Prism) {
   (Prism.languages.matlab = {
     comment: [/%\{[\s\S]*?\}%/, /%.+/],
     string: { pattern: /\B'(?:''|[^'\r\n])*'/, greedy: !0 },
@@ -9527,7 +9878,9 @@ export { Prism };
     function: /\b(?!\d)\w+(?=\s*\()/,
     operator: /\.?[*^\/\\']|[+\-:@]|[<>=~]=?|&&?|\|\|?/,
     punctuation: /\.{3}|[.,;\[\](){}!]/,
-  }),
+  });
+}},
+maxscript: { languages: ["maxscript"], requires: [], define(Prism) {
   (function () {
     var e =
       /\b(?:about|and|animate|as|at|attributes|by|case|catch|collect|continue|coordsys|do|else|exit|fn|for|from|function|global|if|in|local|macroscript|mapped|max|not|of|off|on|or|parameters|persistent|plugin|rcmenu|return|rollout|set|struct|then|throw|to|tool|try|undo|utility|when|where|while|with)\b/i;
@@ -9601,7 +9954,9 @@ export { Prism };
       operator: /[-+*/<>=!]=?|[&^?]|#(?!\()/,
       punctuation: /[()\[\]{}.:,;]|#(?=\()|\\$/m,
     };
-  })(),
+  })();
+}},
+mel: { languages: ["mel"], requires: [], define(Prism) {
   (Prism.languages.mel = {
     comment: { pattern: /\/\/.*|\/\*[\s\S]*?\*\//, greedy: !0 },
     code: {
@@ -9629,7 +9984,9 @@ export { Prism };
     operator: /\+[+=]?|-[-=]?|&&|\|\||[<>]=?|[*\/!=]=?|[%^]/,
     punctuation: /[.,:;?\[\](){}]/,
   }),
-  (Prism.languages.mel.code.inside.statement.inside = Prism.languages.mel),
+  (Prism.languages.mel.code.inside.statement.inside = Prism.languages.mel);
+}},
+mermaid: { languages: ["mermaid"], requires: [], define(Prism) {
   (Prism.languages.mermaid = {
     comment: { pattern: /%%.*/, greedy: !0 },
     style: {
@@ -9715,7 +10072,9 @@ export { Prism };
     entity: /#[a-z0-9]+;/,
     operator: { pattern: /(\w[ \t]*)&(?=[ \t]*\w)|:::|:/, lookbehind: !0 },
     punctuation: /[(){};]/,
-  }),
+  });
+}},
+metafont: { languages: ["metafont"], requires: [], define(Prism) {
   (Prism.languages.metafont = {
     comment: { pattern: /%.*/, greedy: !0 },
     string: { pattern: /"[^\r\n"]*"/, greedy: !0 },
@@ -9773,7 +10132,9 @@ export { Prism };
         /(^|[^@#&$])(?:@#|#@|#|@)(?![@#&$])|\b(?:aspect_ratio|currentpen|currentpicture|currenttransform|d|extra_beginchar|extra_endchar|extra_setup|h|localfont|mag|mode|screen_cols|screen_rows|w|whatever|x|y|z)\b/,
       lookbehind: !0,
     },
-  }),
+  });
+}},
+mizar: { languages: ["mizar"], requires: [], define(Prism) {
   (Prism.languages.mizar = {
     comment: /::.+/,
     keyword:
@@ -9783,7 +10144,9 @@ export { Prism };
     number: /(?:\b|-)\d+\b/,
     operator: /\.\.\.|->|&|\.?=/,
     punctuation: /\(#|#\)|[,:;\[\](){}]/,
-  }),
+  });
+}},
+mongodb: { languages: ["mongodb"], requires: ["javascript"], define(Prism) {
   (function (e) {
     var t =
       "(?:" +
@@ -10075,7 +10438,9 @@ export { Prism };
           alias: "keyword",
         },
       });
-  })(Prism),
+  })(Prism);
+}},
+monkey: { languages: ["monkey"], requires: [], define(Prism) {
   (Prism.languages.monkey = {
     comment: { pattern: /^#Rem\s[\s\S]*?^#End|'.+/im, greedy: !0 },
     string: { pattern: /"[^"\r\n]*"/, greedy: !0 },
@@ -10097,7 +10462,9 @@ export { Prism };
     operator:
       /\.\.|<[=>]?|>=?|:?=|(?:[+\-*\/&~|]|\b(?:Mod|Shl|Shr)\b)=?|\b(?:And|Not|Or)\b/i,
     punctuation: /[.,:;()\[\]]/,
-  }),
+  });
+}},
+moonscript: { languages: ["moonscript", "moon"], requires: [], define(Prism) {
   (Prism.languages.moonscript = {
     comment: /--.*/,
     string: [
@@ -10145,7 +10512,9 @@ export { Prism };
   }),
   (Prism.languages.moonscript.string[1].inside.interpolation.inside.moonscript.inside =
     Prism.languages.moonscript),
-  (Prism.languages.moon = Prism.languages.moonscript),
+  (Prism.languages.moon = Prism.languages.moonscript);
+}},
+n1ql: { languages: ["n1ql"], requires: [], define(Prism) {
   (Prism.languages.n1ql = {
     comment: { pattern: /\/\*[\s\S]*?(?:$|\*\/)|--.*/, greedy: !0 },
     string: { pattern: /(["'])(?:\\[\s\S]|(?!\1)[^\\]|\1\1)*\1/, greedy: !0 },
@@ -10159,7 +10528,9 @@ export { Prism };
     operator:
       /[-+*\/%]|!=|==?|\|\||<[>=]?|>=?|\b(?:AND|ANY|ARRAY|BETWEEN|CASE|ELSE|END|EVERY|EXISTS|FIRST|IN|LIKE|NOT|OR|THEN|VALUED|WHEN|WITHIN)\b/i,
     punctuation: /[;[\](),.{}:]/,
-  }),
+  });
+}},
+"nand2tetris-hdl": { languages: ["nand2tetris-hdl"], requires: [], define(Prism) {
   (Prism.languages["nand2tetris-hdl"] = {
     comment: /\/\/.*|\/\*[\s\S]*?(?:\*\/|$)/,
     keyword: /\b(?:BUILTIN|CHIP|CLOCKED|IN|OUT|PARTS)\b/,
@@ -10168,7 +10539,9 @@ export { Prism };
     number: /\b\d+\b/,
     operator: /=|\.\./,
     punctuation: /[{}[\];(),:]/,
-  }),
+  });
+}},
+naniscript: { languages: ["naniscript", "nani"], requires: [], define(Prism) {
   (function (e) {
     var t = /\{[^\r\n\[\]{}]*\}/,
       n = {
@@ -10272,7 +10645,9 @@ export { Prism };
             ((e.type = "bad-line"), (e.content = t));
         });
       });
-  })(Prism),
+  })(Prism);
+}},
+nasm: { languages: ["nasm"], requires: [], define(Prism) {
   (Prism.languages.nasm = {
     comment: /;.*$/m,
     string: /(["'`])(?:\\.|(?!\1)[^\\\r\n])*\1/,
@@ -10295,7 +10670,9 @@ export { Prism };
     number:
       /(?:\b|(?=\$))(?:0[hx](?:\.[\da-f]+|[\da-f]+(?:\.[\da-f]+)?)(?:p[+-]?\d+)?|\d[\da-f]+[hx]|\$\d[\da-f]*|0[oq][0-7]+|[0-7]+[oq]|0[by][01]+|[01]+[by]|0[dt]\d+|(?:\d+(?:\.\d+)?|\.\d+)(?:\.?e[+-]?\d+)?[dt]?)\b/i,
     operator: /[\[\]*+\-\/%<>=&|$!]/,
-  }),
+  });
+}},
+neon: { languages: ["neon"], requires: [], define(Prism) {
   (Prism.languages.neon = {
     comment: { pattern: /#.*/, greedy: !0 },
     datetime: {
@@ -10336,7 +10713,9 @@ export { Prism };
       alias: "string",
     },
     punctuation: /[,:=[\]{}()-]/,
-  }),
+  });
+}},
+nevod: { languages: ["nevod"], requires: [], define(Prism) {
   (Prism.languages.nevod = {
     comment: /\/\/.*|(?:\/\*[\s\S]*?(?:\*\/|$))/,
     string: {
@@ -10424,7 +10803,9 @@ export { Prism };
     ],
     punctuation: /[:;,()]/,
     name: /[a-zA-Z0-9\-.]+/,
-  }),
+  });
+}},
+nginx: { languages: ["nginx"], requires: [], define(Prism) {
   (function () {
     var e = /\$(?:\w[a-z\d]*(?:_[^\x00-\x1F\s"'\\()$]*)?|\{[^}\s"'\\]+\})/i;
     Prism.languages.nginx = {
@@ -10454,7 +10835,9 @@ export { Prism };
       },
       punctuation: /[{};]/,
     };
-  })(),
+  })();
+}},
+nim: { languages: ["nim"], requires: [], define(Prism) {
   (Prism.languages.nim = {
     comment: { pattern: /#.*/, greedy: !0 },
     string: {
@@ -10484,7 +10867,9 @@ export { Prism };
       lookbehind: !0,
     },
     punctuation: /[({\[]\.|\.[)}\]]|[`(){}\[\],:]/,
-  }),
+  });
+}},
+nix: { languages: ["nix"], requires: [], define(Prism) {
   (Prism.languages.nix = {
     comment: { pattern: /\/\*[\s\S]*?\*\/|#.*/, greedy: !0 },
     string: {
@@ -10516,7 +10901,9 @@ export { Prism };
     punctuation: /[{}()[\].,:;]/,
   }),
   (Prism.languages.nix.string.inside.interpolation.inside =
-    Prism.languages.nix),
+    Prism.languages.nix);
+}},
+nsis: { languages: ["nsis"], requires: [], define(Prism) {
   (Prism.languages.nsis = {
     comment: {
       pattern: /(^|[^\\])(?:\/\*[\s\S]*?\*\/|[#;].*)/,
@@ -10541,7 +10928,9 @@ export { Prism };
         /(^[\t ]*)!(?:addincludedir|addplugindir|appendfile|cd|define|delfile|echo|else|endif|error|execute|finalize|getdllversion|gettlbversion|if|ifdef|ifmacrodef|ifmacrondef|ifndef|include|insertmacro|macro|macroend|makensis|packhdr|pragma|searchparse|searchreplace|system|tempfile|undef|verbose|warning)\b/im,
       lookbehind: !0,
     },
-  }),
+  });
+}},
+objectivec: { languages: ["objectivec", "objc"], requires: ["c"], define(Prism) {
   (Prism.languages.objectivec = Prism.languages.extend("c", {
     string: { pattern: /@?"(?:\\(?:\r\n|[\s\S])|[^"\\\r\n])*"/, greedy: !0 },
     keyword:
@@ -10549,7 +10938,9 @@ export { Prism };
     operator: /-[->]?|\+\+?|!=?|<<?=?|>>?=?|==?|&&?|\|\|?|[~^%?*\/@]/,
   })),
   delete Prism.languages.objectivec["class-name"],
-  (Prism.languages.objc = Prism.languages.objectivec),
+  (Prism.languages.objc = Prism.languages.objectivec);
+}},
+ocaml: { languages: ["ocaml"], requires: [], define(Prism) {
   (Prism.languages.ocaml = {
     comment: { pattern: /\(\*[\s\S]*?\*\)/, greedy: !0 },
     char: {
@@ -10579,7 +10970,9 @@ export { Prism };
     operator:
       /\.[.~]|:[=>]|[=<>@^|&+\-*\/$%!?~][!$%&*+\-.\/:<=>?@^|~]*|\b(?:and|asr|land|lor|lsl|lsr|lxor|mod|or)\b/,
     punctuation: /;;|::|[(){}\[\].,:;#]|\b_\b/,
-  }),
+  });
+}},
+odin: { languages: ["odin"], requires: [], define(Prism) {
   (function () {
     var e =
       /\\(?:["'\\abefnrtv]|0[0-7]{2}|U[\dA-Fa-f]{6}|u[\dA-Fa-f]{4}|x[\dA-Fa-f]{2})/;
@@ -10620,7 +11013,9 @@ export { Prism };
       operator: /\+\+|--|\.\.[<=]?|(?:&~|[-!*+/=~]|[%&<>|]{1,2})=?|[?^]/,
       punctuation: /[(),.:;@\[\]{}]/,
     };
-  })(),
+  })();
+}},
+opencl: { languages: ["opencl"], requires: ["c", "cpp"], define(Prism) {
   (function (e) {
     (e.languages.opencl = e.languages.extend("c", {
       keyword:
@@ -10670,7 +11065,9 @@ export { Prism };
           alias: "keyword",
         }),
         e.languages.insertBefore("cpp", "keyword", t));
-  })(Prism),
+  })(Prism);
+}},
+openqasm: { languages: ["openqasm", "qasm"], requires: [], define(Prism) {
   (Prism.languages.openqasm = {
     comment: /\/\*[\s\S]*?\*\/|\/\/.*/,
     string: { pattern: /"[^"\r\n\t]*"|'[^'\r\n\t]*'/, greedy: !0 },
@@ -10688,7 +11085,9 @@ export { Prism };
     operator: /->|>>=?|<<=?|&&|\|\||\+\+|--|[!=<>&|~^+\-*/%]=?|@/,
     punctuation: /[(){}\[\];,:.]/,
   }),
-  (Prism.languages.qasm = Prism.languages.openqasm),
+  (Prism.languages.qasm = Prism.languages.openqasm);
+}},
+oz: { languages: ["oz"], requires: [], define(Prism) {
   (Prism.languages.oz = {
     comment: { pattern: /\/\*[\s\S]*?\*\/|%.*/, greedy: !0 },
     string: { pattern: /"(?:[^"\\]|\\[\s\S])*"/, greedy: !0 },
@@ -10706,7 +11105,9 @@ export { Prism };
     operator:
       /:(?:=|::?)|<[-:=]?|=(?:=|<?:?)|>=?:?|\\=:?|!!?|[|#+\-*\/,~^@]|\b(?:andthen|div|mod|orelse)\b/,
     punctuation: /[\[\](){}.:;?]/,
-  }),
+  });
+}},
+parigp: { languages: ["parigp"], requires: [], define(Prism) {
   (Prism.languages.parigp = {
     comment: /\/\*[\s\S]*?\*\/|\\\\.*/,
     string: { pattern: /"(?:[^"\\\r\n]|\\.)*"/, greedy: !0 },
@@ -10751,7 +11152,9 @@ export { Prism };
     operator:
       /\. *\.|[*\/!](?: *=)?|%(?: *=|(?: *#)?(?: *')*)?|\+(?: *[+=])?|-(?: *[-=>])?|<(?: *>|(?: *<)?(?: *=)?)?|>(?: *>)?(?: *=)?|=(?: *=){0,2}|\\(?: *\/)?(?: *=)?|&(?: *&)?|\| *\||['#~^]/,
     punctuation: /[\[\]{}().,:;|]/,
-  }),
+  });
+}},
+parser: { languages: ["parser"], requires: ["markup"], define(Prism) {
   (function (e) {
     var t = (e.languages.parser = e.languages.extend("markup", {
         keyword: {
@@ -10818,7 +11221,9 @@ export { Prism };
       },
       t.tag.inside["attr-value"],
     );
-  })(Prism),
+  })(Prism);
+}},
+pascal: { languages: ["pascal", "objectpascal"], requires: [], define(Prism) {
   (Prism.languages.pascal = {
     directive: {
       pattern: /\{\$[\s\S]*?\}/,
@@ -10873,7 +11278,9 @@ export { Prism };
     keyword: void 0,
     operator: void 0,
   })),
-  (Prism.languages.objectpascal = Prism.languages.pascal),
+  (Prism.languages.objectpascal = Prism.languages.pascal);
+}},
+pascaligo: { languages: ["pascaligo"], requires: [], define(Prism) {
   (function (e) {
     var t = /\((?:[^()]|\((?:[^()]|\([^()]*\))*\))*\)/.source,
       n = /(?:\b\w+(?:<braces>)?|<braces>)/.source.replace(
@@ -10949,7 +11356,9 @@ export { Prism };
     a["class-name"].forEach(function (e) {
       e.inside = r;
     });
-  })(Prism),
+  })(Prism);
+}},
+psl: { languages: ["psl"], requires: [], define(Prism) {
   (Prism.languages.psl = {
     comment: { pattern: /#.*/, greedy: !0 },
     string: {
@@ -10983,7 +11392,9 @@ export { Prism };
     number: /\b(?:0x[0-9a-f]+|\d+(?:\.\d+)?)\b/i,
     operator: /--|\+\+|&&=?|\|\|=?|<<=?|>>=?|[=!]~|[-+*/%&|^!=<>]=?|\.|[:?]/,
     punctuation: /[(){}\[\];,]/,
-  }),
+  });
+}},
+pcaxis: { languages: ["pcaxis", "px"], requires: [], define(Prism) {
   (Prism.languages.pcaxis = {
     string: /"[^"]*"/,
     keyword: {
@@ -11025,7 +11436,9 @@ export { Prism };
     number: { pattern: /(^|\s)\d+(?:\.\d+)?(?!\S)/, lookbehind: !0 },
     boolean: /NO|YES/,
   }),
-  (Prism.languages.px = Prism.languages.pcaxis),
+  (Prism.languages.px = Prism.languages.pcaxis);
+}},
+peoplecode: { languages: ["peoplecode", "pcode"], requires: [], define(Prism) {
   (Prism.languages.peoplecode = {
     comment: RegExp(
       [
@@ -11060,7 +11473,9 @@ export { Prism };
     operator: /<>|[<>]=?|!=|\*\*|[-+*/|=@]/,
     punctuation: /[:.;,()[\]]/,
   }),
-  (Prism.languages.pcode = Prism.languages.peoplecode),
+  (Prism.languages.pcode = Prism.languages.peoplecode);
+}},
+perl: { languages: ["perl"], requires: [], define(Prism) {
   (function (e) {
     var t =
       /(?:\((?:[^()\\]|\\[\s\S])*\)|\{(?:[^{}\\]|\\[\s\S])*\}|\[(?:[^[\]\\]|\\[\s\S])*\]|<(?:[^<>\\]|\\[\s\S])*>)/
@@ -11147,7 +11562,9 @@ export { Prism };
         /-[rwxoRWXOezsfdlpSbctugkTBMAC]\b|\+[+=]?|-[-=>]?|\*\*?=?|\/\/?=?|=[=~>]?|~[~=]?|\|\|?=?|&&?=?|<(?:=>?|<=?)?|>>?=?|![~=]?|[%^]=?|\.(?:=|\.\.?)?|[\\?]|\bx(?:=|\b)|\b(?:and|cmp|eq|ge|gt|le|lt|ne|not|or|xor)\b/,
       punctuation: /[{}[\];(),:]/,
     };
-  })(Prism),
+  })(Prism);
+}},
+phpdoc: { languages: ["phpdoc"], requires: ["javadoclike"], define(Prism) {
   (function (e) {
     var t = /(?:\b[a-zA-Z]\w*|[|\\[\]])+/.source;
     (e.languages.phpdoc = e.languages.extend("javadoclike", {
@@ -11177,7 +11594,9 @@ export { Prism };
         ],
       }),
       e.languages.javadoclike.addSupport("php", e.languages.phpdoc);
-  })(Prism),
+  })(Prism);
+}},
+"php-extras": { languages: [], requires: ["php"], define(Prism) {
   Prism.languages.insertBefore("php", "variable", {
     this: { pattern: /\$this\b/, alias: "keyword" },
     global:
@@ -11186,7 +11605,9 @@ export { Prism };
       pattern: /\b[\w\\]+::/,
       inside: { keyword: /\b(?:parent|self|static)\b/, punctuation: /::|\\/ },
     },
-  }),
+  });
+}},
+"plant-uml": { languages: ["plant-uml", "plantuml"], requires: [], define(Prism) {
   (function (e) {
     var t = /\$\w+|%[a-z]+%/,
       n = /\[[^[\]]*\]/.source,
@@ -11283,7 +11704,9 @@ export { Prism };
       (e.languages["plant-uml"].arrow.inside.expression.inside =
         e.languages["plant-uml"]),
       (e.languages.plantuml = e.languages["plant-uml"]);
-  })(Prism),
+  })(Prism);
+}},
+plsql: { languages: ["plsql"], requires: ["sql"], define(Prism) {
   (Prism.languages.plsql = Prism.languages.extend("sql", {
     comment: { pattern: /\/\*[\s\S]*?\*\/|--.*/, greedy: !0 },
     keyword:
@@ -11292,7 +11715,9 @@ export { Prism };
   })),
   Prism.languages.insertBefore("plsql", "operator", {
     label: { pattern: /<<\s*\w+\s*>>/, alias: "symbol" },
-  }),
+  });
+}},
+powerquery: { languages: ["powerquery", "pq", "mscript"], requires: [], define(Prism) {
   (Prism.languages.powerquery = {
     comment: {
       pattern: /(^|[^\\])(?:\/\*[\s\S]*?\*\/|\/\/.*)/,
@@ -11338,7 +11763,9 @@ export { Prism };
     punctuation: /[,;\[\](){}]/,
   }),
   (Prism.languages.pq = Prism.languages.powerquery),
-  (Prism.languages.mscript = Prism.languages.powerquery),
+  (Prism.languages.mscript = Prism.languages.powerquery);
+}},
+powershell: { languages: ["powershell"], requires: [], define(Prism) {
   (function () {
     var e = (Prism.languages.powershell = {
       comment: [
@@ -11374,7 +11801,9 @@ export { Prism };
       boolean: e.boolean,
       variable: e.variable,
     };
-  })(),
+  })();
+}},
+processing: { languages: ["processing"], requires: ["clike"], define(Prism) {
   (Prism.languages.processing = Prism.languages.extend("clike", {
     keyword:
       /\b(?:break|case|catch|class|continue|default|else|extends|final|for|if|implements|import|new|null|private|public|return|static|super|switch|this|try|void|while)\b/,
@@ -11387,7 +11816,9 @@ export { Prism };
       pattern: /\b(?:boolean|byte|char|color|double|float|int|[A-Z]\w*)\b/,
       alias: "class-name",
     },
-  }),
+  });
+}},
+prolog: { languages: ["prolog"], requires: [], define(Prism) {
   (Prism.languages.prolog = {
     comment: { pattern: /\/\*[\s\S]*?\*\/|%.*/, greedy: !0 },
     string: {
@@ -11399,7 +11830,9 @@ export { Prism };
     number: /\b\d+(?:\.\d*)?/,
     operator: /[:\\=><\-?*@\/;+^|!$.]+|\b(?:is|mod|not|xor)\b/,
     punctuation: /[(){}\[\],]/,
-  }),
+  });
+}},
+promql: { languages: ["promql"], requires: [], define(Prism) {
   (function (e) {
     var t = ["on", "ignoring", "group_right", "group_left", "by", "without"],
       n = [
@@ -11470,7 +11903,9 @@ export { Prism };
       operator: /[\^*/%+-]|==|!=|<=|<|>=|>|\b(?:and|or|unless)\b/i,
       punctuation: /[{};()`,.[\]]/,
     };
-  })(Prism),
+  })(Prism);
+}},
+properties: { languages: ["properties"], requires: [], define(Prism) {
   (Prism.languages.properties = {
     comment: /^[ \t]*[#!].*$/m,
     value: {
@@ -11484,7 +11919,9 @@ export { Prism };
       alias: "attr-name",
     },
     punctuation: /[=:]/,
-  }),
+  });
+}},
+protobuf: { languages: ["protobuf"], requires: ["clike"], define(Prism) {
   (function (e) {
     var t =
       /\b(?:bool|bytes|double|s?fixed(?:32|64)|float|[su]?int(?:32|64)|string)\b/;
@@ -11520,7 +11957,9 @@ export { Prism };
         },
         annotation: { pattern: /(\[\s*)[a-z_]\w*(?=\s*=)/i, lookbehind: !0 },
       });
-  })(Prism),
+  })(Prism);
+}},
+stylus: { languages: ["stylus"], requires: [], define(Prism) {
   (function (e) {
     var t = { pattern: /(\b\d+)(?:%|[a-z]+)/, lookbehind: !0 },
       n = { pattern: /(^|[^\w.-])-?(?:\d+(?:\.\d+)?|\.\d+)/, lookbehind: !0 },
@@ -11624,7 +12063,9 @@ export { Prism };
         interpolation: t.interpolation,
         punctuation: /[{}()\[\];:.]/,
       });
-  })(Prism),
+  })(Prism);
+}},
+twig: { languages: ["twig"], requires: [], define(Prism) {
   (Prism.languages.twig = {
     comment: /^\{#[\s\S]*?#\}$/,
     "tag-name": { pattern: /(^\{%-?\s*)\w+/, lookbehind: !0, alias: "keyword" },
@@ -11656,7 +12097,9 @@ export { Prism };
   }),
   Prism.hooks.add("after-tokenize", function (e) {
     Prism.languages["markup-templating"].tokenizePlaceholders(e, "twig");
-  }),
+  });
+}},
+pug: { languages: ["pug"], requires: ["coffeescript", "ejs", "less", "scss", "handlebars", "livescript", "stylus", "twig"], define(Prism) {
   (function (e) {
     e.languages.pug = {
       comment: {
@@ -11815,7 +12258,9 @@ export { Prism };
         });
     }
     e.languages.insertBefore("pug", "filter", a);
-  })(Prism),
+  })(Prism);
+}},
+puppet: { languages: ["puppet"], requires: [], define(Prism) {
   (function (e) {
     e.languages.puppet = {
       heredoc: [
@@ -11913,7 +12358,9 @@ export { Prism };
     (e.languages.puppet.heredoc[0].inside.interpolation = t),
       (e.languages.puppet.string.inside["double-quoted"].inside.interpolation =
         t);
-  })(Prism),
+  })(Prism);
+}},
+pure: { languages: ["pure"], requires: ["cpp", "fortran"], define(Prism) {
   (function (a) {
     a.languages.pure = {
       comment: [
@@ -11968,7 +12415,9 @@ export { Prism };
         (a.languages.pure["inline-lang"].inside.rest = a.util.clone(
           a.languages.c,
         ));
-  })(Prism),
+  })(Prism);
+}},
+purebasic: { languages: ["purebasic", "pbfasm"], requires: ["clike"], define(Prism) {
   (Prism.languages.purebasic = Prism.languages.extend("clike", {
     comment: /;.*/,
     keyword:
@@ -12025,7 +12474,9 @@ export { Prism };
   }),
   delete Prism.languages.purebasic["class-name"],
   delete Prism.languages.purebasic.boolean,
-  (Prism.languages.pbfasm = Prism.languages.purebasic),
+  (Prism.languages.pbfasm = Prism.languages.purebasic);
+}},
+purescript: { languages: ["purescript", "purs"], requires: ["haskell"], define(Prism) {
   (Prism.languages.purescript = Prism.languages.extend("haskell", {
     keyword:
       /\b(?:ado|case|class|data|derive|do|else|forall|if|in|infixl|infixr|instance|let|module|newtype|of|primitive|then|type|where)\b|∀/,
@@ -12043,7 +12494,9 @@ export { Prism };
       /[\xa2-\xa6\xa8\xa9\xac\xae-\xb1\xb4\xb8\xd7\xf7\u02c2-\u02c5\u02d2-\u02df\u02e5-\u02eb\u02ed\u02ef-\u02ff\u0375\u0384\u0385\u03f6\u0482\u058d-\u058f\u0606-\u0608\u060b\u060e\u060f\u06de\u06e9\u06fd\u06fe\u07f6\u07fe\u07ff\u09f2\u09f3\u09fa\u09fb\u0af1\u0b70\u0bf3-\u0bfa\u0c7f\u0d4f\u0d79\u0e3f\u0f01-\u0f03\u0f13\u0f15-\u0f17\u0f1a-\u0f1f\u0f34\u0f36\u0f38\u0fbe-\u0fc5\u0fc7-\u0fcc\u0fce\u0fcf\u0fd5-\u0fd8\u109e\u109f\u1390-\u1399\u166d\u17db\u1940\u19de-\u19ff\u1b61-\u1b6a\u1b74-\u1b7c\u1fbd\u1fbf-\u1fc1\u1fcd-\u1fcf\u1fdd-\u1fdf\u1fed-\u1fef\u1ffd\u1ffe\u2044\u2052\u207a-\u207c\u208a-\u208c\u20a0-\u20bf\u2100\u2101\u2103-\u2106\u2108\u2109\u2114\u2116-\u2118\u211e-\u2123\u2125\u2127\u2129\u212e\u213a\u213b\u2140-\u2144\u214a-\u214d\u214f\u218a\u218b\u2190-\u2307\u230c-\u2328\u232b-\u2426\u2440-\u244a\u249c-\u24e9\u2500-\u2767\u2794-\u27c4\u27c7-\u27e5\u27f0-\u2982\u2999-\u29d7\u29dc-\u29fb\u29fe-\u2b73\u2b76-\u2b95\u2b97-\u2bff\u2ce5-\u2cea\u2e50\u2e51\u2e80-\u2e99\u2e9b-\u2ef3\u2f00-\u2fd5\u2ff0-\u2ffb\u3004\u3012\u3013\u3020\u3036\u3037\u303e\u303f\u309b\u309c\u3190\u3191\u3196-\u319f\u31c0-\u31e3\u3200-\u321e\u322a-\u3247\u3250\u3260-\u327f\u328a-\u32b0\u32c0-\u33ff\u4dc0-\u4dff\ua490-\ua4c6\ua700-\ua716\ua720\ua721\ua789\ua78a\ua828-\ua82b\ua836-\ua839\uaa77-\uaa79\uab5b\uab6a\uab6b\ufb29\ufbb2-\ufbc1\ufdfc\ufdfd\ufe62\ufe64-\ufe66\ufe69\uff04\uff0b\uff1c-\uff1e\uff3e\uff40\uff5c\uff5e\uffe0-\uffe6\uffe8-\uffee\ufffc\ufffd]/,
     ],
   })),
-  (Prism.languages.purs = Prism.languages.purescript),
+  (Prism.languages.purs = Prism.languages.purescript);
+}},
+python: { languages: ["python", "py"], requires: [], define(Prism) {
   (Prism.languages.python = {
     comment: { pattern: /(^|[^\\])#.*/, lookbehind: !0, greedy: !0 },
     "string-interpolation": {
@@ -12100,7 +12553,9 @@ export { Prism };
   (Prism.languages.python[
     "string-interpolation"
   ].inside.interpolation.inside.rest = Prism.languages.python),
-  (Prism.languages.py = Prism.languages.python),
+  (Prism.languages.py = Prism.languages.python);
+}},
+qsharp: { languages: ["qsharp", "qs"], requires: ["clike"], define(Prism) {
   (function (e) {
     function a(e, n) {
       return e.replace(/<<(\d+)>>/g, function (e, t) {
@@ -12187,7 +12642,9 @@ export { Prism };
       },
     });
   })(Prism),
-  (Prism.languages.qs = Prism.languages.qsharp),
+  (Prism.languages.qs = Prism.languages.qsharp);
+}},
+q: { languages: ["q"], requires: [], define(Prism) {
   (Prism.languages.q = {
     string: /"(?:\\.|[^"\\\r\n])*"/,
     comment: [
@@ -12217,7 +12674,9 @@ export { Prism };
       alias: "operator",
     },
     punctuation: /[(){}\[\];.]/,
-  }),
+  });
+}},
+qml: { languages: ["qml"], requires: ["javascript"], define(Prism) {
   (function (e) {
     for (
       var t = /"(?:\\.|[^\\"\r\n])*"|'(?:\\.|[^\\'\r\n])*'/.source,
@@ -12290,7 +12749,9 @@ export { Prism };
         keyword: /\b(?:as|import|on)\b/,
         punctuation: /[{}[\]:;,]/,
       });
-  })(Prism),
+  })(Prism);
+}},
+qore: { languages: ["qore"], requires: ["clike"], define(Prism) {
   (Prism.languages.qore = Prism.languages.extend("clike", {
     comment: {
       pattern: /(^|[^\\])(?:\/\*[\s\S]*?\*\/|(?:\/\/|#).*)/,
@@ -12309,7 +12770,9 @@ export { Prism };
       lookbehind: !0,
     },
     variable: /\$(?!\d)\w+\b/,
-  })),
+  }));
+}},
+r: { languages: ["r"], requires: [], define(Prism) {
   (Prism.languages.r = {
     comment: /#.*/,
     string: { pattern: /(['"])(?:\\.|(?!\1)[^\\\r\n])*\1/, greedy: !0 },
@@ -12324,7 +12787,9 @@ export { Prism };
       /\b(?:NA|NA_character_|NA_complex_|NA_integer_|NA_real_|NULL|break|else|for|function|if|in|next|repeat|while)\b/,
     operator: /->?>?|<(?:=|<?-)?|[>=!]=?|::?|&&?|\|\|?|[+*\/^$@~]/,
     punctuation: /[(){}\[\],;]/,
-  }),
+  });
+}},
+racket: { languages: ["racket", "rkt"], requires: ["scheme"], define(Prism) {
   (Prism.languages.racket = Prism.languages.extend("scheme", {
     "lambda-parameter": {
       pattern: /([(\[]lambda\s+[(\[])[^()\[\]'\s]+/,
@@ -12334,7 +12799,9 @@ export { Prism };
   Prism.languages.insertBefore("racket", "string", {
     lang: { pattern: /^#lang.+/m, greedy: !0, alias: "keyword" },
   }),
-  (Prism.languages.rkt = Prism.languages.racket),
+  (Prism.languages.rkt = Prism.languages.racket);
+}},
+cshtml: { languages: ["cshtml", "razor"], requires: ["csharp"], define(Prism) {
   (function (e) {
     var a = /\/(?![/*])|\/\/.*[\r\n]|\/\*[^*]*(?:\*(?!\/)[^*]*)*\*\//.source,
       r =
@@ -12511,7 +12978,9 @@ export { Prism };
         },
       }),
       (e.languages.razor = e.languages.cshtml);
-  })(Prism),
+  })(Prism);
+}},
+jsx: { languages: ["jsx"], requires: ["markup"], define(Prism) {
   (function (i) {
     var e = i.util.clone(i.languages.javascript),
       n = /(?:\s|\/\/.*(?!.)|\/\*(?:[^*]|\*(?!\/))\*\/)/.source,
@@ -12614,7 +13083,9 @@ export { Prism };
     i.hooks.add("after-tokenize", function (e) {
       ("jsx" !== e.language && "tsx" !== e.language) || o(e.tokens);
     });
-  })(Prism),
+  })(Prism);
+}},
+tsx: { languages: ["tsx"], requires: ["jsx"], define(Prism) {
   (function (e) {
     var t = e.util.clone(e.languages.typescript),
       t =
@@ -12627,7 +13098,9 @@ export { Prism };
       t.pattern.flags,
     )),
       (t.lookbehind = !0);
-  })(Prism),
+  })(Prism);
+}},
+reason: { languages: ["reason"], requires: ["clike"], define(Prism) {
   (Prism.languages.reason = Prism.languages.extend("clike", {
     string: { pattern: /"(?:\\(?:\r\n|[\s\S])|[^\\\r\n"])*"/, greedy: !0 },
     "class-name": /\b[A-Z]\w*/,
@@ -12644,7 +13117,9 @@ export { Prism };
     constructor: /\b[A-Z]\w*\b(?!\s*\.)/,
     label: { pattern: /\b[a-z]\w*(?=::)/, alias: "symbol" },
   }),
-  delete Prism.languages.reason.function,
+  delete Prism.languages.reason.function;
+}},
+rego: { languages: ["rego"], requires: [], define(Prism) {
   (Prism.languages.rego = {
     comment: /#.*/,
     property: {
@@ -12668,7 +13143,9 @@ export { Prism };
     number: /-?\b\d+(?:\.\d+)?(?:e[+-]?\d+)?\b/i,
     operator: /[-+*/%|&]|[<>:=]=?|!=|\b_\b/,
     punctuation: /[,;.\[\]{}()]/,
-  }),
+  });
+}},
+renpy: { languages: ["renpy", "rpy"], requires: [], define(Prism) {
   (Prism.languages.renpy = {
     comment: { pattern: /(^|[^\\])#.+/, lookbehind: !0 },
     string: {
@@ -12689,7 +13166,9 @@ export { Prism };
       /[-+%=]=?|!=|\*\*?=?|\/\/?=?|<[<=>]?|>[=>]?|[&|^~]|\b(?:and|at|not|or|with)\b/,
     punctuation: /[{}[\];(),.:]/,
   }),
-  (Prism.languages.rpy = Prism.languages.renpy),
+  (Prism.languages.rpy = Prism.languages.renpy);
+}},
+rescript: { languages: ["rescript", "res"], requires: [], define(Prism) {
   (Prism.languages.rescript = {
     comment: { pattern: /\/\/.*|\/\*[\s\S]*?(?:\*\/|$)/, greedy: !0 },
     char: { pattern: /'(?:[^\r\n\\]|\\(?:.|\w+))'/, greedy: !0 },
@@ -12732,7 +13211,9 @@ export { Prism };
       },
     },
   }),
-  (Prism.languages.res = Prism.languages.rescript),
+  (Prism.languages.res = Prism.languages.rescript);
+}},
+rest: { languages: ["rest"], requires: [], define(Prism) {
   (Prism.languages.rest = {
     table: [
       {
@@ -12903,7 +13384,9 @@ export { Prism };
       pattern: /(^[\t ]*)(?:\|(?= |$)|(?:---?|—|\.\.|__)(?= )|\.\.$)/m,
       lookbehind: !0,
     },
-  }),
+  });
+}},
+rip: { languages: ["rip"], requires: [], define(Prism) {
   (Prism.languages.rip = {
     comment: { pattern: /#.*/, greedy: !0 },
     char: { pattern: /\B`[^\s`'",.:;#\/\\()<>\[\]{}]\b/, greedy: !0 },
@@ -12925,7 +13408,9 @@ export { Prism };
     number: /[+-]?\b(?:\d+\.\d+|\d+)\b/,
     punctuation: /(?:\.{2,3})|[`,.:;=\/\\()<>\[\]{}]/,
     reference: /[^\d\s`'",.:;#\/\\()<>\[\]{}][^\s`'",.:;#\/\\()<>\[\]{}]*/,
-  }),
+  });
+}},
+roboconf: { languages: ["roboconf"], requires: [], define(Prism) {
   (Prism.languages.roboconf = {
     comment: /#.*/,
     keyword: {
@@ -12943,7 +13428,9 @@ export { Prism };
     optional: { pattern: /\(optional\)/, alias: "builtin" },
     wildcard: { pattern: /(\.)\*/, lookbehind: !0, alias: "operator" },
     punctuation: /[{},.;:=]/,
-  }),
+  });
+}},
+robotframework: { languages: ["robotframework", "robot"], requires: [], define(Prism) {
   (function (e) {
     var r = { pattern: /(^[ \t]*| {2}|\t)#.*/m, lookbehind: !0, greedy: !0 },
       i = {
@@ -13026,7 +13513,9 @@ export { Prism };
       comment: r,
     }),
       (e.languages.robot = e.languages.robotframework);
-  })(Prism),
+  })(Prism);
+}},
+rust: { languages: ["rust"], requires: [], define(Prism) {
   (function (e) {
     for (
       var t = /\/\*(?:[^*/]|\*(?!\/)|\/(?!\*)|<self>)*\*\//.source, n = 0;
@@ -13123,7 +13612,9 @@ export { Prism };
       }),
       (e.languages.rust["closure-params"].inside.rest = e.languages.rust),
       (e.languages.rust.attribute.inside.string = e.languages.rust.string);
-  })(Prism),
+  })(Prism);
+}},
+sas: { languages: ["sas"], requires: ["lua", "groovy"], define(Prism) {
   (function (e) {
     var t = /(?:"(?:""|[^"])*"(?!")|'(?:''|[^'])*'(?!'))/.source,
       n = /\b(?:\d[\da-f]*x|\d+(?:\.\d+)?(?:e[+-]?\d+)?)\b/i,
@@ -13429,7 +13920,9 @@ export { Prism };
       operator: /\*\*?|\|\|?|!!?|¦¦?|<[>=]?|>[<=]?|[-+\/=&]|[~¬^]=?/,
       punctuation: d,
     };
-  })(Prism),
+  })(Prism);
+}},
+sass: { languages: ["sass"], requires: ["css"], define(Prism) {
   (function (e) {
     (e.languages.sass = e.languages.extend("css", {
       comment: {
@@ -13482,7 +13975,9 @@ export { Prism };
           greedy: !0,
         },
       });
-  })(Prism),
+  })(Prism);
+}},
+"shell-session": { languages: ["shell-session", "shellsession", "sh-session"], requires: ["bash"], define(Prism) {
   (function (e) {
     var t = [
       /"(?:\\[\s\S]|\$\([^)]+\)|\$(?!\()|`[^`]+`|[^"\\`$])*"/.source,
@@ -13533,7 +14028,9 @@ export { Prism };
     }),
       (e.languages["sh-session"] = e.languages.shellsession =
         e.languages["shell-session"]);
-  })(Prism),
+  })(Prism);
+}},
+smali: { languages: ["smali"], requires: [], define(Prism) {
   (Prism.languages.smali = {
     comment: /#.*/,
     string: {
@@ -13586,7 +14083,9 @@ export { Prism };
     label: { pattern: /(:)\w+/, lookbehind: !0, alias: "property" },
     operator: /->|\.\.|[\[=]/,
     punctuation: /[{}(),;:]/,
-  }),
+  });
+}},
+smalltalk: { languages: ["smalltalk"], requires: [], define(Prism) {
   (Prism.languages.smalltalk = {
     comment: { pattern: /"(?:""|[^"])*"/, greedy: !0 },
     char: { pattern: /\$./, greedy: !0 },
@@ -13609,7 +14108,9 @@ export { Prism };
     ],
     operator: /[<=]=?|:=|~[~=]|\/\/?|\\\\|>[>=]?|[!^+\-*&|,@]/,
     punctuation: /[.;:?\[\](){}]/,
-  }),
+  });
+}},
+smarty: { languages: ["smarty"], requires: ["php"], define(Prism) {
   (function (n) {
     (n.languages.smarty = {
       comment: { pattern: /^\{\*[\s\S]*?\*\}/, greedy: !0 },
@@ -13706,7 +14207,9 @@ export { Prism };
       n.hooks.add("after-tokenize", function (e) {
         n.languages["markup-templating"].tokenizePlaceholders(e, "smarty");
       });
-  })(Prism),
+  })(Prism);
+}},
+sml: { languages: ["sml", "smlnj"], requires: [], define(Prism) {
   (function (e) {
     var t =
       /\b(?:abstype|and|andalso|as|case|datatype|do|else|end|eqtype|exception|fn|fun|functor|handle|if|in|include|infix|infixr|let|local|nonfix|of|op|open|orelse|raise|rec|sharing|sig|signature|struct|structure|then|type|val|where|while|with|withtype)\b/i;
@@ -13757,7 +14260,9 @@ export { Prism };
     }),
       (e.languages.sml["class-name"][0].inside = e.languages.sml),
       (e.languages.smlnj = e.languages.sml);
-  })(Prism),
+  })(Prism);
+}},
+solidity: { languages: ["solidity", "sol"], requires: ["clike"], define(Prism) {
   (Prism.languages.solidity = Prism.languages.extend("clike", {
     "class-name": {
       pattern:
@@ -13780,7 +14285,9 @@ export { Prism };
       alias: "number",
     },
   }),
-  (Prism.languages.sol = Prism.languages.solidity),
+  (Prism.languages.sol = Prism.languages.solidity);
+}},
+"solution-file": { languages: ["solution-file", "sln"], requires: [], define(Prism) {
   (function (e) {
     var t = {
       pattern: /\{[\da-f]{8}-[\da-f]{4}-[\da-f]{4}-[\da-f]{4}-[\da-f]{12}\}/i,
@@ -13813,7 +14320,9 @@ export { Prism };
       punctuation: /[(),]/,
     }),
       (e.languages.sln = e.languages["solution-file"]);
-  })(Prism),
+  })(Prism);
+}},
+soy: { languages: ["soy"], requires: [], define(Prism) {
   (function (n) {
     var e = /(["'])(?:\\(?:\r\n|[\s\S])|(?!\1)[^\\\r\n])*\1/,
       t = /\b\d+(?:\.\d+)?(?:[eE][+-]?\d+)?\b|\b0x[\dA-F]+\b/;
@@ -13876,7 +14385,9 @@ export { Prism };
       n.hooks.add("after-tokenize", function (e) {
         n.languages["markup-templating"].tokenizePlaceholders(e, "soy");
       });
-  })(Prism),
+  })(Prism);
+}},
+turtle: { languages: ["turtle", "trig"], requires: [], define(Prism) {
   (Prism.languages.turtle = {
     comment: { pattern: /#.*/, greedy: !0 },
     "multiline-string": {
@@ -13910,7 +14421,9 @@ export { Prism };
     keyword: [/(?:\ba|@prefix|@base)\b|=/, /\b(?:base|graph|prefix)\b/i],
     tag: { pattern: /@[a-z]+(?:-[a-z\d]+)*/i, inside: { punctuation: /@/ } },
   }),
-  (Prism.languages.trig = Prism.languages.turtle),
+  (Prism.languages.trig = Prism.languages.turtle);
+}},
+sparql: { languages: ["sparql", "rq"], requires: ["turtle"], define(Prism) {
   (Prism.languages.sparql = Prism.languages.extend("turtle", {
     boolean: /\b(?:false|true)\b/i,
     variable: { pattern: /[?$]\w+/, greedy: !0 },
@@ -13922,7 +14435,9 @@ export { Prism };
       /\b(?:BASE|GRAPH|PREFIX)\b/i,
     ],
   }),
-  (Prism.languages.rq = Prism.languages.sparql),
+  (Prism.languages.rq = Prism.languages.sparql);
+}},
+"splunk-spl": { languages: ["splunk-spl"], requires: [], define(Prism) {
   (Prism.languages["splunk-spl"] = {
     comment: /`comment\("(?:\\.|[^\\"])*"\)`/,
     string: { pattern: /"(?:\\.|[^\\"])*"/, greedy: !0 },
@@ -13942,7 +14457,9 @@ export { Prism };
     boolean: /\b(?:f|false|t|true)\b/i,
     operator: /[<>=]=?|[-+*/%|]/,
     punctuation: /[()[\],]/,
-  }),
+  });
+}},
+sqf: { languages: ["sqf"], requires: ["clike"], define(Prism) {
   (Prism.languages.sqf = Prism.languages.extend("clike", {
     string: { pattern: /"(?:(?:"")?[^"])*"(?!")|'(?:[^'])*'/, greedy: !0 },
     keyword:
@@ -13972,7 +14489,9 @@ export { Prism };
       },
     },
   }),
-  delete Prism.languages.sqf["class-name"],
+  delete Prism.languages.sqf["class-name"];
+}},
+squirrel: { languages: ["squirrel"], requires: ["clike"], define(Prism) {
   (Prism.languages.squirrel = Prism.languages.extend("clike", {
     comment: [
       Prism.languages.clike.comment[0],
@@ -14004,7 +14523,9 @@ export { Prism };
   Prism.languages.insertBefore("squirrel", "operator", {
     "attribute-punctuation": { pattern: /<\/|\/>/, alias: "important" },
     lambda: { pattern: /@(?=\()/, alias: "operator" },
-  }),
+  });
+}},
+stan: { languages: ["stan"], requires: [], define(Prism) {
   (function (e) {
     var t =
       /\b(?:algebra_solver|algebra_solver_newton|integrate_1d|integrate_ode|integrate_ode_bdf|integrate_ode_rk45|map_rect|ode_(?:adams|bdf|ckrk|rk45)(?:_tol)?|ode_adjoint_tol_ctl|reduce_sum|reduce_sum_static)\b/;
@@ -14054,7 +14575,9 @@ export { Prism };
       punctuation: /[()\[\]{},;]/,
     }),
       (e.languages.stan.constraint.inside.expression.inside = e.languages.stan);
-  })(Prism),
+  })(Prism);
+}},
+stata: { languages: ["stata"], requires: ["java", "mata", "python"], define(Prism) {
   (Prism.languages.stata = {
     comment: [
       { pattern: /(^[ \t]*)\*.*/m, lookbehind: !0, greedy: !0 },
@@ -14113,7 +14636,9 @@ export { Prism };
   }),
   (Prism.languages.stata[
     "string-literal"
-  ].inside.interpolation.inside.expression.inside = Prism.languages.stata),
+  ].inside.interpolation.inside.expression.inside = Prism.languages.stata);
+}},
+iecst: { languages: ["iecst"], requires: [], define(Prism) {
   (Prism.languages.iecst = {
     comment: [
       {
@@ -14142,7 +14667,9 @@ export { Prism };
       /S?R?:?=>?|&&?|\*\*?|<[=>]?|>=?|[-:^/+#]|\b(?:AND|EQ|EXPT|GE|GT|LE|LT|MOD|NE|NOT|OR|XOR)\b/,
     function: /\b[a-z_]\w*(?=\s*\()/i,
     punctuation: /[()[\].,;]/,
-  }),
+  });
+}},
+supercollider: { languages: ["supercollider", "sclang"], requires: [], define(Prism) {
   (Prism.languages.supercollider = {
     comment: {
       pattern:
@@ -14170,7 +14697,9 @@ export { Prism };
       /\.{2,3}|#(?![[{])|&&|[!=]==?|\+>>|\+{1,3}|-[->]|=>|>>|\?\?|@\|?@|\|(?:@|[!=]=)?\||!\?|<[!=>]|\*{1,2}|<{2,3}\*?|[-!%&/<>?@|=`]/,
     punctuation: /[{}()[\].:,;]|#[[{]/,
   }),
-  (Prism.languages.sclang = Prism.languages.supercollider),
+  (Prism.languages.sclang = Prism.languages.supercollider);
+}},
+swift: { languages: ["swift"], requires: [], define(Prism) {
   (Prism.languages.swift = {
     comment: {
       pattern:
@@ -14288,7 +14817,9 @@ export { Prism };
   }),
   Prism.languages.swift["string-literal"].forEach(function (e) {
     e.inside.interpolation.inside = Prism.languages.swift;
-  }),
+  });
+}},
+systemd: { languages: ["systemd"], requires: [], define(Prism) {
   (function (e) {
     var t = { pattern: /^[;#].*/m, greedy: !0 },
       n = /"(?:[^\r\n"\\]|\\(?:[^\r]|\r\n?))*"(?!\S)/.source;
@@ -14332,7 +14863,9 @@ export { Prism };
       },
       punctuation: /=/,
     };
-  })(Prism),
+  })(Prism);
+}},
+"t4-templating": { languages: ["t4-templating"], requires: [], define(Prism) {
   (function (n) {
     function a(e, t, n) {
       return {
@@ -14371,9 +14904,13 @@ export { Prism };
         };
       },
     });
-  })(Prism),
+  })(Prism);
+}},
+"t4-cs": { languages: ["t4-cs", "t4"], requires: ["t4-templating", "xml-doc"], define(Prism) {
   (Prism.languages.t4 = Prism.languages["t4-cs"] =
-    Prism.languages["t4-templating"].createT4("csharp")),
+    Prism.languages["t4-templating"].createT4("csharp"));
+}},
+vbnet: { languages: ["vbnet"], requires: ["basic", "xml-doc"], define(Prism) {
   (Prism.languages.vbnet = Prism.languages.extend("basic", {
     comment: [
       { pattern: /(?:!|REM\b).+/i, inside: { keyword: /^REM/i } },
@@ -14387,9 +14924,13 @@ export { Prism };
     keyword:
       /(?:\b(?:ADDHANDLER|ADDRESSOF|ALIAS|AND|ANDALSO|AS|BEEP|BLOAD|BOOLEAN|BSAVE|BYREF|BYTE|BYVAL|CALL(?: ABSOLUTE)?|CASE|CATCH|CBOOL|CBYTE|CCHAR|CDATE|CDBL|CDEC|CHAIN|CHAR|CHDIR|CINT|CLASS|CLEAR|CLNG|CLOSE|CLS|COBJ|COM|COMMON|CONST|CONTINUE|CSBYTE|CSHORT|CSNG|CSTR|CTYPE|CUINT|CULNG|CUSHORT|DATA|DATE|DECIMAL|DECLARE|DEF(?: FN| SEG|DBL|INT|LNG|SNG|STR)|DEFAULT|DELEGATE|DIM|DIRECTCAST|DO|DOUBLE|ELSE|ELSEIF|END|ENUM|ENVIRON|ERASE|ERROR|EVENT|EXIT|FALSE|FIELD|FILES|FINALLY|FOR(?: EACH)?|FRIEND|FUNCTION|GET|GETTYPE|GETXMLNAMESPACE|GLOBAL|GOSUB|GOTO|HANDLES|IF|IMPLEMENTS|IMPORTS|IN|INHERITS|INPUT|INTEGER|INTERFACE|IOCTL|IS|ISNOT|KEY|KILL|LET|LIB|LIKE|LINE INPUT|LOCATE|LOCK|LONG|LOOP|LSET|ME|MKDIR|MOD|MODULE|MUSTINHERIT|MUSTOVERRIDE|MYBASE|MYCLASS|NAME|NAMESPACE|NARROWING|NEW|NEXT|NOT|NOTHING|NOTINHERITABLE|NOTOVERRIDABLE|OBJECT|OF|OFF|ON(?: COM| ERROR| KEY| TIMER)?|OPEN|OPERATOR|OPTION(?: BASE)?|OPTIONAL|OR|ORELSE|OUT|OVERLOADS|OVERRIDABLE|OVERRIDES|PARAMARRAY|PARTIAL|POKE|PRIVATE|PROPERTY|PROTECTED|PUBLIC|PUT|RAISEEVENT|READ|READONLY|REDIM|REM|REMOVEHANDLER|RESTORE|RESUME|RETURN|RMDIR|RSET|RUN|SBYTE|SELECT(?: CASE)?|SET|SHADOWS|SHARED|SHELL|SHORT|SINGLE|SLEEP|STATIC|STEP|STOP|STRING|STRUCTURE|SUB|SWAP|SYNCLOCK|SYSTEM|THEN|THROW|TIMER|TO|TROFF|TRON|TRUE|TRY|TRYCAST|TYPE|TYPEOF|UINTEGER|ULONG|UNLOCK|UNTIL|USHORT|USING|VIEW PRINT|WAIT|WEND|WHEN|WHILE|WIDENING|WITH|WITHEVENTS|WRITE|WRITEONLY|XOR)|\B(?:#CONST|#ELSE|#ELSEIF|#END|#IF))(?:\$|\b)/i,
     punctuation: /[,;:(){}]/,
-  })),
+  }));
+}},
+"t4-vb": { languages: ["t4-vb"], requires: ["t4-templating", "xml-doc"], define(Prism) {
   (Prism.languages["t4-vb"] =
-    Prism.languages["t4-templating"].createT4("vbnet")),
+    Prism.languages["t4-templating"].createT4("vbnet"));
+}},
+tap: { languages: ["tap"], requires: ["yaml"], define(Prism) {
   (Prism.languages.tap = {
     fail: /not ok[^#{\n\r]*/,
     pass: /ok[^#{\n\r]*/,
@@ -14406,7 +14947,9 @@ export { Prism };
       inside: Prism.languages.yaml,
       alias: "language-yaml",
     },
-  }),
+  });
+}},
+tcl: { languages: ["tcl"], requires: [], define(Prism) {
   (Prism.languages.tcl = {
     comment: { pattern: /(^|[^\\])#.*/, lookbehind: !0 },
     string: { pattern: /"(?:[^"\\\r\n]|\\(?:\r\n|[\s\S]))*"/, greedy: !0 },
@@ -14440,7 +14983,9 @@ export { Prism };
     operator:
       /!=?|\*\*?|==|&&?|\|\|?|<[=<]?|>[=>]?|[-+~\/%?^]|\b(?:eq|in|ne|ni)\b/,
     punctuation: /[{}()\[\]]/,
-  }),
+  });
+}},
+tt2: { languages: ["tt2"], requires: ["clike"], define(Prism) {
   (function (t) {
     (t.languages.tt2 = t.languages.extend("clike", {
       comment: /#.*|\[%#[\s\S]*?%\]/,
@@ -14481,7 +15026,9 @@ export { Prism };
       t.hooks.add("after-tokenize", function (e) {
         t.languages["markup-templating"].tokenizePlaceholders(e, "tt2");
       });
-  })(Prism),
+  })(Prism);
+}},
+toml: { languages: ["toml"], requires: [], define(Prism) {
   (function (e) {
     var t = /(?:[\w-]+|'[^'\n\r]*'|"(?:\\.|[^\\"\r\n])*")/.source;
     function n(e) {
@@ -14527,7 +15074,9 @@ export { Prism };
       boolean: /\b(?:false|true)\b/,
       punctuation: /[.,=[\]{}]/,
     };
-  })(Prism),
+  })(Prism);
+}},
+tremor: { languages: ["tremor", "troy", "trickle"], requires: [], define(Prism) {
   (function (e) {
     e.languages.tremor = {
       comment: {
@@ -14586,7 +15135,9 @@ export { Prism };
     }),
       (e.languages.troy = e.languages.tremor),
       (e.languages.trickle = e.languages.tremor);
-  })(Prism),
+  })(Prism);
+}},
+typoscript: { languages: ["typoscript", "tsconfig"], requires: [], define(Prism) {
   (function (e) {
     var t =
       /\b(?:ACT|ACTIFSUB|CARRAY|CASE|CLEARGIF|COA|COA_INT|CONSTANTS|CONTENT|CUR|EDITPANEL|EFFECT|EXT|FILE|FLUIDTEMPLATE|FORM|FRAME|FRAMESET|GIFBUILDER|GMENU|GMENU_FOLDOUT|GMENU_LAYERS|GP|HMENU|HRULER|HTML|IENV|IFSUB|IMAGE|IMGMENU|IMGMENUITEM|IMGTEXT|IMG_RESOURCE|INCLUDE_TYPOSCRIPT|JSMENU|JSMENUITEM|LLL|LOAD_REGISTER|NO|PAGE|RECORDS|RESTORE_REGISTER|TEMPLATE|TEXT|TMENU|TMENUITEM|TMENU_LAYERS|USER|USER_INT|_GIFBUILDER|global|globalString|globalVar)\b/;
@@ -14634,7 +15185,9 @@ export { Prism };
       operator: /[<>]=?|[!=]=?=?|--?|\+\+?|&&?|\|\|?|[?*/~^%]/,
     }),
       (e.languages.tsconfig = e.languages.typoscript);
-  })(Prism),
+  })(Prism);
+}},
+unrealscript: { languages: ["unrealscript", "uscript", "uc"], requires: [], define(Prism) {
   (Prism.languages.unrealscript = {
     comment: /\/\/.*|\/\*[\s\S]*?\*\//,
     string: {
@@ -14673,7 +15226,9 @@ export { Prism };
       />>|<<|--|\+\+|\*\*|[-+*/~!=<>$@]=?|&&?|\|\|?|\^\^?|[?:%]|\b(?:ClockwiseFrom|Cross|Dot)\b/,
     punctuation: /[()[\]{};,.]/,
   }),
-  (Prism.languages.uc = Prism.languages.uscript = Prism.languages.unrealscript),
+  (Prism.languages.uc = Prism.languages.uscript = Prism.languages.unrealscript);
+}},
+uorazor: { languages: ["uorazor"], requires: [], define(Prism) {
   (Prism.languages.uorazor = {
     "comment-hash": { pattern: /#.*/, alias: "comment", greedy: !0 },
     "comment-slash": { pattern: /\/\/.*/, alias: "comment", greedy: !0 },
@@ -14709,7 +15264,9 @@ export { Prism };
       /[=<>]=?|!=|\*\*?|\/\/?|\?:?|[-+~%|]/,
     ],
     punctuation: /[()\[\]{}:.,]/,
-  }),
+  });
+}},
+v: { languages: ["v"], requires: ["clike"], define(Prism) {
   (function (e) {
     var t = { pattern: /[\s\S]+/, inside: null };
     (e.languages.v = e.languages.extend("clike", {
@@ -14775,7 +15332,9 @@ export { Prism };
           },
         },
       });
-  })(Prism),
+  })(Prism);
+}},
+vala: { languages: ["vala"], requires: ["clike"], define(Prism) {
   (Prism.languages.vala = Prism.languages.extend("clike", {
     "class-name": [
       {
@@ -14843,7 +15402,9 @@ export { Prism };
         "regex-flags": /^[a-z]+$/,
       },
     },
-  }),
+  });
+}},
+velocity: { languages: ["velocity"], requires: ["markup"], define(Prism) {
   (function (e) {
     e.languages.velocity = e.languages.extend("markup", {});
     var t = {
@@ -14904,7 +15465,9 @@ export { Prism };
       }),
       (e.languages.velocity.tag.inside["attr-value"].inside.rest =
         e.languages.velocity);
-  })(Prism),
+  })(Prism);
+}},
+verilog: { languages: ["verilog"], requires: [], define(Prism) {
   (Prism.languages.verilog = {
     comment: { pattern: /\/\/.*|\/\*[\s\S]*?\*\//, greedy: !0 },
     string: { pattern: /"(?:\\(?:\r\n|[\s\S])|[^"\\\r\n])*"/, greedy: !0 },
@@ -14918,7 +15481,9 @@ export { Prism };
       /\B##?\d+|(?:\b\d+)?'[odbh] ?[\da-fzx_?]+|\b(?:\d*[._])?\d+(?:e[-+]?\d+)?/i,
     operator: /[-+{}^~%*\/?=!<>&|]+/,
     punctuation: /[[\];(),.:]/,
-  }),
+  });
+}},
+vhdl: { languages: ["vhdl"], requires: [], define(Prism) {
   (Prism.languages.vhdl = {
     comment: /--.+/,
     "vhdl-vectors": {
@@ -14936,7 +15501,9 @@ export { Prism };
     operator:
       /[<>]=?|:=|[-+*/&=]|\b(?:abs|and|mod|nand|nor|not|or|rem|rol|ror|sla|sll|sra|srl|xnor|xor)\b/i,
     punctuation: /[{}[\];(),.:]/,
-  }),
+  });
+}},
+vim: { languages: ["vim"], requires: [], define(Prism) {
   (Prism.languages.vim = {
     string: /"(?:[^"\\\r\n]|\\.)*"|'(?:[^'\r\n]|'')*'/,
     comment: /".*/,
@@ -14949,7 +15516,9 @@ export { Prism };
     operator:
       /\|\||&&|[-+.]=?|[=!](?:[=~][#?]?)?|[<>]=?[#?]?|[*\/%?]|\b(?:is(?:not)?)\b/,
     punctuation: /[{}[\](),;:]/,
-  }),
+  });
+}},
+"visual-basic": { languages: ["visual-basic", "vb", "vba"], requires: [], define(Prism) {
   (Prism.languages["visual-basic"] = {
     comment: {
       pattern: /(?:['‘’]|REM\b)(?:[^\r\n_]|_(?:\r\n?|\n)?)*/i,
@@ -14976,7 +15545,9 @@ export { Prism };
     punctuation: /[{}().,:?]/,
   }),
   (Prism.languages.vb = Prism.languages["visual-basic"]),
-  (Prism.languages.vba = Prism.languages["visual-basic"]),
+  (Prism.languages.vba = Prism.languages["visual-basic"]);
+}},
+warpscript: { languages: ["warpscript"], requires: [], define(Prism) {
   (Prism.languages.warpscript = {
     comment: /#.*|\/\/.*|\/\*[\s\S]*?\*\//,
     string: {
@@ -14994,7 +15565,9 @@ export { Prism };
     punctuation: /<%|%>|[{}[\]()]/,
     operator:
       /==|&&?|\|\|?|\*\*?|>>>?|<<|[<>!~]=?|[-/%^]|\+!?|\b(?:AND|NOT|OR)\b/,
-  }),
+  });
+}},
+wasm: { languages: ["wasm"], requires: [], define(Prism) {
   (Prism.languages.wasm = {
     comment: [/\(;[\s\S]*?;\)/, { pattern: /;;.*/, greedy: !0 }],
     string: { pattern: /"(?:\\[\s\S]|[^"\\])*"/, greedy: !0 },
@@ -15011,7 +15584,9 @@ export { Prism };
     number:
       /[+-]?\b(?:\d(?:_?\d)*(?:\.\d(?:_?\d)*)?(?:[eE][+-]?\d(?:_?\d)*)?|0x[\da-fA-F](?:_?[\da-fA-F])*(?:\.[\da-fA-F](?:_?[\da-fA-D])*)?(?:[pP][+-]?\d(?:_?\d)*)?)\b|\binf\b|\bnan(?::0x[\da-fA-F](?:_?[\da-fA-D])*)?\b/,
     punctuation: /[()]/,
-  }),
+  });
+}},
+"web-idl": { languages: ["web-idl", "webidl"], requires: [], define(Prism) {
   (function (e) {
     var t,
       n = /(?:\B-|\b_|\b)[A-Za-z][\w-]*(?![\w-])/.source,
@@ -15104,7 +15679,9 @@ export { Prism };
     e.languages["web-idl"]))
       "class-name" !== t && (r[t] = e.languages["web-idl"][t]);
     e.languages.webidl = e.languages["web-idl"];
-  })(Prism),
+  })(Prism);
+}},
+wgsl: { languages: ["wgsl"], requires: [], define(Prism) {
   (Prism.languages.wgsl = {
     comment: { pattern: /\/\/.*|\/\*[\s\S]*?(?:\*\/|$)/, greedy: !0 },
     "builtin-attribute": {
@@ -15163,7 +15740,9 @@ export { Prism };
       { pattern: /->/ },
     ],
     punctuation: /[@(){}[\],;<>:.]/,
-  }),
+  });
+}},
+wiki: { languages: ["wiki"], requires: ["markup"], define(Prism) {
   (Prism.languages.wiki = Prism.languages.extend("markup", {
     "block-comment": {
       pattern: /(^|[^\\])\/\*[\s\S]*?\*\//,
@@ -15214,7 +15793,9 @@ export { Prism };
         },
       },
     },
-  }),
+  });
+}},
+wolfram: { languages: ["wolfram", "mathematica", "wl", "nb"], requires: [], define(Prism) {
   (Prism.languages.wolfram = {
     comment: /\(\*(?:\(\*(?:[^*]|\*(?!\)))*\*\)|(?!\(\*)[\s\S])*?\*\)/,
     string: { pattern: /"(?:\\.|[^"\\\r\n])*"/, greedy: !0 },
@@ -15232,7 +15813,9 @@ export { Prism };
   }),
   (Prism.languages.mathematica = Prism.languages.wolfram),
   (Prism.languages.wl = Prism.languages.wolfram),
-  (Prism.languages.nb = Prism.languages.wolfram),
+  (Prism.languages.nb = Prism.languages.wolfram);
+}},
+wren: { languages: ["wren"], requires: [], define(Prism) {
   (Prism.languages.wren = {
     comment: [
       {
@@ -15288,7 +15871,9 @@ export { Prism };
       },
       string: /[\s\S]+/,
     },
-  }),
+  });
+}},
+xeora: { languages: ["xeora", "xeoracube"], requires: ["markup"], define(Prism) {
   (function (e) {
     (e.languages.xeora = e.languages.extend("markup", {
       constant: {
@@ -15367,7 +15952,9 @@ export { Prism };
         e.languages.xeora["function-block"],
       ),
       (e.languages.xeoracube = e.languages.xeora);
-  })(Prism),
+  })(Prism);
+}},
+"xml-doc": { languages: [], requires: ["markup", "csharp", "fsharp", "vbnet"], define(Prism) {
   (function (n) {
     function e(e, t) {
       n.languages[e] &&
@@ -15387,7 +15974,9 @@ export { Prism };
         inside: { tag: t },
       };
     e("csharp", a), e("fsharp", a), e("vbnet", t);
-  })(Prism),
+  })(Prism);
+}},
+xojo: { languages: ["xojo"], requires: [], define(Prism) {
   (Prism.languages.xojo = {
     comment: { pattern: /(?:'|\/\/|Rem\b).+/i, greedy: !0 },
     string: { pattern: /"(?:""|[^"])*"/, greedy: !0 },
@@ -15401,7 +15990,9 @@ export { Prism };
     operator:
       /<[=>]?|>=?|[+\-*\/\\^=]|\b(?:AddressOf|And|Ctype|IsA?|Mod|New|Not|Or|WeakAddressOf|Xor)\b/i,
     punctuation: /[.,;:()]/,
-  }),
+  });
+}},
+xquery: { languages: ["xquery"], requires: ["markup"], define(Prism) {
   (function (i) {
     (i.languages.xquery = i.languages.extend("markup", {
       "xquery-comment": {
@@ -15519,7 +16110,9 @@ export { Prism };
     i.hooks.add("after-tokenize", function (e) {
       "xquery" === e.language && o(e.tokens);
     });
-  })(Prism),
+  })(Prism);
+}},
+yang: { languages: ["yang"], requires: [], define(Prism) {
   (Prism.languages.yang = {
     comment: /\/\*[\s\S]*?\*\/|\/\/.*/,
     string: { pattern: /"(?:[^\\"]|\\.)*"|'[^']*'/, greedy: !0 },
@@ -15528,7 +16121,9 @@ export { Prism };
     boolean: /\b(?:false|true)\b/,
     operator: /\+/,
     punctuation: /[{};:]/,
-  }),
+  });
+}},
+zig: { languages: ["zig"], requires: [], define(Prism) {
   (function (t) {
     function e(e) {
       return function () {
@@ -15616,3 +16211,5 @@ export { Prism };
         null === e.inside && (e.inside = t.languages.zig);
       });
   })(Prism);
+}},
+};

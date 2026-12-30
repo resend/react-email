@@ -48,8 +48,12 @@ export function getLintingSources(
 }
 
 export async function* loadLintingRowsFrom(sources: LintingSource<unknown>[]) {
-  for await (const source of sources) {
-    const stream = await source.getStream();
+  const streams = sources.map((source) => source.getStream());
+  for (const stream of streams) {
+    stream.catch(() => undefined);
+  }
+  for (const [index, source] of sources.entries()) {
+    const stream = await streams[index]!;
     for await (const value of loadStream(stream)) {
       const row = source.mapValue(value);
       if (row) {
