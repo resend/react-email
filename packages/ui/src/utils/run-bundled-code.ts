@@ -103,12 +103,12 @@ export async function runBundledCode(
     specifier: string,
   ) => Record<string, unknown> | undefined = () => undefined,
 ): Promise<Result<object, unknown>> {
-  const createProvidedModule = (specifier: string) => {
+  const createProvidedModule = async (specifier: string) => {
     const providedModule = resolveModule(specifier);
     if (providedModule === undefined) return undefined;
 
     const exportKeys = Object.keys(providedModule);
-    return new vm.SyntheticModule(
+    const syntheticModule = new vm.SyntheticModule(
       exportKeys,
       function () {
         for (const key of exportKeys) {
@@ -117,6 +117,20 @@ export async function runBundledCode(
       },
       { context, identifier: specifier },
     );
+    await syntheticModule.link(() => syntheticModule);
+    await syntheticModule.evaluate();
+    return syntheticModule;
+  };
+
+  const providedModules = new Map<
+    string,
+    ReturnType<typeof createProvidedModule>
+  >();
+  const getProvidedModule = (specifier: string) => {
+    const providedModule =
+      providedModules.get(specifier) ?? createProvidedModule(specifier);
+    providedModules.set(specifier, providedModule);
+    return providedModule;
   };
 
   try {
@@ -124,12 +138,10 @@ export async function runBundledCode(
       context,
       identifier: filename,
       importModuleDynamically: async (specifier) => {
-        const providedModule = createProvidedModule(specifier);
+        const providedModule = await getProvidedModule(specifier);
         if (providedModule === undefined) {
           throw new Error(`Cannot dynamically import "${specifier}"`);
         }
-        await providedModule.link(() => providedModule);
-        await providedModule.evaluate();
         return providedModule;
       },
       initializeImportMeta(meta) {
@@ -141,7 +153,7 @@ export async function runBundledCode(
       },
     });
     await module.link(async (specifier, _referencingModule, extra) => {
-      const providedModule = createProvidedModule(specifier);
+      const providedModule = await getProvidedModule(specifier);
       if (providedModule) return providedModule;
 
       let m = specifier;

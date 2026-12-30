@@ -69,7 +69,7 @@ describe('renderWithSharedModules()', { timeout: 30_000 }, () => {
       import plugin from 'tailwindcss/plugin';
       const required = require('react');
       const requiredPlugin = require('tailwindcss/plugin');
-      const Email = ({ dynamicVersion, dynamicPlugin }) => (
+      const Email = ({ dynamicVersion, dynamicPlugin, sameNamespaces }) => (
         <p>{JSON.stringify([
           React === required,
           React.useState === ReactNamespace.useState,
@@ -77,11 +77,15 @@ describe('renderWithSharedModules()', { timeout: 30_000 }, () => {
           typeof plugin,
           typeof requiredPlugin,
           dynamicPlugin === plugin,
+          sameNamespaces,
         ])}</p>
       );
       Email.PreviewProps = {
         dynamicVersion: (await import('react')).version,
         dynamicPlugin: (await import('tailwindcss/plugin')).default,
+        sameNamespaces:
+          (await import('tailwindcss/plugin')) ===
+          (await import('tailwindcss/plugin')),
       };
       export default Email;`,
     );
@@ -94,6 +98,7 @@ describe('renderWithSharedModules()', { timeout: 30_000 }, () => {
       true,
       'function',
       'function',
+      true,
       true,
     ]);
   });
