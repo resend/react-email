@@ -1,5 +1,7 @@
 function camelToKebabCase(str: string): string {
-  return str.replace(/([a-z0-9])([A-Z])/g, '$1-$2').toLowerCase();
+  return str
+    .replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`)
+    .replace(/^ms-/, '-ms-');
 }
 
 function escapeQuotes(value: unknown) {
