@@ -256,7 +256,7 @@ export const renderEmailByPath = async (
     return renderingResult;
   };
 
-  const rendered = await getUserEsbuildPlugins()
+  const sharedRenderingResult = await getUserEsbuildPlugins()
     .then((plugins) =>
       renderWithSharedModules(
         emailPath,
@@ -265,9 +265,10 @@ export const renderEmailByPath = async (
         previewPropsOverride,
       ),
     )
+    .then(finishRendering)
     .catch(() => undefined);
-  if (rendered) {
-    return finishRendering(rendered);
+  if (sharedRenderingResult) {
+    return sharedRenderingResult;
   }
 
   const timeBeforeEmailBundled = performance.now();
