@@ -30,3 +30,6 @@ jobs:
         run: pnpm install --frozen-lockfile --prefer-offline
       - name: Run Typecheck
         run: pnpm typecheck
+        env:
+          TURBO_TOKEN: ${{ (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && secrets.TURBO_TOKEN || '' }}
+          TURBO_TEAM: ${{ (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && secrets.TURBO_TEAM || '' }}
