@@ -69,7 +69,7 @@ const voidElements = new Set(
 );
 
 const unsupportedElements = new Set(
-  'foreignobject iframe listing math plaintext script template textarea xmp'.split(
+  'constructor foreignobject iframe listing math plaintext script template textarea xmp'.split(
     ' ',
   ),
 );
@@ -78,7 +78,7 @@ const closedByParentElements = new Set(
   'dd li optgroup option p rb rp rt rtc tbody td tfoot th tr'.split(' '),
 );
 
-const closedByChildElements: Record<string, Set<string>> = Object.fromEntries(
+const closedByChildElements = new Map(
   Object.entries({
     dd: 'dd dt',
     dt: 'dd dt',
@@ -96,51 +96,53 @@ const closedByChildElements: Record<string, Set<string>> = Object.fromEntries(
     th: 'td th',
     thead: 'tbody tfoot',
     tr: 'tr',
-  }).map(([name, children]) => [name, new Set(children.split(' '))]),
+  }).map(([name, children]): [string, Set<string>] => [
+    name,
+    new Set(children.split(' ')),
+  ]),
 );
 
-const elementsByCaseInsensitiveAttribute: Record<string, string[]> =
-  Object.fromEntries(
-    Object.entries({
-      accesskey: '*',
-      autocomplete: 'form input select textarea',
-      autofocus: '*',
-      autoplay: 'audio video',
-      bgcolor: 'body table td th tr',
-      cellpadding: 'table',
-      cellspacing: 'table',
-      charset: 'a link meta script',
-      colspan: 'td th',
-      contenteditable: '*',
-      crossorigin: 'audio img link script video',
-      datetime: 'del ins time',
-      enctype: 'form',
-      fetchpriority: 'img link script',
-      formaction: 'button input',
-      hreflang: 'a area link',
-      imagesizes: 'link',
-      imagesrcset: 'link',
-      inputmode: '*',
-      itemid: '*',
-      itemprop: '*',
-      itemref: '*',
-      itemscope: '*',
-      itemtype: '*',
-      maxlength: 'input textarea',
-      minlength: 'input textarea',
-      novalidate: 'form',
-      nowrap: 'td th',
-      playsinline: 'video',
-      readonly: 'input textarea',
-      referrerpolicy: 'a area iframe img link script',
-      rowspan: 'td th',
-      spellcheck: '*',
-      srcset: 'img source',
-      tabindex: '*',
-      usemap: 'img input object',
-      valign: 'col colgroup tbody td tfoot th thead tr',
-    }).map(([name, elements]) => [name, elements.split(' ')]),
-  );
+const elementsByCaseInsensitiveAttribute = new Map(
+  Object.entries({
+    accesskey: '*',
+    autocomplete: 'form input select textarea',
+    autofocus: '*',
+    autoplay: 'audio video',
+    bgcolor: 'body table td th tr',
+    cellpadding: 'table',
+    cellspacing: 'table',
+    charset: 'a link meta script',
+    colspan: 'td th',
+    contenteditable: '*',
+    crossorigin: 'audio img link script video',
+    datetime: 'del ins time',
+    enctype: 'form',
+    fetchpriority: 'img link script',
+    formaction: 'button input',
+    hreflang: 'a area link',
+    imagesizes: 'link',
+    imagesrcset: 'link',
+    inputmode: '*',
+    itemid: '*',
+    itemprop: '*',
+    itemref: '*',
+    itemscope: '*',
+    itemtype: '*',
+    maxlength: 'input textarea',
+    minlength: 'input textarea',
+    novalidate: 'form',
+    nowrap: 'td th',
+    playsinline: 'video',
+    readonly: 'input textarea',
+    referrerpolicy: 'a area iframe img link script',
+    rowspan: 'td th',
+    spellcheck: '*',
+    srcset: 'img source',
+    tabindex: '*',
+    usemap: 'img input object',
+    valign: 'col colgroup tbody td tfoot th thead tr',
+  }).map(([name, elements]): [string, string[]] => [name, elements.split(' ')]),
+);
 
 const elementsWithKnownAttributes = new Set(
   'a applet area audio base basefont blockquote body br button canvas caption col colgroup data del details dialog dir div dl embed fieldset font form frame frameset h1 h2 h3 h4 h5 h6 head hr html iframe img input ins isindex label legend li link map menu meta meter object ol optgroup option output p param pre progress q script select slot source style table tbody td template textarea tfoot th thead time tr track ul video'.split(
@@ -151,7 +153,7 @@ const elementsWithKnownAttributes = new Set(
 const unsupportedEntity =
   /&(?:#(?!\d{1,6};|x[\da-fA-F]{1,5};)|(?!(?:amp|apos|bull|cent|copy|deg|euro|gt|hellip|laquo|ldquo|lsaquo|lsquo|lt|mdash|middot|nbsp|ndash|pound|quot|raquo|rdquo|reg|rsaquo|rsquo|sect|shy|times|trade|yen|zwj|zwnj);)[a-zA-Z\d]*;)/;
 
-const docType = /<!doctype\s+([^>]*[^>\s])\s*>/iy;
+const docType = /<!doctype\s([^>]*)>/iy;
 const openTagStart = /<([a-zA-Z][\w-]*)(?::([a-zA-Z][\w-]*))?(?=[\s/>])/y;
 const attribute =
   /\s+([a-zA-Z_][\w.-]*(?::[a-zA-Z_][\w.-]*)?)(?:="([^"]*)"|='([^']*)'|(?=[\s/>]))/y;
@@ -185,7 +187,7 @@ function countLeadingWhitespace(text: string) {
   return count;
 }
 
-function countTrailingWhitespace(text: string) {
+export function countTrailingWhitespace(text: string) {
   let count = 0;
   while (count < text.length && isWhitespaceAt(text, text.length - 1 - count)) {
     count++;
@@ -206,7 +208,7 @@ function getAttributeName(name: string, element: HtmlNode) {
     return name;
   }
   const lowercased = name.toLowerCase();
-  const elements = elementsByCaseInsensitiveAttribute[lowercased];
+  const elements = elementsByCaseInsensitiveAttribute.get(lowercased);
   if (elements === undefined || element.fullName !== element.name) {
     throw new UnsupportedHtmlError();
   }
@@ -263,7 +265,7 @@ function parseOpenTag(source: string, position: number, parent: HtmlNode) {
   ) {
     throw new UnsupportedHtmlError();
   }
-  if (closedByChildElements[parent.fullName]?.has(fullName)) {
+  if (closedByChildElements.get(parent.fullName)?.has(fullName)) {
     throw new UnsupportedHtmlError();
   }
 
@@ -426,12 +428,17 @@ function parseChildren(
       position = commentEnd + 3;
     } else if (source.charCodeAt(position + 1) === 33) {
       const match = matchAt(docType, source, position);
-      if (match === null || /[^\t\n\f\r ]/.test(source.slice(0, position))) {
+      const value = match?.[1].trim();
+      if (
+        match === null ||
+        !value ||
+        /[^\t\n\f\r ]/.test(source.slice(0, position))
+      ) {
         throw new UnsupportedHtmlError();
       }
       position = docType.lastIndex;
       node = new HtmlNode('docType', match.index, position);
-      node.value = match[1];
+      node.value = value;
     } else if (source.charCodeAt(position + 1) === 47) {
       const match = matchAt(closeTag, source, position);
       if (match === null) {

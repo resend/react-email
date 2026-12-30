@@ -54,6 +54,8 @@ const unsupported: Record<string, string> = {
   scripts: '<script>a()</script>',
   textareas: '<textarea>\n a</textarea>',
   'responsive images': '<img srcset="a.png 1x, b.png 2x"/>',
+  'elements prettier rejects by name':
+    '<div><constructor>x</constructor></div>',
   'unquoted attributes': '<p id=a>x</p>',
   'unclosed elements': '<div><p>a</div>',
   'implicitly closed elements': '<p>a<p>b</p>',
@@ -103,6 +105,23 @@ describe('formatHtml', () => {
 
     expect(formatHtml(html)).toBeDefined();
     expect(await pretty(html)).toBe(await prettyWithPrettier(html));
+  });
+
+  it.each([
+    ['a doctype', (spaces: string) => `<!DOCTYPE html${spaces}x><p>x</p>`],
+    ['an unclosed doctype', (spaces: string) => `<!DOCTYPE ${spaces}<p>x</p>`],
+    ['a style', (spaces: string) => `<style>a${spaces}b</style>`],
+    ['an attribute', (spaces: string) => `<p class="a${spaces}b">x</p>`],
+    [
+      'a conditional comment',
+      (spaces: string) => `<!--[if mso]>a<!${spaces}[endif]-->`,
+    ],
+  ])('handles very long whitespace in %s without slowing down', async (_, create) => {
+    const html = create(' '.repeat(200_000));
+
+    expect(await pretty(html).catch((error) => error.message)).toBe(
+      await prettyWithPrettier(html).catch((error) => error.message),
+    );
   });
 
   it('keeps matching prettier wherever the text around an element wraps', async () => {

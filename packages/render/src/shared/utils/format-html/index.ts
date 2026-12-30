@@ -16,6 +16,7 @@ import {
 } from './doc';
 import {
   type Attribute,
+  countTrailingWhitespace,
   type HtmlNode,
   parseHtml,
   UnsupportedHtmlError,
@@ -603,7 +604,7 @@ function isDanglingSpaceSensitive(node: HtmlNode) {
 
 function dedent(text: string) {
   const trimmed = text
-    .replace(/[\t\n\f\r ]+$/, '')
+    .slice(0, text.length - countTrailingWhitespace(text))
     .replace(/^[\t\f\r ]*\n/, '');
   const textLines = trimmed.split('\n');
   let smallest = Number.POSITIVE_INFINITY;

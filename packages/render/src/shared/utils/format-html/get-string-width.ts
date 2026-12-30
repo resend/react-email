@@ -11,12 +11,13 @@ const wide =
 
 const emojiBeforeJoiner = /\p{Emoji}\uFE0F?\u200D/u;
 
+const qualifiedEmojiSource = '\\p{RGI_Emoji}';
 let qualifiedEmoji: RegExp | null | undefined;
 
 function getQualifiedEmojiPattern() {
   if (qualifiedEmoji === undefined) {
     try {
-      qualifiedEmoji = /\p{RGI_Emoji}/gv;
+      qualifiedEmoji = new RegExp(qualifiedEmojiSource, 'gv');
     } catch {
       qualifiedEmoji = null;
     }
