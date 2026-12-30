@@ -8,10 +8,14 @@ import { EDITOR_THEMES } from './themes';
 
 describe('theme styles of a document', () => {
   let editor: Editor;
+  const otherEditors: Editor[] = [];
 
   afterEach(() => {
     vi.restoreAllMocks();
     editor.destroy();
+    for (const other of otherEditors.splice(0)) {
+      other.destroy();
+    }
   });
 
   function createEditor(paragraphs: number) {
@@ -85,6 +89,7 @@ describe('theme styles of a document', () => {
     editor = open('basic');
     const sameTheme = open('basic');
     const otherTheme = open('minimal');
+    otherEditors.push(sameTheme, otherTheme);
 
     const basic = await exportOf(editor);
     const minimal = await exportOf(otherTheme);
@@ -102,9 +107,6 @@ describe('theme styles of a document', () => {
     expect(second).toContain('color:#15803d');
     expect(second).not.toContain('color:#c2410c');
     expect(third).toBe(minimal);
-
-    sameTheme.destroy();
-    otherTheme.destroy();
   });
 
   it('does the same theme work however long the document is', async () => {
