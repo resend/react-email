@@ -1,7 +1,10 @@
 import { existsSync, promises as fs, statSync } from 'node:fs';
 import path from 'node:path';
 import type { EventName } from 'chokidar/handler.js';
-import { getImportedModules } from './get-imported-modules.js';
+import {
+  getImportedModules,
+  type ImportedModules,
+} from './get-imported-modules.js';
 import {
   resolveAliasedDirectoryPrefix,
   resolvePathAliases,
@@ -45,6 +48,27 @@ const isJavascriptModule = (filePath: string) => {
   const extensionName = path.extname(filePath);
 
   return javascriptExtensions.includes(extensionName);
+};
+
+const readImportedModules = async (
+  filePath: string,
+): Promise<ImportedModules | undefined> => {
+  if (!isJavascriptModule(filePath)) {
+    return { staticImports: [], dynamicImportPrefixes: [] };
+  }
+
+  try {
+    return getImportedModules(await fs.readFile(filePath, 'utf8'));
+  } catch (exception) {
+    const code = (exception as { code?: unknown } | null)?.code;
+    if (code !== 'ENOENT' && code !== 'BABEL_PARSER_SYNTAX_ERROR') {
+      console.warn(
+        `Could not read the imports of ${filePath}. Changes to the files it imports will not refresh the preview.`,
+        exception,
+      );
+    }
+    return undefined;
+  }
 };
 
 const checkFileExtensionsUntilItExists = (
@@ -147,11 +171,14 @@ export const createDependencyGraph = async (directory: string) => {
     ]),
   );
 
+  const modulesWithMissingDependencies = new Set<string>();
+
   const getDependencyPaths = async (filePath: string) => {
-    const contents = await fs.readFile(filePath, 'utf8');
-    const imports = isJavascriptModule(filePath)
-      ? getImportedModules(contents)
-      : { staticImports: [], dynamicImportPrefixes: [] };
+    const imports = await readImportedModules(filePath);
+    if (imports === undefined) return undefined;
+
+    let hasMissingDependency = false;
+
     const importedPaths = isJavascriptModule(filePath)
       ? resolvePathAliases(imports.staticImports, path.dirname(filePath))
       : [];
@@ -166,7 +193,7 @@ export const createDependencyGraph = async (directory: string) => {
           e.g. path.isAbsolute('react-dom/server') will return false, but for our purposes this
           path is not a relative one.
         */
-        if (isModulePath || path.isAbsolute(dependencyPath)) {
+        if (isModulePath && !path.isAbsolute(dependencyPath)) {
           return dependencyPath;
         }
 
@@ -195,6 +222,7 @@ export const createDependencyGraph = async (directory: string) => {
           if (pathWithExtension) {
             pathToDependencyFromDirectory = pathWithExtension;
           } else {
+            hasMissingDependency = true;
             console.warn(
               `Could not find index file for directory at ${pathToDependencyFromDirectory}. This is probably going to cause issues with both hot reloading and your code.`,
             );
@@ -222,6 +250,7 @@ export const createDependencyGraph = async (directory: string) => {
         if (pathWithEnsuredExtension) {
           pathToDependencyFromDirectory = pathWithEnsuredExtension;
         } else {
+          hasMissingDependency = true;
           console.warn(
             `Could not find file at ${pathToDependencyFromDirectory}`,
           );
@@ -254,6 +283,7 @@ export const createDependencyGraph = async (directory: string) => {
       dependencyPaths: nonNodeModuleImportPathsRelativeToDirectory,
       moduleDependencies,
       dynamicDependencyDirectories,
+      hasMissingDependency,
     };
   };
 
@@ -268,11 +298,20 @@ export const createDependencyGraph = async (directory: string) => {
       };
     }
 
+    const dependencies = await getDependencyPaths(moduleFilePath);
+    if (dependencies === undefined) return;
+
     const {
       moduleDependencies,
       dependencyPaths: newDependencyPaths,
       dynamicDependencyDirectories: newDynamicDependencyDirectories,
-    } = await getDependencyPaths(moduleFilePath);
+    } = dependencies;
+
+    if (dependencies.hasMissingDependency) {
+      modulesWithMissingDependencies.add(moduleFilePath);
+    } else {
+      modulesWithMissingDependencies.delete(moduleFilePath);
+    }
 
     graph[moduleFilePath].moduleDependencies = moduleDependencies;
     graph[moduleFilePath].dynamicDependencyDirectories =
@@ -322,7 +361,14 @@ export const createDependencyGraph = async (directory: string) => {
     await updateModuleDependenciesInGraph(filePath);
   }
 
+  const updateModulesWithMissingDependencies = async () => {
+    for (const modulePath of [...modulesWithMissingDependencies]) {
+      await updateModuleDependenciesInGraph(modulePath);
+    }
+  };
+
   const removeModuleFromGraph = (filePath: string) => {
+    modulesWithMissingDependencies.delete(filePath);
     const module = graph[filePath];
     if (module) {
       for (const dependencyPath of module.dependencyPaths) {
@@ -351,6 +397,7 @@ export const createDependencyGraph = async (directory: string) => {
           if (isJavascriptModule(pathToModified)) {
             await updateModuleDependenciesInGraph(pathToModified);
           }
+          await updateModulesWithMissingDependencies();
           break;
         case 'addDir': {
           const filesInsideAddedDirectory =
@@ -360,6 +407,7 @@ export const createDependencyGraph = async (directory: string) => {
           for await (const filePath of modulesInsideAddedDirectory) {
             await updateModuleDependenciesInGraph(filePath);
           }
+          await updateModulesWithMissingDependencies();
           break;
         }
         case 'unlink':

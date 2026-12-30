@@ -1,4 +1,5 @@
 import { existsSync, promises as fs } from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import {
   createDependencyGraph,
@@ -304,6 +305,215 @@ describe('createDependencyGraph() with dynamic imports', () => {
     expect(
       resolveDependentsOf(path.join(localesDirectory, 'tr', 'common.json')),
     ).toEqual([templatePath]);
+  });
+});
+
+describe('createDependencyGraph() with modules it cannot read or parse', () => {
+  let directory: string;
+
+  beforeEach(async () => {
+    directory = await fs.realpath(
+      await fs.mkdtemp(path.join(os.tmpdir(), 'dependency-graph-')),
+    );
+    await fs.writeFile(
+      path.join(directory, 'component.tsx'),
+      'export const Component = () => <p>component</p>;',
+    );
+    await fs.writeFile(
+      path.join(directory, 'valid.tsx'),
+      "import { Component } from './component';\nexport default () => <Component />;",
+    );
+  });
+
+  afterEach(async () => {
+    vi.restoreAllMocks();
+    await fs.rm(directory, { recursive: true, force: true });
+  });
+
+  it('builds the graph when a module has a syntax error', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    await fs.writeFile(
+      path.join(directory, 'broken.tsx'),
+      'export default function Email() {\n  return <p>hello;\n}\n',
+    );
+
+    const [graph, , { resolveDependentsOf }] =
+      await createDependencyGraph(directory);
+
+    expect(graph[path.join(directory, 'broken.tsx')]?.dependencyPaths).toEqual(
+      [],
+    );
+    expect(warn).not.toHaveBeenCalled();
+    expect(resolveDependentsOf(path.join(directory, 'component.tsx'))).toEqual([
+      path.join(directory, 'valid.tsx'),
+    ]);
+  });
+
+  it('builds the graph when a module imports a file that does not exist', async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    await fs.writeFile(
+      path.join(directory, 'broken.tsx'),
+      "import { Footer } from './footer';\nimport { Header } from './header.js';\nimport data from './data.json';\nexport default () => <Header><Footer data={data} /></Header>;",
+    );
+
+    const [, , { resolveDependentsOf }] =
+      await createDependencyGraph(directory);
+
+    expect(resolveDependentsOf(path.join(directory, 'component.tsx'))).toEqual([
+      path.join(directory, 'valid.tsx'),
+    ]);
+  });
+
+  it('keeps the dependencies of a module that changes to a syntax error', async () => {
+    const [, updateDependencyGraph, { resolveDependentsOf }] =
+      await createDependencyGraph(directory);
+
+    await fs.writeFile(
+      path.join(directory, 'valid.tsx'),
+      "import { Component } from './component';\nexport default () => <Component>;",
+    );
+    await updateDependencyGraph('change', path.join(directory, 'valid.tsx'));
+
+    expect(resolveDependentsOf(path.join(directory, 'component.tsx'))).toEqual([
+      path.join(directory, 'valid.tsx'),
+    ]);
+  });
+
+  it('drops the old dependencies of a module that changes to import a file that does not exist', async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const [, updateDependencyGraph, { resolveDependentsOf }] =
+      await createDependencyGraph(directory);
+
+    await fs.writeFile(
+      path.join(directory, 'valid.tsx'),
+      "import { Footer } from './footer';\nimport { Header } from './header.js';\nexport default () => <Header><Footer /></Header>;",
+    );
+    await updateDependencyGraph('change', path.join(directory, 'valid.tsx'));
+
+    expect(resolveDependentsOf(path.join(directory, 'component.tsx'))).toEqual(
+      [],
+    );
+  });
+
+  it('links a module to an imported file that is created later', async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    await fs.writeFile(
+      path.join(directory, 'broken.tsx'),
+      "import { Footer } from './footer';\nexport default () => <Footer />;",
+    );
+    const [, updateDependencyGraph, { resolveDependentsOf }] =
+      await createDependencyGraph(directory);
+
+    await fs.writeFile(
+      path.join(directory, 'footer.tsx'),
+      'export const Footer = () => <p>footer</p>;',
+    );
+    await updateDependencyGraph('add', path.join(directory, 'footer.tsx'));
+
+    expect(resolveDependentsOf(path.join(directory, 'footer.tsx'))).toEqual([
+      path.join(directory, 'broken.tsx'),
+    ]);
+  });
+
+  it('links a module to the index file that is created later in an imported directory', async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    await fs.mkdir(path.join(directory, 'parts'));
+    await fs.writeFile(
+      path.join(directory, 'broken.tsx'),
+      "import { Footer } from './parts';\nexport default () => <Footer />;",
+    );
+    const [, updateDependencyGraph, { resolveDependentsOf }] =
+      await createDependencyGraph(directory);
+
+    await fs.writeFile(
+      path.join(directory, 'parts', 'index.tsx'),
+      'export const Footer = () => <p>footer</p>;',
+    );
+    await updateDependencyGraph(
+      'add',
+      path.join(directory, 'parts', 'index.tsx'),
+    );
+
+    expect(
+      resolveDependentsOf(path.join(directory, 'parts', 'index.tsx')),
+    ).toEqual([path.join(directory, 'broken.tsx')]);
+  });
+
+  it('links a module to a file imported by an absolute path that is created later', async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    await fs.writeFile(
+      path.join(directory, 'broken.tsx'),
+      `import { Footer } from ${JSON.stringify(path.join(directory, 'footer'))};\nexport default () => <Footer />;`,
+    );
+    const [, updateDependencyGraph, { resolveDependentsOf }] =
+      await createDependencyGraph(directory);
+
+    await fs.writeFile(
+      path.join(directory, 'footer.tsx'),
+      'export const Footer = () => <p>footer</p>;',
+    );
+    await updateDependencyGraph('add', path.join(directory, 'footer.tsx'));
+
+    expect(resolveDependentsOf(path.join(directory, 'footer.tsx'))).toEqual([
+      path.join(directory, 'broken.tsx'),
+    ]);
+  });
+
+  it('resolves the extension of a file imported by an absolute path', async () => {
+    await fs.writeFile(
+      path.join(directory, 'email.tsx'),
+      `import { Component } from ${JSON.stringify(path.join(directory, 'component'))};\nexport default () => <Component />;`,
+    );
+
+    const [, , { resolveDependentsOf }] =
+      await createDependencyGraph(directory);
+
+    expect(resolveDependentsOf(path.join(directory, 'component.tsx'))).toEqual([
+      path.join(directory, 'email.tsx'),
+      path.join(directory, 'valid.tsx'),
+    ]);
+  });
+
+  it('tracks a module outside the directory that has a syntax error', async () => {
+    const emailsDirectory = path.join(directory, 'emails');
+    await fs.mkdir(emailsDirectory);
+    await fs.writeFile(
+      path.join(emailsDirectory, 'email.tsx'),
+      "import { Broken } from '../broken';\nexport default () => <Broken />;",
+    );
+    await fs.writeFile(
+      path.join(directory, 'broken.tsx'),
+      'export const Broken = () => <p>hello;',
+    );
+
+    const [graph, , { resolveDependentsOf }] =
+      await createDependencyGraph(emailsDirectory);
+
+    expect(Object.keys(graph)).toContain(path.join(directory, 'broken.tsx'));
+    expect(resolveDependentsOf(path.join(directory, 'broken.tsx'))).toEqual([
+      path.join(emailsDirectory, 'email.tsx'),
+    ]);
+  });
+
+  it('warns and builds the graph when a module fails to read for another reason', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const readFile = fs.readFile.bind(fs);
+    vi.spyOn(fs, 'readFile').mockImplementation(((
+      file: Parameters<typeof fs.readFile>[0],
+      options: Parameters<typeof fs.readFile>[1],
+    ) => {
+      if (file === path.join(directory, 'valid.tsx')) {
+        return Promise.reject(
+          Object.assign(new Error('permission denied'), { code: 'EACCES' }),
+        );
+      }
+      return readFile(file, options);
+    }) as typeof fs.readFile);
+
+    const [graph] = await createDependencyGraph(directory);
+
+    expect(Object.keys(graph)).toContain(path.join(directory, 'component.tsx'));
+    expect(warn).toHaveBeenCalledTimes(1);
   });
 });
 
