@@ -14,14 +14,14 @@ interface CSSConfigs {
   utility?: string;
 }
 
-interface SetupTailwindProps {
+export interface SetupTailwindProps {
   config?: TailwindConfig;
   cssConfigs?: CSSConfigs;
 }
 
 const SETUP_TAILWIND_KEYS = new Set(['config', 'cssConfigs']);
 
-export async function setupTailwind(props: SetupTailwindProps = {}) {
+export async function createTailwindCompiler(props: SetupTailwindProps = {}) {
   const stray = Object.keys(props).filter((k) => !SETUP_TAILWIND_KEYS.has(k));
   if (stray.length > 0) {
     throw new Error(
@@ -109,16 +109,25 @@ ${cssConfigs?.utility ? '@import "custom-utilities.css" layer(utilities);' : ''}
     },
   });
 
+  return { baseCss, build: compiler.build };
+}
+
+export async function setupTailwind(props: SetupTailwindProps = {}) {
+  const { baseCss, build } = await createTailwindCompiler(props);
   let css: string = baseCss;
 
   return {
     addUtilities: function addUtilities(candidates: string[]): void {
-      css = compiler.build(candidates);
+      css = build(candidates);
     },
     getStyleSheet: function getCss() {
-      const styleSheet = parse(css) as StyleSheet;
-      parseNestedRules(styleSheet);
-      return styleSheet;
+      return parseStyleSheet(css);
     },
   };
+}
+
+export function parseStyleSheet(css: string): StyleSheet {
+  const styleSheet = parse(css) as StyleSheet;
+  parseNestedRules(styleSheet);
+  return styleSheet;
 }

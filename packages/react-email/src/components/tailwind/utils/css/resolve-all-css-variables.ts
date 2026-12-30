@@ -168,8 +168,16 @@ export function resolveAllCssVariables(node: CssNode) {
     },
   });
 
+  const definitionsByName = new Map<string, VariableDefinition[]>();
   const localDefinitions = new Map<CssNode, Map<string, VariableDefinition>>();
   for (const definition of variableDefinitions) {
+    const sameNameDefinitions = definitionsByName.get(definition.variableName);
+    if (sameNameDefinitions) {
+      sameNameDefinitions.push(definition);
+    } else {
+      definitionsByName.set(definition.variableName, [definition]);
+    }
+
     const block = definition.path[0];
     if (!block) continue;
     let definitions = localDefinitions.get(block);
@@ -220,11 +228,7 @@ export function resolveAllCssVariables(node: CssNode) {
       isInClassRule(use.path) &&
       variablesDefinedByClasses.has(use.variableName);
 
-    for (const definition of variableDefinitions) {
-      if (use.variableName !== definition.variableName) {
-        continue;
-      }
-
+    for (const definition of definitionsByName.get(use.variableName) ?? []) {
       if (localDefinition && definition !== localDefinition) {
         const definitionRule = definition.path.find(
           (ancestor) => ancestor.type === 'Rule',
