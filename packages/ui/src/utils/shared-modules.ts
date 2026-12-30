@@ -256,12 +256,19 @@ export const getHtmlUtilities = async (
   renderModulePath: string,
   plugins: Plugin[] = [],
 ): Promise<HtmlUtilities | undefined> => {
-  const cached = await htmlUtilities.get(renderModulePath);
-  if (cached && (await cached.isFresh())) {
-    return cached.value;
+  const cached = htmlUtilities.get(renderModulePath);
+  if (cached) {
+    const loaded = await cached;
+    if (await loaded.isFresh()) {
+      return loaded.value;
+    }
+  }
+  const current = htmlUtilities.get(renderModulePath);
+  if (current && current !== cached) {
+    return (await current).value;
   }
   const loading = loadHtmlUtilities(renderModulePath, plugins).catch(
-    (): LoadedHtmlUtilities => ({ isFresh: async () => true }),
+    (): LoadedHtmlUtilities => ({ isFresh: async () => false }),
   );
   htmlUtilities.set(renderModulePath, loading);
   return (await loading).value;
