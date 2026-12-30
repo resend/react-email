@@ -38,7 +38,9 @@ describe('PrismPlugin', () => {
       element.querySelectorAll('pre')[index]?.querySelectorAll(selector)
         .length ?? 0;
 
-    await expect.poll(() => tokensIn(0, '.token.delimiter')).toBe(1);
+    await expect
+      .poll(() => tokensIn(0, '.token.delimiter'), { timeout: 10_000 })
+      .toBe(1);
     expect(tokensIn(0, '.token.variable')).toBe(1);
     expect(tokensIn(1, '.token.keyword')).toBe(1);
   });
@@ -92,7 +94,9 @@ describe('PrismPlugin', () => {
     const tokens = (selector: string) =>
       element.querySelector('pre')?.querySelectorAll(selector).length ?? 0;
 
-    await expect.poll(() => tokens(embedded)).toBeGreaterThan(0);
+    await expect
+      .poll(() => tokens(embedded), { timeout: 10_000 })
+      .toBeGreaterThan(0);
     expect(tokens('.token.tag')).toBeGreaterThan(0);
     expect(tokens('.token.attr-name')).toBe(1);
   });

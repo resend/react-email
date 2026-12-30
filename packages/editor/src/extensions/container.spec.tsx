@@ -16,10 +16,6 @@ import {
 } from './container';
 import { StarterKit } from './index';
 
-vi.mock('@/actions/ai', () => ({
-  uploadImageViaAI: vi.fn(),
-}));
-
 const containerStyle = {
   ...DEFAULT_STYLES.container,
 };

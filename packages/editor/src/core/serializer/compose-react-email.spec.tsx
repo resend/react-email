@@ -7,10 +7,6 @@ import { EmailTheming } from '../../plugins/email-theming/extension';
 import { composeReactEmail } from './compose-react-email';
 import { EmailNode } from './email-node';
 
-vi.mock('@/actions/ai', () => ({
-  uploadImageViaAI: vi.fn(),
-}));
-
 vi.mock('react-email', async (importOriginal) => {
   const actual = await importOriginal<typeof import('react-email')>();
   return { ...actual, pretty: vi.fn(actual.pretty) };
@@ -736,16 +732,20 @@ describe('pretty option', () => {
       block = { type: 'blockquote', content: [block] };
     }
 
-    const ed = createEditorWithContent({ type: 'doc', content: [block] });
+    editor = new Editor({
+      element: null,
+      extensions: [StarterKit],
+      content: { type: 'doc', content: [block] },
+    });
 
-    await expect(composeReactEmail({ editor: ed })).rejects.toThrow(
+    await expect(composeReactEmail({ editor })).rejects.toThrow(
       'Maximum call stack size exceeded',
     );
 
-    const result = await composeReactEmail({ editor: ed, pretty: false });
+    const result = await composeReactEmail({ editor, pretty: false });
     expect(result.unformattedHtml).toContain('Deepest paragraph');
     expect(result.html).toBe(result.unformattedHtml);
-  }, 60_000);
+  });
 });
 
 describe('Blank lines the canvas shows', () => {

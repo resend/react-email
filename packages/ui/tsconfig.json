@@ -30,8 +30,7 @@
     "module": "esnext",
     "noUncheckedIndexedAccess": true,
     "resolveJsonModule": true,
-    "types": ["vitest/globals"],
-    "outDir": "dist"
+    "types": ["vitest/globals"]
   },
   "include": [
     "next-env.d.ts",

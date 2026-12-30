@@ -12,15 +12,6 @@ vi.mock('tippy.js', () => ({
   default: vi.fn(),
 }));
 
-vi.mock('@/env', () => ({
-  env: new Proxy(
-    {},
-    {
-      get: () => '',
-    },
-  ),
-}));
-
 function docWithLink(style?: string) {
   const attrs: Record<string, unknown> = { href: 'https://resend.com' };
   if (style !== undefined) {

@@ -6,10 +6,6 @@ import {
   resolveConflictingStyles,
 } from './styles';
 
-vi.mock('@/actions/ai', () => ({
-  uploadImageViaAI: vi.fn(),
-}));
-
 describe('resolveConflictingStyles', () => {
   describe('basic functionality', () => {
     it('should merge reset styles with inline styles', () => {
