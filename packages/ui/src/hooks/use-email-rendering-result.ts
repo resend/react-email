@@ -61,12 +61,13 @@ export const useEmailRenderingResult = (
       );
       if (changedTemplates.length === 0) return;
 
+      const requestedKey = lastRenderedKey.current;
       const result = await applyHotReload(
         changedTemplates,
         emailPath,
         previewPropsOverrideRef.current,
       );
-      if (result) {
+      if (result && lastRenderedKey.current === requestedKey) {
         setRenderingResult(result);
       }
     });

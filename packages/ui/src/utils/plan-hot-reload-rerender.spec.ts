@@ -32,6 +32,22 @@ const sharedComponentSaveChanges: HotReloadChange[] = [
   { event: 'change', filename: 'email-004.tsx' },
 ];
 
+describe('getChangedTemplates()', () => {
+  it('returns each changed template once and leaves out other files', () => {
+    expect(
+      getChangedTemplates(
+        [
+          { event: 'change', filename: '_components/button.tsx' },
+          { event: 'change', filename: 'email-002.tsx' },
+          { event: 'change', filename: 'email-001.tsx' },
+          { event: 'change', filename: 'email-002.tsx' },
+        ],
+        metadata,
+      ),
+    ).toEqual(['email-002.tsx', 'email-001.tsx']);
+  });
+});
+
 describe('planHotReloadRerender()', () => {
   it('re-renders only the open preview and invalidates the other dependents', async () => {
     const { pathToRerender, pathsToInvalidate } = await planHotReloadRerender(
