@@ -6,7 +6,7 @@ let identifiedFunctions = 0;
 function identify(value: object) {
   let id = functionIds.get(value);
   if (id === undefined) {
-    id = `react-email.function#${identifiedFunctions++}`;
+    id = String(identifiedFunctions++);
     functionIds.set(value, id);
   }
   return id;
@@ -19,7 +19,10 @@ const retriesRecreateConfigs = () => isWalkingReactTree() || isBrowser();
 export function getConfigKey(configData: object) {
   const serializeFunction = retriesRecreateConfigs() ? String : identify;
 
-  return JSON.stringify(configData, (_key, value) =>
-    typeof value === 'function' ? serializeFunction(value) : value,
-  );
+  return JSON.stringify(configData, (_key, value) => {
+    if (typeof value === 'function') {
+      return `function:${serializeFunction(value)}`;
+    }
+    return typeof value === 'string' ? `string:${value}` : value;
+  });
 }
