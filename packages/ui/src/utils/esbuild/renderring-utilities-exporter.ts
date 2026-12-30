@@ -21,7 +21,10 @@ const ENTRY_SUFFIX = '?react-email-entry';
  * The template itself then goes through the regular load pipeline, so other
  * plugins (for example the user's `--esbuild-plugins`) can still transform it.
  */
-export const renderingUtilitiesExporter = (emailTemplates: string[]) => ({
+export const renderingUtilitiesExporter = (
+  emailTemplates: string[],
+  onRenderModuleResolved?: (modulePath: string) => void,
+) => ({
   name: 'rendering-utilities-exporter',
   setup: async (b: PluginBuild) => {
     const templatePaths = await Promise.all(
@@ -69,6 +72,7 @@ export const renderingUtilitiesExporter = (emailTemplates: string[]) => ({
         };
         let result = await b.resolve('@react-email/render', options);
         if (result.errors.length === 0) {
+          onRenderModuleResolved?.(result.path);
           return result;
         }
 
@@ -76,6 +80,8 @@ export const renderingUtilitiesExporter = (emailTemplates: string[]) => ({
         if (result.errors.length > 0 && result.errors[0]) {
           result.errors[0].text =
             "Failed trying to import `render` from either `@react-email/render` or `react-email` to be able to render your email template.\n Maybe you don't have either of them installed?";
+        } else {
+          onRenderModuleResolved?.(result.path);
         }
         return result;
       },
