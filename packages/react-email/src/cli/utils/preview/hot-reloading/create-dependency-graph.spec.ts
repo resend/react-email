@@ -1,4 +1,5 @@
 import { existsSync, promises as fs } from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import {
   createDependencyGraph,
@@ -304,6 +305,92 @@ describe('createDependencyGraph() with dynamic imports', () => {
     expect(
       resolveDependentsOf(path.join(localesDirectory, 'tr', 'common.json')),
     ).toEqual([templatePath]);
+  });
+});
+
+describe('createDependencyGraph() with modules it cannot read', () => {
+  let directory: string;
+
+  beforeEach(async () => {
+    directory = await fs.realpath(
+      await fs.mkdtemp(path.join(os.tmpdir(), 'dependency-graph-')),
+    );
+    await fs.writeFile(
+      path.join(directory, 'component.tsx'),
+      'export const Component = () => <p>component</p>;',
+    );
+    await fs.writeFile(
+      path.join(directory, 'valid.tsx'),
+      "import { Component } from './component';\nexport default () => <Component />;",
+    );
+  });
+
+  afterEach(async () => {
+    vi.restoreAllMocks();
+    await fs.rm(directory, { recursive: true, force: true });
+  });
+
+  it('builds the graph when a module has a syntax error', async () => {
+    await fs.writeFile(
+      path.join(directory, 'broken.tsx'),
+      'export default function Email() {\n  return <p>hello;\n}\n',
+    );
+
+    const [graph, , { resolveDependentsOf }] =
+      await createDependencyGraph(directory);
+
+    expect(graph[path.join(directory, 'broken.tsx')]?.dependencyPaths).toEqual(
+      [],
+    );
+    expect(resolveDependentsOf(path.join(directory, 'component.tsx'))).toEqual([
+      path.join(directory, 'valid.tsx'),
+    ]);
+  });
+
+  it('builds the graph when a module imports a file that does not exist', async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    await fs.writeFile(
+      path.join(directory, 'broken.tsx'),
+      "import { Footer } from './footer';\nimport data from './data.json';\nexport default () => <Footer data={data} />;",
+    );
+
+    const [, , { resolveDependentsOf }] =
+      await createDependencyGraph(directory);
+
+    expect(resolveDependentsOf(path.join(directory, 'component.tsx'))).toEqual([
+      path.join(directory, 'valid.tsx'),
+    ]);
+  });
+
+  it('keeps the dependencies of a module that changes to a syntax error', async () => {
+    const [, updateDependencyGraph, { resolveDependentsOf }] =
+      await createDependencyGraph(directory);
+
+    await fs.writeFile(
+      path.join(directory, 'valid.tsx'),
+      "import { Component } from './component';\nexport default () => <Component>;",
+    );
+    await updateDependencyGraph('change', path.join(directory, 'valid.tsx'));
+
+    expect(resolveDependentsOf(path.join(directory, 'component.tsx'))).toEqual([
+      path.join(directory, 'valid.tsx'),
+    ]);
+  });
+
+  it('updates the graph when a module changes to import a file that does not exist', async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const [, updateDependencyGraph, { resolveDependentsOf }] =
+      await createDependencyGraph(directory);
+
+    await fs.writeFile(
+      path.join(directory, 'valid.tsx'),
+      "import { Footer } from './footer';\nexport default () => <Footer />;",
+    );
+    await updateDependencyGraph('change', path.join(directory, 'valid.tsx'));
+
+    expect(resolveDependentsOf(path.join(directory, 'component.tsx'))).toEqual(
+      [],
+    );
   });
 });
 

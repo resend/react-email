@@ -1,7 +1,10 @@
 import { existsSync, promises as fs, statSync } from 'node:fs';
 import path from 'node:path';
 import type { EventName } from 'chokidar/handler.js';
-import { getImportedModules } from './get-imported-modules.js';
+import {
+  getImportedModules,
+  type ImportedModules,
+} from './get-imported-modules.js';
 import {
   resolveAliasedDirectoryPrefix,
   resolvePathAliases,
@@ -45,6 +48,20 @@ const isJavascriptModule = (filePath: string) => {
   const extensionName = path.extname(filePath);
 
   return javascriptExtensions.includes(extensionName);
+};
+
+const readImportedModules = async (
+  filePath: string,
+): Promise<ImportedModules | undefined> => {
+  if (!isJavascriptModule(filePath)) {
+    return { staticImports: [], dynamicImportPrefixes: [] };
+  }
+
+  try {
+    return getImportedModules(await fs.readFile(filePath, 'utf8'));
+  } catch {
+    return undefined;
+  }
 };
 
 const checkFileExtensionsUntilItExists = (
@@ -148,10 +165,9 @@ export const createDependencyGraph = async (directory: string) => {
   );
 
   const getDependencyPaths = async (filePath: string) => {
-    const contents = await fs.readFile(filePath, 'utf8');
-    const imports = isJavascriptModule(filePath)
-      ? getImportedModules(contents)
-      : { staticImports: [], dynamicImportPrefixes: [] };
+    const imports = await readImportedModules(filePath);
+    if (imports === undefined) return undefined;
+
     const importedPaths = isJavascriptModule(filePath)
       ? resolvePathAliases(imports.staticImports, path.dirname(filePath))
       : [];
@@ -268,11 +284,14 @@ export const createDependencyGraph = async (directory: string) => {
       };
     }
 
+    const dependencies = await getDependencyPaths(moduleFilePath);
+    if (dependencies === undefined) return;
+
     const {
       moduleDependencies,
       dependencyPaths: newDependencyPaths,
       dynamicDependencyDirectories: newDynamicDependencyDirectories,
-    } = await getDependencyPaths(moduleFilePath);
+    } = dependencies;
 
     graph[moduleFilePath].moduleDependencies = moduleDependencies;
     graph[moduleFilePath].dynamicDependencyDirectories =
