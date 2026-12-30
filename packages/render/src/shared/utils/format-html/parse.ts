@@ -149,7 +149,7 @@ const elementsWithKnownAttributes = new Set(
 );
 
 const unsupportedEntity =
-  /&(?:#(?!\d+;|x[\da-fA-F]+;)|(?!(?:amp|apos|bull|cent|copy|deg|euro|gt|hellip|laquo|ldquo|lsaquo|lsquo|lt|mdash|middot|nbsp|ndash|pound|quot|raquo|rdquo|reg|rsaquo|rsquo|sect|shy|times|trade|yen|zwj|zwnj);)[a-zA-Z\d]*;)/;
+  /&(?:#(?!\d{1,6};|x[\da-fA-F]{1,5};)|(?!(?:amp|apos|bull|cent|copy|deg|euro|gt|hellip|laquo|ldquo|lsaquo|lsquo|lt|mdash|middot|nbsp|ndash|pound|quot|raquo|rdquo|reg|rsaquo|rsquo|sect|shy|times|trade|yen|zwj|zwnj);)[a-zA-Z\d]*;)/;
 
 const docType = /<!doctype\s+([^>]*[^>\s])\s*>/iy;
 const openTagStart = /<([a-zA-Z][\w-]*)(?::([a-zA-Z][\w-]*))?(?=[\s/>])/y;

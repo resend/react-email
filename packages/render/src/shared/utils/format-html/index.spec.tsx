@@ -58,6 +58,8 @@ const unsupported: Record<string, string> = {
   'unclosed elements': '<div><p>a</div>',
   'implicitly closed elements': '<p>a<p>b</p>',
   'unknown entities': '<p>&notit;</p>',
+  'character references that are out of range':
+    '<p><!--[if mso]><i>&#8208202;</i><![endif]--></p>',
   'prettier directives': '<!-- prettier-ignore --><p>x</p>',
   'a doctype after other content': '<br/><!DOCTYPE html><p>x</p>',
 };
