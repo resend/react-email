@@ -11,8 +11,6 @@ permissions:
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
-env:
-  TURBO_CACHE: local:rw
 jobs:
   typecheck:
     timeout-minutes: 20
