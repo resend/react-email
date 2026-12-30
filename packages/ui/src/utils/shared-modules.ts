@@ -162,6 +162,7 @@ export const sharedModulesPlugin = (
         if (format === undefined) {
           missingPaths.add(result.path);
         }
+        if (bundle.formats.size === 0) return null;
         if (format !== 'cjs' && args.kind !== 'require-call') {
           return { path: `${externalPrefix}${result.path}`, external: true };
         }

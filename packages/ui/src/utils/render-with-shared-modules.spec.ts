@@ -51,15 +51,14 @@ describe('renderWithSharedModules()', { timeout: 30_000 }, () => {
       component.emailComponent.PreviewProps,
     );
 
-    const rendered = await renderShared(emailPath);
+    const expected = {
+      markup: await component.render(element),
+      prettyMarkup: await component.render(element, { pretty: true }),
+      plainText: await component.render(element, { plainText: true }),
+    };
 
-    expect(rendered.markup).toBe(await component.render(element));
-    expect(rendered.prettyMarkup).toBe(
-      await component.render(element, { pretty: true }),
-    );
-    expect(rendered.plainText).toBe(
-      await component.render(element, { plainText: true }),
-    );
+    expect(await renderShared(emailPath)).toMatchObject(expected);
+    expect(await renderShared(emailPath)).toMatchObject(expected);
   });
 
   it('supports every way of importing a shared module', async () => {

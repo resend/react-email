@@ -49,8 +49,23 @@ const bundleTemplate = async (
       loader: { '.js': 'jsx' },
       outdir: 'stdout',
     });
+    const code = outputFiles[0]!.text;
+    if (sharedBundle.formats.size === 0) {
+      const prepareSharing = () => {
+        void getSharedBundle(missingPaths, plugins).catch(() => undefined);
+        if (renderModulePath) {
+          void getHtmlUtilities(renderModulePath, plugins);
+        }
+      };
+      return {
+        code,
+        renderModulePath: undefined,
+        sharedBundle,
+        prepareSharing,
+      };
+    }
     if (missingPaths.size === 0) {
-      return { code: outputFiles[0]!.text, renderModulePath, sharedBundle };
+      return { code, renderModulePath, sharedBundle };
     }
     sharedBundle = await getSharedBundle(missingPaths, plugins);
   }
@@ -64,11 +79,8 @@ export const renderWithSharedModules = async (
   previewPropsOverride: Record<string, unknown> | undefined,
 ) => {
   const timeBeforeBundled = performance.now();
-  const { code, renderModulePath, sharedBundle } = await bundleTemplate(
-    emailPath,
-    jsxRuntimePath,
-    plugins,
-  );
+  const { code, renderModulePath, sharedBundle, prepareSharing } =
+    await bundleTemplate(emailPath, jsxRuntimePath, plugins);
   const { context, resolveModule } = createSharedModulesContext(
     emailPath,
     sharedBundle,
@@ -89,7 +101,7 @@ export const renderWithSharedModules = async (
   );
   const markup = await template.render(element, { pretty: false });
 
-  return {
+  const rendered = {
     previewProps,
     markup,
     prettyMarkup: htmlUtilities
@@ -101,4 +113,6 @@ export const renderWithSharedModules = async (
     millisecondsToBundled: timeBeforeRendered - timeBeforeBundled,
     millisecondsToRendered: performance.now() - timeBeforeRendered,
   };
+  prepareSharing?.();
+  return rendered;
 };
