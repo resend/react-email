@@ -1,6 +1,7 @@
 import { type CssNode, generate, List, type StyleSheet } from 'css-tree';
 import * as React from 'react';
 import type { Config } from 'tailwindcss';
+import { markAsElement } from '../element-marker.js';
 import { useSuspensedPromise } from './hooks/use-suspended-promise.js';
 import { sanitizeStyleSheet } from './sanitize-stylesheet.js';
 import { downlevelForEmailClients } from './utils/css/downlevel-for-email-clients.js';
@@ -8,6 +9,7 @@ import { extractRulesPerClass } from './utils/css/extract-rules-per-class.js';
 import { getCustomProperties } from './utils/css/get-custom-properties.js';
 import { sanitizeNonInlinableRules } from './utils/css/sanitize-non-inlinable-rules.js';
 import { separateAdjacentClosingBraces } from './utils/css/separate-adjacent-closing-braces.js';
+import { isThenable } from './utils/react/is-thenable.js';
 import { mapReactTree } from './utils/react/map-react-tree.js';
 import { cloneElementWithInlinedStyles } from './utils/tailwindcss/clone-element-with-inlined-styles.js';
 import { setupTailwind } from './utils/tailwindcss/setup-tailwind.js';
@@ -113,7 +115,25 @@ export interface TailwindProps {
   utility?: string;
 }
 
+const InsideAsyncComponent = React.createContext(false);
+
+interface AsyncComponentProps {
+  rendered: PromiseLike<React.ReactNode>;
+  tailwind: Omit<TailwindProps, 'children'>;
+}
+
+async function AsyncComponent({ rendered, tailwind }: AsyncComponentProps) {
+  return (
+    <InsideAsyncComponent.Provider value>
+      <Tailwind {...tailwind}>{await rendered}</Tailwind>
+    </InsideAsyncComponent.Provider>
+  );
+}
+
+markAsElement(AsyncComponent);
+
 export function Tailwind({ children, config, theme, utility }: TailwindProps) {
+  const insideAsyncComponent = React.useContext(InsideAsyncComponent);
   const twConfigData = {
     config,
     cssConfigs: {
@@ -130,6 +150,15 @@ export function Tailwind({ children, config, theme, utility }: TailwindProps) {
 
   let classesUsed: string[] = [];
   let mappedChildren: React.ReactNode = mapReactTree(children, (node) => {
+    if (isThenable(node)) {
+      return (
+        <AsyncComponent
+          rendered={node as PromiseLike<React.ReactNode>}
+          tailwind={{ config, theme, utility }}
+        />
+      );
+    }
+
     if (React.isValidElement<EmailElementProps>(node)) {
       if (node.props.className) {
         const classes = node.props.className?.split(/\s+/);
@@ -161,6 +190,16 @@ export function Tailwind({ children, config, theme, utility }: TailwindProps) {
   const hasNonInlineStylesToApply = nonInlinableRules.size > 0;
   let appliedNonInlineStyles = false as boolean;
 
+  const styleElement = (
+    <style
+      dangerouslySetInnerHTML={{
+        __html: generate(nonInlineStyles, {
+          decorator: separateAdjacentClosingBraces,
+        }),
+      }}
+    />
+  );
+
   mappedChildren = mapReactTree(mappedChildren, (node) => {
     if (React.isValidElement<EmailElementProps>(node)) {
       const elementWithInlinedStyles = cloneElementWithInlinedStyles(
@@ -172,16 +211,6 @@ export function Tailwind({ children, config, theme, utility }: TailwindProps) {
 
       if (elementWithInlinedStyles.type === 'head') {
         appliedNonInlineStyles = true;
-
-        const styleElement = (
-          <style
-            dangerouslySetInnerHTML={{
-              __html: generate(nonInlineStyles, {
-                decorator: separateAdjacentClosingBraces,
-              }),
-            }}
-          />
-        );
 
         return React.cloneElement(
           elementWithInlinedStyles,
@@ -198,6 +227,15 @@ export function Tailwind({ children, config, theme, utility }: TailwindProps) {
   });
 
   if (hasNonInlineStylesToApply && !appliedNonInlineStyles) {
+    if (insideAsyncComponent) {
+      return (
+        <>
+          {styleElement}
+          {mappedChildren}
+        </>
+      );
+    }
+
     throw new Error(
       `Tailwind: <head> not found inside <Tailwind>.
 Move <Head /> inside <Tailwind>, or remove these classes that require a <head>: ${Array.from(
