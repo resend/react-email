@@ -2,7 +2,10 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { exportTemplates } from '../export.js';
 
-const exportEmails = async (files: Record<string, string>) => {
+const exportEmails = async (
+  files: Record<string, string>,
+  plugins?: string,
+) => {
   const projectDirectory = fs.mkdtempSync(
     path.join(__dirname, 'export-isolation-'),
   );
@@ -14,7 +17,12 @@ const exportEmails = async (files: Record<string, string>) => {
     for (const [name, contents] of Object.entries(files)) {
       fs.writeFileSync(path.join(emailsDirectory, name), contents);
     }
-    await exportTemplates(outputDirectory, emailsDirectory, { silent: true });
+    const pluginsPath = path.join(projectDirectory, 'plugins.mjs');
+    if (plugins) fs.writeFileSync(pluginsPath, plugins);
+    await exportTemplates(outputDirectory, emailsDirectory, {
+      silent: true,
+      esbuildPlugins: plugins ? pluginsPath : undefined,
+    });
 
     return Object.fromEntries(
       fs
@@ -46,7 +54,7 @@ test('templates do not share the state of the modules they import', {
   expect(output['second.html']).toBe(output['first.html']);
 });
 
-test('the Tailwind classes of a template do not change the next one', {
+test('the Tailwind classes of a template do not change the other ones', {
   timeout: 30_000,
 }, async () => {
   const email = (className: string) => `
@@ -59,12 +67,37 @@ test('the Tailwind classes of a template do not change the next one', {
       );
     }
   `;
-  const alone = await exportEmails({ 'second.tsx': email('hover:ring-2') });
-  const together = await exportEmails({
-    'first.tsx': email('hover:ring-red-500'),
-    'second.tsx': email('hover:ring-2'),
-  });
+  const templates = {
+    'first.tsx': email('hover:ring-2'),
+    'second.tsx': email('hover:shadow-lg'),
+  };
+  const first = await exportEmails({ 'first.tsx': templates['first.tsx'] });
+  const second = await exportEmails({ 'second.tsx': templates['second.tsx'] });
 
-  expect(alone['second.html']).toContain('box-shadow');
-  expect(together['second.html']).toBe(alone['second.html']);
+  expect(first['first.html']).toContain('box-shadow');
+  expect(second['second.html']).toContain('box-shadow');
+  expect(await exportEmails(templates)).toEqual({ ...first, ...second });
+});
+
+test('esbuild plugins can still transform the libraries of a template', {
+  timeout: 30_000,
+}, async () => {
+  const output = await exportEmails(
+    {
+      'email.tsx': `
+        import React from 'react';
+        export default function Email() { return <p>{React.patched}</p>; }
+      `,
+    },
+    `export default [{
+      name: 'patch-react',
+      setup(build) {
+        build.onLoad({ filter: /node_modules[\\\\/]react[\\\\/]index\\.js$/ }, () => ({
+          contents: "module.exports = { ...require('./cjs/react.development.js'), patched: 'by plugin' };",
+        }));
+      },
+    }];`,
+  );
+
+  expect(output['email.html']).toContain('by plugin');
 });

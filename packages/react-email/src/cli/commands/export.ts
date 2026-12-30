@@ -283,8 +283,7 @@ export const exportTemplates = async (
           externalCssTree(),
           inlineCssLoader(),
           renderingUtilitiesExporter(batch),
-          ...userPlugins,
-          sharedLibraries(),
+          ...(userPlugins.length > 0 ? userPlugins : [sharedLibraries()]),
         ],
         write: true,
       });
@@ -381,8 +380,9 @@ export const exportTemplates = async (
   for (let i = 0; i < allBuiltTemplates.length; i += RENDER_BATCH_SIZE) {
     batches.push(allBuiltTemplates.slice(i, i + RENDER_BATCH_SIZE));
   }
+  const renderWorkers = options.esbuildPlugins ? 1 : MAX_RENDER_WORKERS;
   await Promise.all(
-    Array.from({ length: MAX_RENDER_WORKERS }, async () => {
+    Array.from({ length: renderWorkers }, async () => {
       for (let batch = batches.shift(); batch; batch = batches.shift()) {
         await renderBatch(batch);
       }

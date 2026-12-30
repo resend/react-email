@@ -2,4 +2,4 @@
 "react-email": patch
 ---
 
-Make `email export` two to four times faster in projects with many templates.
+Make `email export` faster in projects with many templates, by loading React and Tailwind once instead of once per template.
