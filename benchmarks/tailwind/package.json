@@ -5,7 +5,8 @@
   "version": "0.0.0",
   "scripts": {
     "with-vs-without": "tsx ./src/benchmark-with-vs-without",
-    "flamegraph-render-tailwind": "tsx --prof ./src/tailwind-render && node --prof-process --preprocess -j isolate*.log | flamebearer"
+    "scenarios": "NODE_ENV=production tsx ./src/benchmark-scenarios",
+    "flamegraph-scenarios": "NODE_ENV=production tsx --prof ./src/benchmark-scenarios && node --prof-process --preprocess -j isolate*.log | flamebearer"
   },
   "license": "MIT",
   "repository": {
