@@ -200,6 +200,32 @@ describe('renderEmailByPath() with preview props overrides', () => {
     expect(defaults.previewProps.username).toBe('alanturing');
     expect(defaults.markup).toContain('alanturing');
   });
+
+  it('points at the source of a template that throws', {
+    timeout: 15_000,
+  }, async () => {
+    const throwingPath = path.join(emailsRoot, '.throwing-email.tsx');
+    fs.writeFileSync(
+      throwingPath,
+      `const explode = () => {
+  throw new Error('exploded');
+};
+
+export default () => <p>{explode()}</p>;
+`,
+    );
+
+    try {
+      const result = await render(throwingPath, true);
+
+      expect('error' in result).toBe(true);
+      if (!('error' in result)) return;
+      expect(result.error.message).toBe('exploded');
+      expect(result.error.stack).toContain('.throwing-email.tsx:2');
+    } finally {
+      fs.rmSync(throwingPath);
+    }
+  });
 });
 
 describe('renderEmailByPath() with esbuild plugins that fail to load', () => {

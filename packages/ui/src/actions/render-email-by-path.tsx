@@ -17,6 +17,7 @@ import { getUserEsbuildPlugins } from '../utils/esbuild/load-esbuild-plugins';
 import { getEmailComponent } from '../utils/get-email-component';
 import { isPathWithinEmailsDirectory } from '../utils/is-path-within-emails-directory';
 import { registerSpinnerAutostopping } from '../utils/register-spinner-autostopping';
+import { renderWithSharedModules } from '../utils/render-with-shared-modules';
 import {
   createSpinner,
   type Spinner,
@@ -33,11 +34,6 @@ export interface RenderedEmailMetadata {
   previewProps: Record<string, unknown>;
   prettyMarkup: string;
   markup: string;
-  /**
-   * HTML markup with `data-source-file` and `data-source-line` attributes pointing to the original
-   * .jsx/.tsx files corresponding to the rendered tag
-   */
-  markupWithReferences?: string;
   plainText: string;
   reactMarkup: string;
 
@@ -214,6 +210,66 @@ export const renderEmailByPath = async (
     originalJsxRuntimePath,
   );
 
+  const finishRendering = async (rendered: {
+    previewProps: Record<string, unknown>;
+    markup: string;
+    prettyMarkup: string;
+    plainText: string;
+    millisecondsToBundled: number;
+    millisecondsToRendered: number;
+  }): Promise<RenderedEmailMetadata> => {
+    const reactMarkup = await fs.promises.readFile(emailPath, 'utf-8');
+
+    let timeForConsole = `${rendered.millisecondsToRendered.toFixed(0)}ms`;
+    if (rendered.millisecondsToRendered <= 450) {
+      timeForConsole = styleText('green', timeForConsole);
+    } else if (rendered.millisecondsToRendered <= 1000) {
+      timeForConsole = styleText('yellow', timeForConsole);
+    } else {
+      timeForConsole = styleText('red', timeForConsole);
+    }
+    stopSpinnerAndPersist(spinner, {
+      symbol: logSymbols.success,
+      text: `Successfully rendered ${emailFilename} in ${timeForConsole} (bundled in ${rendered.millisecondsToBundled.toFixed(0)}ms)`,
+    });
+    logBufferer.flush();
+    errorBufferer.flush();
+    infoBufferer.flush();
+    warnBufferer.flush();
+
+    const renderingResult: RenderedEmailMetadata = {
+      previewProps: toJsonSafeProps(rendered.previewProps),
+      prettyMarkup: rendered.prettyMarkup,
+      // This ensures that no null byte character ends up in the rendered
+      // markup making users suspect of any issues. These null byte characters
+      // only seem to happen with React 18, as it has no similar incident with React 19.
+      markup: rendered.markup.replaceAll('\0', ''),
+      plainText: rendered.plainText,
+      reactMarkup,
+
+      basename: path.basename(emailPath, path.extname(emailPath)),
+      extname: path.extname(emailPath).slice(1),
+    };
+
+    cache.set(cacheKey, renderingResult);
+
+    return renderingResult;
+  };
+
+  const rendered = await getUserEsbuildPlugins()
+    .then((plugins) =>
+      renderWithSharedModules(
+        emailPath,
+        jsxRuntimePath,
+        plugins,
+        previewPropsOverride,
+      ),
+    )
+    .catch(() => undefined);
+  if (rendered) {
+    return finishRendering(rendered);
+  }
+
   const timeBeforeEmailBundled = performance.now();
   const componentResult = await getUserEsbuildPlugins().then(
     (plugins) => getEmailComponent(emailPath, jsxRuntimePath, plugins),
@@ -253,7 +309,7 @@ export const renderEmailByPath = async (
   try {
     const timeBeforeEmailRendered = performance.now();
     const element = createElement(EmailComponent, previewProps);
-    const markupWithReferences = await renderWithReferences(element, {
+    await renderWithReferences(element, {
       pretty: true,
     });
     const prettyMarkup = await render(element, {
@@ -266,44 +322,14 @@ export const renderEmailByPath = async (
       plainText: true,
     });
 
-    const reactMarkup = await fs.promises.readFile(emailPath, 'utf-8');
-
-    const millisecondsToRendered = performance.now() - timeBeforeEmailRendered;
-    let timeForConsole = `${millisecondsToRendered.toFixed(0)}ms`;
-    if (millisecondsToRendered <= 450) {
-      timeForConsole = styleText('green', timeForConsole);
-    } else if (millisecondsToRendered <= 1000) {
-      timeForConsole = styleText('yellow', timeForConsole);
-    } else {
-      timeForConsole = styleText('red', timeForConsole);
-    }
-    stopSpinnerAndPersist(spinner, {
-      symbol: logSymbols.success,
-      text: `Successfully rendered ${emailFilename} in ${timeForConsole} (bundled in ${millisecondsToBundled.toFixed(0)}ms)`,
-    });
-    logBufferer.flush();
-    errorBufferer.flush();
-    infoBufferer.flush();
-    warnBufferer.flush();
-
-    const renderingResult: RenderedEmailMetadata = {
-      previewProps: toJsonSafeProps(previewProps),
+    return await finishRendering({
+      previewProps,
+      markup,
       prettyMarkup,
-      // This ensures that no null byte character ends up in the rendered
-      // markup making users suspect of any issues. These null byte characters
-      // only seem to happen with React 18, as it has no similar incident with React 19.
-      markup: markup.replaceAll('\0', ''),
-      markupWithReferences: markupWithReferences.replaceAll('\0', ''),
       plainText,
-      reactMarkup,
-
-      basename: path.basename(emailPath, path.extname(emailPath)),
-      extname: path.extname(emailPath).slice(1),
-    };
-
-    cache.set(cacheKey, renderingResult);
-
-    return renderingResult;
+      millisecondsToBundled,
+      millisecondsToRendered: performance.now() - timeBeforeEmailRendered,
+    });
   } catch (exception) {
     const error = exception as Error;
 

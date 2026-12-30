@@ -99,11 +99,39 @@ export async function runBundledCode(
   code: string,
   filename: string,
   context: vm.Context = createContext(filename),
+  resolveModule: (
+    specifier: string,
+  ) => Record<string, unknown> | undefined = () => undefined,
 ): Promise<Result<object, unknown>> {
+  const createProvidedModule = (specifier: string) => {
+    const providedModule = resolveModule(specifier);
+    if (providedModule === undefined) return undefined;
+
+    const exportKeys = Object.keys(providedModule);
+    return new vm.SyntheticModule(
+      exportKeys,
+      function () {
+        for (const key of exportKeys) {
+          this.setExport(key, providedModule[key]);
+        }
+      },
+      { context, identifier: specifier },
+    );
+  };
+
   try {
     const module = new vm.SourceTextModule(code, {
       context,
       identifier: filename,
+      importModuleDynamically: async (specifier) => {
+        const providedModule = createProvidedModule(specifier);
+        if (providedModule === undefined) {
+          throw new Error(`Cannot dynamically import "${specifier}"`);
+        }
+        await providedModule.link(() => providedModule);
+        await providedModule.evaluate();
+        return providedModule;
+      },
       initializeImportMeta(meta) {
         meta.url = `file://${filename}`;
         meta.filename = filename;
@@ -113,6 +141,9 @@ export async function runBundledCode(
       },
     });
     await module.link(async (specifier, _referencingModule, extra) => {
+      const providedModule = createProvidedModule(specifier);
+      if (providedModule) return providedModule;
+
       let m = specifier;
       if (specifier.startsWith('node:')) {
         m = m.split(':')[1]!;
