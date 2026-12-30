@@ -13,13 +13,13 @@ import {
   type EmailsDirectory,
   getEmailsDirectoryMetadata,
 } from '../utils/get-emails-directory-metadata.js';
-import { tree } from '../utils/index.js';
 import { registerSpinnerAutostopping } from '../utils/register-spinner-autostopping.js';
 import {
   createSpinner,
   type Spinner,
   stopSpinnerAndPersist,
 } from '../utils/spinner.js';
+import { tree } from '../utils/tree.js';
 
 const getEmailTemplatesFromDirectory = (emailDirectory: EmailsDirectory) => {
   const templatePaths = [] as string[];
