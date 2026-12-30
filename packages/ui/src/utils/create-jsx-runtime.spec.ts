@@ -90,4 +90,31 @@ describe('createJsxRuntime()', () => {
 
     expect(readPackageJson()).toEqual(expectedPackageJson);
   });
+
+  it('uses the package.json of another worker when Windows refuses to replace it', async () => {
+    vi.spyOn(fs.promises, 'rename').mockImplementationOnce(async () => {
+      fs.writeFileSync(packageJsonPath, '{"type": "commonjs"}');
+      throw Object.assign(new Error('operation not permitted'), {
+        code: 'EPERM',
+      });
+    });
+
+    await createInNewWorker();
+
+    expect(readPackageJson()).toEqual(expectedPackageJson);
+    expect(fs.readdirSync(path.dirname(packageJsonPath)).sort()).toEqual([
+      'jsx-dev-runtime.js',
+      'package.json',
+    ]);
+  });
+
+  it('fails when package.json could not be written at all', async () => {
+    vi.spyOn(fs.promises, 'rename').mockRejectedValueOnce(
+      new Error('operation not permitted'),
+    );
+
+    await expect(createInNewWorker()).rejects.toThrow(
+      'operation not permitted',
+    );
+  });
 });

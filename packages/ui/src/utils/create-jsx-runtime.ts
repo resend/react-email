@@ -9,12 +9,16 @@ let jsxRuntimePromiseCache: Promise<string> | undefined;
 const getTemporaryPath = (filePath: string) =>
   `${filePath}.${Math.random().toString(36).slice(2)}.tmp`;
 
-const ensurePackageJson = async (directory: string) => {
-  const packageJsonPath = path.join(directory, 'package.json');
-  const existingContents = await fs.promises
+const hasPackageJson = async (packageJsonPath: string) => {
+  const contents = await fs.promises
     .readFile(packageJsonPath, 'utf8')
     .catch(() => undefined);
-  if (existingContents === packageJsonContents) {
+  return contents === packageJsonContents;
+};
+
+const ensurePackageJson = async (directory: string) => {
+  const packageJsonPath = path.join(directory, 'package.json');
+  if (await hasPackageJson(packageJsonPath)) {
     return;
   }
 
@@ -24,7 +28,14 @@ const ensurePackageJson = async (directory: string) => {
     packageJsonContents,
     'utf8',
   );
-  await fs.promises.rename(temporaryPackageJsonPath, packageJsonPath);
+  try {
+    await fs.promises.rename(temporaryPackageJsonPath, packageJsonPath);
+  } catch (exception) {
+    await fs.promises.rm(temporaryPackageJsonPath, { force: true });
+    if (!(await hasPackageJson(packageJsonPath))) {
+      throw exception;
+    }
+  }
 };
 
 /**
