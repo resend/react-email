@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { exportSingleTemplate } from '../../actions/export-single-template';
 import { getEmailPathFromSlug } from '../../actions/get-email-path-from-slug';
 import { renderEmailByPath } from '../../actions/render-email-by-path';
+import { isBuilding } from '../../app/env';
 import { useEmails } from '../../contexts/emails';
 import type { EmailsDirectory } from '../../utils/get-emails-directory-metadata';
 import { sleep } from '../../utils/sleep';
@@ -82,44 +83,89 @@ export function ResendIntegration({
           >
             Upload
           </Button>
-          <Button
-            appearance="gradient"
-            className="mt-2 mb-4"
-            onClick={async () => {
-              const allDirectories = getAllDirectories(emailsDirectoryMetadata);
-              const allEmailSlugs = allDirectories.flatMap((dir) =>
-                dir.emailFilenames.map((filename) => {
-                  const slug = dir.relativePath
-                    ? `${dir.relativePath}/${filename}`
-                    : filename;
-                  return {
-                    name: slug,
-                    status: 'uploading' as const,
-                  };
-                }),
-              );
+          {isBuilding ? null : (
+            <Button
+              appearance="gradient"
+              className="mt-2 mb-4"
+              onClick={async () => {
+                const allDirectories = getAllDirectories(
+                  emailsDirectoryMetadata,
+                );
+                const allEmailSlugs = allDirectories.flatMap((dir) =>
+                  dir.emailFilenames.map((filename) => {
+                    const slug = dir.relativePath
+                      ? `${dir.relativePath}/${filename}`
+                      : filename;
+                    return {
+                      name: slug,
+                      status: 'uploading' as const,
+                    };
+                  }),
+                );
 
-              setItems(allEmailSlugs);
-              setIsBulkProcessing(true);
+                setItems(allEmailSlugs);
+                setIsBulkProcessing(true);
 
-              for (let i = 0; i < allEmailSlugs.length; i++) {
-                const emailItem = allEmailSlugs[i];
-                if (!emailItem) continue;
+                for (let i = 0; i < allEmailSlugs.length; i++) {
+                  const emailItem = allEmailSlugs[i];
+                  if (!emailItem) continue;
 
-                const emailSlug = emailItem.name;
-                // Remove file extension, keeping the directory structure
-                const templateName = emailSlug.replace(/\.[^/.]+$/, '');
+                  const emailSlug = emailItem.name;
+                  // Remove file extension, keeping the directory structure
+                  const templateName = emailSlug.replace(/\.[^/.]+$/, '');
 
-                try {
-                  const emailPath = await getEmailPathFromSlug(emailSlug);
-                  if (!emailPath) {
-                    throw new Error(
-                      `Could not find email template that should be at ${emailSlug}`,
-                    );
-                  }
-                  const renderResult = await renderEmailByPath(emailPath);
+                  try {
+                    const emailPath = await getEmailPathFromSlug(emailSlug);
+                    if (!emailPath) {
+                      throw new Error(
+                        `Could not find email template that should be at ${emailSlug}`,
+                      );
+                    }
+                    const renderResult = await renderEmailByPath(emailPath);
 
-                  if ('error' in renderResult) {
+                    if ('error' in renderResult) {
+                      setItems((prevItems) =>
+                        prevItems.map((item, index) =>
+                          index === i
+                            ? { ...item, status: 'failed' as const }
+                            : item,
+                        ),
+                      );
+                      continue;
+                    }
+
+                    const exportResult = await exportSingleAsync({
+                      name: templateName,
+                      html: renderResult.markup,
+                    });
+
+                    if (exportResult.data?.status === 'succeeded') {
+                      const { id } = exportResult.data;
+                      setItems((prevItems) =>
+                        prevItems.map((item, index) =>
+                          index === i
+                            ? {
+                                ...item,
+                                status: 'succeeded',
+                                id,
+                              }
+                            : item,
+                        ),
+                      );
+                    } else {
+                      setItems((prevItems) =>
+                        prevItems.map((item, index) =>
+                          index === i
+                            ? { ...item, status: 'failed' as const }
+                            : item,
+                        ),
+                      );
+                    }
+
+                    // This avoid exceeding the default rate limit of 2 requests per second
+                    await sleep(600);
+                  } catch (error) {
+                    console.error('Error processing %s:', emailSlug, error);
                     setItems((prevItems) =>
                       prevItems.map((item, index) =>
                         index === i
@@ -127,56 +173,15 @@ export function ResendIntegration({
                           : item,
                       ),
                     );
-                    continue;
                   }
-
-                  const exportResult = await exportSingleAsync({
-                    name: templateName,
-                    html: renderResult.markup,
-                  });
-
-                  if (exportResult.data?.status === 'succeeded') {
-                    const { id } = exportResult.data;
-                    setItems((prevItems) =>
-                      prevItems.map((item, index) =>
-                        index === i
-                          ? {
-                              ...item,
-                              status: 'succeeded',
-                              id,
-                            }
-                          : item,
-                      ),
-                    );
-                  } else {
-                    setItems((prevItems) =>
-                      prevItems.map((item, index) =>
-                        index === i
-                          ? { ...item, status: 'failed' as const }
-                          : item,
-                      ),
-                    );
-                  }
-
-                  // This avoid exceeding the default rate limit of 2 requests per second
-                  await sleep(600);
-                } catch (error) {
-                  console.error('Error processing %s:', emailSlug, error);
-                  setItems((prevItems) =>
-                    prevItems.map((item, index) =>
-                      index === i
-                        ? { ...item, status: 'failed' as const }
-                        : item,
-                    ),
-                  );
                 }
-              }
 
-              setIsBulkProcessing(false);
-            }}
-          >
-            Bulk Upload
-          </Button>
+                setIsBulkProcessing(false);
+              }}
+            >
+              Bulk Upload
+            </Button>
+          )}
         </div>
       </div>
     );
