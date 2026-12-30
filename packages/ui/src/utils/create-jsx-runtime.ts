@@ -2,7 +2,30 @@ import fs from 'node:fs';
 import path from 'node:path';
 import esbuild from 'esbuild';
 
+const packageJsonContents = '{"type": "commonjs"}';
+
 let jsxRuntimePromiseCache: Promise<string> | undefined;
+
+const getTemporaryPath = (filePath: string) =>
+  `${filePath}.${Math.random().toString(36).slice(2)}.tmp`;
+
+const ensurePackageJson = async (directory: string) => {
+  const packageJsonPath = path.join(directory, 'package.json');
+  const existingContents = await fs.promises
+    .readFile(packageJsonPath, 'utf8')
+    .catch(() => undefined);
+  if (existingContents === packageJsonContents) {
+    return;
+  }
+
+  const temporaryPackageJsonPath = getTemporaryPath(packageJsonPath);
+  await fs.promises.writeFile(
+    temporaryPackageJsonPath,
+    packageJsonContents,
+    'utf8',
+  );
+  await fs.promises.rename(temporaryPackageJsonPath, packageJsonPath);
+};
 
 /**
  * Bundles the JSX runtime with the specified {@link cwd}. This is needed because the JSX runtime
@@ -22,16 +45,8 @@ export const createJsxRuntime = (
         'node_modules',
         '.react-email-jsx-runtime',
       );
-      if (!fs.existsSync(jsxRuntimePath)) {
-        await fs.promises.mkdir(jsxRuntimePath, {
-          recursive: true,
-        });
-        await fs.promises.writeFile(
-          path.join(jsxRuntimePath, 'package.json'),
-          '{"type": "commonjs"}',
-          'utf8',
-        );
-      }
+      await fs.promises.mkdir(jsxRuntimePath, { recursive: true });
+      await ensurePackageJson(jsxRuntimePath);
       // `next build` prerenders pages across multiple worker processes, each building this
       // shared `jsx-dev-runtime.js` (the promise cache only dedupes within a process). An
       // in-place write isn't atomic, so a process can read a half-written runtime whose `jsxDEV`
@@ -41,9 +56,7 @@ export const createJsxRuntime = (
         jsxRuntimePath,
         'jsx-dev-runtime.js',
       );
-      const temporaryRuntimeFilePath = `${finalRuntimeFilePath}.${Math.random()
-        .toString(36)
-        .slice(2)}.tmp`;
+      const temporaryRuntimeFilePath = getTemporaryPath(finalRuntimeFilePath);
       await esbuild.build({
         bundle: true,
         outfile: temporaryRuntimeFilePath,
