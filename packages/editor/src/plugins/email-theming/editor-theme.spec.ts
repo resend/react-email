@@ -1,10 +1,12 @@
-import { Editor } from '@tiptap/core';
+import { Editor, type JSONContent } from '@tiptap/core';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { composeReactEmail } from '../../core/serializer/compose-react-email';
 import { StarterKit } from '../../extensions';
 import { EmailTheming, setCurrentTheme, setGlobalStyles } from './extension';
 import * as normalization from './normalization';
+import { extendTheme } from './theme-config';
 import { EDITOR_THEMES } from './themes';
+import type { EditorThemeInput } from './types';
 
 describe('theme styles of a document', () => {
   let editor: Editor;
@@ -107,6 +109,59 @@ describe('theme styles of a document', () => {
     expect(second).toContain('color:#15803d');
     expect(second).not.toContain('color:#c2410c');
     expect(third).toBe(minimal);
+  });
+
+  it('keeps editors with their own custom theme apart', async () => {
+    const open = (theme: EditorThemeInput) =>
+      new Editor({
+        element: document.createElement('div'),
+        extensions: [StarterKit, EmailTheming.configure({ theme })],
+        content: '<p><a href="https://resend.com">link</a></p>',
+      });
+
+    editor = open(extendTheme('basic', { link: { color: '#c2410c' } }));
+    const other = open(extendTheme('basic', { link: { color: '#15803d' } }));
+    otherEditors.push(other);
+
+    const [first, second] = await Promise.all(
+      [editor, other].map((target) =>
+        composeReactEmail({ editor: target, pretty: false }),
+      ),
+    );
+    expect(first.html).toContain('color:#c2410c');
+    expect(first.html).not.toContain('color:#15803d');
+    expect(second.html).toContain('color:#15803d');
+    expect(second.html).not.toContain('color:#c2410c');
+  });
+
+  it('uses the theme of each editor when they share the same document', async () => {
+    const extensionsFor = (theme: 'basic' | 'minimal') => [
+      StarterKit,
+      EmailTheming.configure({ theme }),
+    ];
+    const exportOf = async (target: Editor) =>
+      (await composeReactEmail({ editor: target, pretty: false })).html;
+
+    editor = new Editor({
+      extensions: extensionsFor('basic'),
+      content: '<h1>Title</h1><p>Text</p>',
+    });
+    const sharing = new Editor({
+      extensions: extensionsFor('minimal'),
+      content: editor.state.doc as unknown as JSONContent,
+    });
+    const alone = new Editor({
+      extensions: extensionsFor('minimal'),
+      content: editor.getJSON(),
+    });
+    otherEditors.push(sharing, alone);
+
+    expect(sharing.state.doc).toBe(editor.state.doc);
+    const basic = await exportOf(editor);
+    const minimal = await exportOf(sharing);
+    expect(minimal).not.toBe(basic);
+    expect(minimal).toBe(await exportOf(alone));
+    expect(await exportOf(editor)).toBe(basic);
   });
 
   it('does the same theme work however long the document is', async () => {
