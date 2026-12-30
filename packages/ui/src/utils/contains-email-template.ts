@@ -33,16 +33,19 @@ const containsEmailPathSegments = (
     return directory.emailFilenames.includes(emailFilename);
   }
 
-  const remainingPath = relativeEmailSegments.join(pathSeparator);
-
   for (const subDirectory of directory.subDirectories) {
-    if (remainingPath.startsWith(subDirectory.directoryName)) {
-      const matchedSegments = subDirectory.directoryName
-        .split(pathSeparator)
-        .filter(Boolean).length;
+    const directorySegments = subDirectory.directoryName
+      .split(pathSeparator)
+      .filter(Boolean);
 
+    if (
+      directorySegments.length <= relativeEmailSegments.length &&
+      directorySegments.every(
+        (segment, index) => relativeEmailSegments[index] === segment,
+      )
+    ) {
       return containsEmailPathSegments(
-        relativeEmailSegments.slice(matchedSegments),
+        relativeEmailSegments.slice(directorySegments.length),
         subDirectory,
         pathSeparator,
       );

@@ -264,4 +264,37 @@ describe('containsEmailTemplate()', () => {
       ).toBe(false);
     });
   });
+
+  describe('when a directory name starts with another directory name', () => {
+    const directory: EmailsDirectory = {
+      absolutePath: '/fake/path/emails',
+      directoryName: 'emails',
+      relativePath: '',
+      emailFilenames: [],
+      subDirectories: [
+        {
+          absolutePath: '/fake/path/emails/auth',
+          directoryName: 'auth',
+          relativePath: 'auth',
+          emailFilenames: ['welcome'],
+          subDirectories: [],
+        },
+        {
+          absolutePath: '/fake/path/emails/auth-v2',
+          directoryName: 'auth-v2',
+          relativePath: 'auth-v2',
+          emailFilenames: ['verify'],
+          subDirectories: [],
+        },
+      ],
+    };
+
+    it('matches the longer directory name by whole path segments', () => {
+      expect(containsEmailTemplate('auth-v2/verify.tsx', directory)).toBe(true);
+      expect(containsEmailTemplate('auth-v2/welcome.tsx', directory)).toBe(
+        false,
+      );
+      expect(containsEmailTemplate('auth/welcome.tsx', directory)).toBe(true);
+    });
+  });
 });
