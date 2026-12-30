@@ -439,6 +439,41 @@ describe('createDependencyGraph() with modules it cannot read or parse', () => {
     ).toEqual([path.join(directory, 'broken.tsx')]);
   });
 
+  it('links a module to a file imported by an absolute path that is created later', async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    await fs.writeFile(
+      path.join(directory, 'broken.tsx'),
+      `import { Footer } from ${JSON.stringify(path.join(directory, 'footer'))};\nexport default () => <Footer />;`,
+    );
+    const [, updateDependencyGraph, { resolveDependentsOf }] =
+      await createDependencyGraph(directory);
+
+    await fs.writeFile(
+      path.join(directory, 'footer.tsx'),
+      'export const Footer = () => <p>footer</p>;',
+    );
+    await updateDependencyGraph('add', path.join(directory, 'footer.tsx'));
+
+    expect(resolveDependentsOf(path.join(directory, 'footer.tsx'))).toEqual([
+      path.join(directory, 'broken.tsx'),
+    ]);
+  });
+
+  it('resolves the extension of a file imported by an absolute path', async () => {
+    await fs.writeFile(
+      path.join(directory, 'email.tsx'),
+      `import { Component } from ${JSON.stringify(path.join(directory, 'component'))};\nexport default () => <Component />;`,
+    );
+
+    const [, , { resolveDependentsOf }] =
+      await createDependencyGraph(directory);
+
+    expect(resolveDependentsOf(path.join(directory, 'component.tsx'))).toEqual([
+      path.join(directory, 'email.tsx'),
+      path.join(directory, 'valid.tsx'),
+    ]);
+  });
+
   it('tracks a module outside the directory that has a syntax error', async () => {
     const emailsDirectory = path.join(directory, 'emails');
     await fs.mkdir(emailsDirectory);

@@ -193,7 +193,7 @@ export const createDependencyGraph = async (directory: string) => {
           e.g. path.isAbsolute('react-dom/server') will return false, but for our purposes this
           path is not a relative one.
         */
-        if (isModulePath || path.isAbsolute(dependencyPath)) {
+        if (isModulePath && !path.isAbsolute(dependencyPath)) {
           return dependencyPath;
         }
 
