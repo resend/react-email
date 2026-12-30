@@ -110,4 +110,28 @@ describe('lazy Prism languages', () => {
       ),
     );
   });
+
+  it('applies languages that the user embeds in markup tags', () => {
+    const eagerPrism = loadEveryComponent();
+    const highlightWithEmbeddedCss = (prism: typeof Prism) => {
+      const markup = prism.languages.markup as unknown as {
+        tag: { addInlined(tag: string, language: string): void };
+      };
+      markup.tag.addInlined('x-style', 'css');
+      const html = '<x-style>a { color: red }</x-style>';
+      return {
+        markup: prism.highlight(html, prism.languages.markup!, 'markup'),
+        html: prism.highlight(html, prism.languages.html!, 'html'),
+        php: prism.highlight(
+          `${html}<?php echo 1; ?>`,
+          prism.languages.php!,
+          'php',
+        ),
+      };
+    };
+
+    const highlighted = highlightWithEmbeddedCss(Prism);
+    expect(highlighted.markup).toContain('language-css');
+    expect(highlighted).toEqual(highlightWithEmbeddedCss(eagerPrism));
+  });
 });

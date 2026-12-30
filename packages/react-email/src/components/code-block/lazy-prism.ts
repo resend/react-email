@@ -75,7 +75,10 @@ const loadComponent = (id: string): Languages => {
     } as PrismInstance);
   }
 
-  return Object.setPrototypeOf(languages, Prism.languages);
+  const loaded = { ...languages };
+  for (const key of Object.keys(languages)) delete languages[key];
+  Object.setPrototypeOf(languages, Prism.languages);
+  return loaded;
 };
 
 const setLanguage = (language: string, value: unknown) => {
