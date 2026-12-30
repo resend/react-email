@@ -164,4 +164,30 @@ describe('toPlainText', () => {
       expect(result).not.toContain('Custom div');
     });
   });
+
+  describe('repeated calls', () => {
+    const html =
+      '<h1>Title</h1><p>Hi <a href="https://example.com">there</a></p><ol><li>One</li><li>Two</li></ol><img src="x.png" alt="Logo">';
+
+    it('returns the same text every time', () => {
+      const first = toPlainText(html);
+      toPlainText('<ul><li>Other</li></ul>');
+
+      expect(toPlainText(html)).toBe(first);
+    });
+
+    it('returns the same text without options and with empty options', () => {
+      expect(toPlainText(html)).toBe(toPlainText(html, {}));
+    });
+
+    it('does not carry custom options over to later calls', () => {
+      const withDefaults = toPlainText(html);
+      const withOptions = toPlainText(html, {
+        selectors: [{ selector: 'h1', format: 'skip' }],
+      });
+
+      expect(withOptions).not.toBe(withDefaults);
+      expect(toPlainText(html)).toBe(withDefaults);
+    });
+  });
 });

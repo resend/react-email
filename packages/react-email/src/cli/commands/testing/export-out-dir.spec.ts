@@ -218,3 +218,41 @@ test.skipIf(process.platform !== 'win32')(
     }
   },
 );
+
+test.each([
+  ['a folder of templates', 'emails/marketing', 'emails'],
+  ['a template file', 'emails/marketing/promo.tsx', 'emails'],
+  ['a folder of templates when --dir is the project', 'marketing', '.'],
+])('refuses a --outDir that is %s and keeps the templates', async (_, outDir, templatesDir) => {
+  const projectDir = fs.mkdtempSync(
+    path.join(os.tmpdir(), 'export-guard-nested-'),
+  );
+  const marketingDir = path.join(projectDir, templatesDir, 'marketing');
+  fs.mkdirSync(marketingDir, { recursive: true });
+  const template = path.join(marketingDir, 'promo.tsx');
+  fs.writeFileSync(template, 'export default () => null;');
+
+  const cwdSpy = vi.spyOn(process, 'cwd').mockReturnValue(projectDir);
+  const exitSpy = vi.spyOn(process, 'exit').mockImplementation(((
+    code?: number,
+  ) => {
+    throw new Error(`process.exit(${code})`);
+  }) as never);
+  const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+
+  try {
+    await expect(
+      exportTemplates(outDir, templatesDir, { silent: true }),
+    ).rejects.toThrow('process.exit(1)');
+
+    expect(fs.existsSync(template)).toBe(true);
+    expect(errorSpy).toHaveBeenCalledWith(
+      `--outDir can't contain your email templates. Choose a different --outDir, such as "out".`,
+    );
+  } finally {
+    cwdSpy.mockRestore();
+    exitSpy.mockRestore();
+    errorSpy.mockRestore();
+    fs.rmSync(projectDir, { recursive: true, force: true });
+  }
+});

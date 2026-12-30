@@ -1,4 +1,5 @@
 import {
+  compile,
   convert,
   type HtmlToTextOptions,
   type SelectorDefinition,
@@ -24,10 +25,20 @@ export const plainTextSelectors: SelectorDefinition[] = [
   ),
 ];
 
+let convertWithDefaults: ReturnType<typeof compile> | undefined;
+
 export function toPlainText(html: string, options?: HtmlToTextOptions) {
+  if (!options) {
+    convertWithDefaults ??= compile({
+      wordwrap: false,
+      selectors: [...plainTextSelectors],
+    });
+    return convertWithDefaults(html);
+  }
+
   return convert(html, {
     wordwrap: false,
     ...options,
-    selectors: [...plainTextSelectors, ...(options?.selectors ?? [])],
+    selectors: [...plainTextSelectors, ...(options.selectors ?? [])],
   });
 }

@@ -1,16 +1,9 @@
-import { type CssNode, generate, List, type StyleSheet } from 'css-tree';
 import * as React from 'react';
 import type { Config } from 'tailwindcss';
 import { useSuspensedPromise } from './hooks/use-suspended-promise.js';
-import { sanitizeStyleSheet } from './sanitize-stylesheet.js';
-import { downlevelForEmailClients } from './utils/css/downlevel-for-email-clients.js';
-import { extractRulesPerClass } from './utils/css/extract-rules-per-class.js';
-import { getCustomProperties } from './utils/css/get-custom-properties.js';
-import { sanitizeNonInlinableRules } from './utils/css/sanitize-non-inlinable-rules.js';
-import { separateAdjacentClosingBraces } from './utils/css/separate-adjacent-closing-braces.js';
 import { mapReactTree } from './utils/react/map-react-tree.js';
 import { cloneElementWithInlinedStyles } from './utils/tailwindcss/clone-element-with-inlined-styles.js';
-import { setupTailwind } from './utils/tailwindcss/setup-tailwind.js';
+import { setupStyleResolver } from './utils/tailwindcss/setup-style-resolver.js';
 
 export type TailwindConfig = Omit<Config, 'content'>;
 
@@ -121,66 +114,44 @@ export function Tailwind({ children, config, theme, utility }: TailwindProps) {
       utility,
     },
   };
-  const tailwindSetup = useSuspensedPromise(
-    () => setupTailwind(twConfigData),
+  const resolveStyles = useSuspensedPromise(
+    () => setupStyleResolver(twConfigData),
     JSON.stringify(twConfigData, (_key, value) =>
       typeof value === 'function' ? value.toString() : value,
     ),
   );
 
-  let classesUsed: string[] = [];
+  const classesUsed = new Set<string>();
   let mappedChildren: React.ReactNode = mapReactTree(children, (node) => {
     if (React.isValidElement<EmailElementProps>(node)) {
       if (node.props.className) {
-        const classes = node.props.className?.split(/\s+/);
-        classesUsed = [...classesUsed, ...classes];
-        tailwindSetup.addUtilities(classes);
+        for (const className of node.props.className.split(/\s+/)) {
+          classesUsed.add(className);
+        }
       }
     }
 
     return node;
   });
 
-  const styleSheet = tailwindSetup.getStyleSheet();
-  sanitizeStyleSheet(styleSheet);
+  const { nonInlineCss, nonInlinableClasses, resolveClassName } =
+    resolveStyles(classesUsed);
 
-  const { inlinable: inlinableRules, nonInlinable: nonInlinableRules } =
-    extractRulesPerClass(styleSheet, classesUsed);
-
-  const customProperties = getCustomProperties(styleSheet);
-
-  const nonInlineStyles: StyleSheet = {
-    type: 'StyleSheet',
-    children: new List<CssNode>().fromArray(
-      Array.from(nonInlinableRules.values()).flat(),
-    ),
-  };
-  sanitizeNonInlinableRules(nonInlineStyles, customProperties);
-  downlevelForEmailClients(nonInlineStyles);
-
-  const hasNonInlineStylesToApply = nonInlinableRules.size > 0;
+  const hasNonInlineStylesToApply = nonInlinableClasses.length > 0;
   let appliedNonInlineStyles = false as boolean;
 
   mappedChildren = mapReactTree(mappedChildren, (node) => {
     if (React.isValidElement<EmailElementProps>(node)) {
       const elementWithInlinedStyles = cloneElementWithInlinedStyles(
         node,
-        inlinableRules,
-        nonInlinableRules,
-        customProperties,
+        resolveClassName,
       );
 
       if (elementWithInlinedStyles.type === 'head') {
         appliedNonInlineStyles = true;
 
         const styleElement = (
-          <style
-            dangerouslySetInnerHTML={{
-              __html: generate(nonInlineStyles, {
-                decorator: separateAdjacentClosingBraces,
-              }),
-            }}
-          />
+          <style dangerouslySetInnerHTML={{ __html: nonInlineCss }} />
         );
 
         return React.cloneElement(
@@ -200,9 +171,9 @@ export function Tailwind({ children, config, theme, utility }: TailwindProps) {
   if (hasNonInlineStylesToApply && !appliedNonInlineStyles) {
     throw new Error(
       `Tailwind: <head> not found inside <Tailwind>.
-Move <Head /> inside <Tailwind>, or remove these classes that require a <head>: ${Array.from(
-        nonInlinableRules.keys(),
-      ).join(' ')}.`,
+Move <Head /> inside <Tailwind>, or remove these classes that require a <head>: ${nonInlinableClasses.join(
+        ' ',
+      )}.`,
     );
   }
 

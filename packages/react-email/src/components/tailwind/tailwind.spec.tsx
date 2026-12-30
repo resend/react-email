@@ -5,6 +5,7 @@ import plugin from 'tailwindcss/plugin';
 import { Body } from '../body/index.js';
 import { Button } from '../button/index.js';
 import { Column } from '../column/index.js';
+import { markAsElement } from '../element-marker.js';
 import { Head } from '../head/index.js';
 import { Heading } from '../heading/index.js';
 import { Hr } from '../hr/index.js';
@@ -98,6 +99,59 @@ describe('Tailwind component', () => {
 
     expect(styleContent).toContain('rgb(0,0,0,0.1)');
     expect(styleContent).not.toContain('rgb(0 0 0');
+  });
+
+  describe('across renders', () => {
+    const email = (className: string) => (
+      <Tailwind>
+        <Html>
+          <Head />
+          <Body className={className}>text</Body>
+        </Html>
+      </Tailwind>
+    );
+
+    it('renders the same output whatever was rendered before', async () => {
+      const className =
+        'p-4 text-red-500/50 shadow-lg space-y-2 hover:bg-blue-500 sm:text-lg';
+      const before = await render(email(className));
+      await render(email('shadow-red-500 space-y-8 dark:p-2 sm:p-2'));
+      await render(email('p-8 text-blue-500'));
+
+      expect(await render(email(className))).toBe(before);
+    });
+
+    it('is not affected by a component changing the styles it receives', async () => {
+      const received: string[] = [];
+      const Mutating = (props: {
+        className?: string;
+        style?: React.CSSProperties;
+      }) => <p {...props} />;
+      markAsElement<React.ComponentProps<typeof Mutating>>(Mutating, {
+        resolveTailwind(props, resolved) {
+          received.push(JSON.stringify(resolved));
+          resolved.style.padding = 'changed';
+          for (const properties of Object.values(resolved.classProperties)) {
+            properties.push('changed');
+          }
+          resolved.classProperties.changed = [];
+          return { ...props, className: resolved.className };
+        },
+      });
+      const template = (
+        <Tailwind>
+          <Head />
+          <Mutating className="p-4 sm:p-8" />
+          <Mutating className="p-4 sm:p-8" />
+        </Tailwind>
+      );
+
+      await render(template);
+      await render(template);
+
+      expect(received).toHaveLength(4);
+      expect(new Set(received).size).toBe(1);
+    });
   });
 
   describe('variants that Tailwind writes as nested CSS', () => {

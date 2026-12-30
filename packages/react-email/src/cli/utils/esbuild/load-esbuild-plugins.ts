@@ -1,6 +1,5 @@
 import { pathToFileURL } from 'node:url';
 import type { Plugin } from 'esbuild';
-import { createJiti } from 'jiti';
 
 type PluginsModuleExport = Plugin[] | (() => Plugin[] | Promise<Plugin[]>);
 
@@ -12,6 +11,7 @@ type PluginsModuleExport = Plugin[] | (() => Plugin[] | Promise<Plugin[]>);
 export const loadEsbuildPlugins = async (
   modulePath: string,
 ): Promise<Plugin[]> => {
+  const { createJiti } = await import('jiti');
   const jiti = createJiti(pathToFileURL(modulePath).href);
   const exported = await jiti.import<PluginsModuleExport>(modulePath, {
     default: true,

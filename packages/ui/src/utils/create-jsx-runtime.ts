@@ -22,28 +22,28 @@ export const createJsxRuntime = (
         'node_modules',
         '.react-email-jsx-runtime',
       );
-      if (!fs.existsSync(jsxRuntimePath)) {
-        await fs.promises.mkdir(jsxRuntimePath, {
-          recursive: true,
-        });
-        await fs.promises.writeFile(
-          path.join(jsxRuntimePath, 'package.json'),
-          '{"type": "commonjs"}',
-          'utf8',
-        );
-      }
-      // `next build` prerenders pages across multiple worker processes, each building this
-      // shared `jsx-dev-runtime.js` (the promise cache only dedupes within a process). An
+      await fs.promises.mkdir(jsxRuntimePath, { recursive: true });
+      // `next build` prerenders pages across multiple worker processes, each writing these
+      // shared files (the promise cache only dedupes within a process). An
       // in-place write isn't atomic, so a process can read a half-written runtime whose `jsxDEV`
       // is `undefined`, throwing `(void 0) is not a function`. Write to a temp file and rename
       // it into place atomically instead.
+      const temporarySuffix = `${Math.random().toString(36).slice(2)}.tmp`;
+
+      const manifestPath = path.join(jsxRuntimePath, 'package.json');
+      const temporaryManifestPath = `${manifestPath}.${temporarySuffix}`;
+      await fs.promises.writeFile(
+        temporaryManifestPath,
+        '{"type": "commonjs"}',
+        'utf8',
+      );
+      await fs.promises.rename(temporaryManifestPath, manifestPath);
+
       const finalRuntimeFilePath = path.join(
         jsxRuntimePath,
         'jsx-dev-runtime.js',
       );
-      const temporaryRuntimeFilePath = `${finalRuntimeFilePath}.${Math.random()
-        .toString(36)
-        .slice(2)}.tmp`;
+      const temporaryRuntimeFilePath = `${finalRuntimeFilePath}.${temporarySuffix}`;
       await esbuild.build({
         bundle: true,
         outfile: temporaryRuntimeFilePath,

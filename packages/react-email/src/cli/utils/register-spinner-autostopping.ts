@@ -8,6 +8,7 @@ process.on('SIGINT', () => {
       spinner.stop();
     }
   });
+  process.exit(0);
 });
 
 process.on('exit', (code) => {
