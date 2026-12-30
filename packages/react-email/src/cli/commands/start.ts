@@ -1,18 +1,7 @@
 import { spawn } from 'node:child_process';
 import fs from 'node:fs';
-import { createRequire } from 'node:module';
 import path from 'node:path';
 import { getUiLocation } from '../utils/get-ui-location.js';
-
-const findNextBin = (builtPreviewPath: string) => {
-  try {
-    return createRequire(path.join(builtPreviewPath, 'package.json')).resolve(
-      'next/dist/bin/next',
-    );
-  } catch {
-    return undefined;
-  }
-};
 
 export const start = async () => {
   try {
@@ -30,8 +19,11 @@ export const start = async () => {
       process.exit(1);
     }
 
-    const nextBinPath = findNextBin(builtPreviewPath);
-    if (!nextBinPath) {
+    const nextBinPath = path.join(
+      builtPreviewPath,
+      'node_modules/next/dist/bin/next',
+    );
+    if (!fs.existsSync(nextBinPath)) {
       console.error(
         'Could not find the dependencies of .react-email, please run email build again',
       );

@@ -6,11 +6,15 @@ import { start } from '../start.js';
 
 vi.mock('../../utils/get-ui-location.js', () => ({ getUiLocation: vi.fn() }));
 
-const directory = fs.realpathSync(
-  fs.mkdtempSync(path.join(os.tmpdir(), 'start command-')),
-);
+let directory: string;
 
-afterAll(() => {
+beforeEach(() => {
+  directory = fs.realpathSync(
+    fs.mkdtempSync(path.join(os.tmpdir(), 'start command-')),
+  );
+});
+
+afterEach(() => {
   vi.restoreAllMocks();
   fs.rmSync(directory, { recursive: true, force: true });
 });
@@ -44,4 +48,22 @@ process.exit(3);`,
     args: ['start', builtPreviewPath],
     cwd: uiLocation,
   });
+});
+
+test('asks for a new build when Next.js is not installed in .react-email', async () => {
+  fs.mkdirSync(path.join(directory, '.react-email'));
+  vi.mocked(getUiLocation).mockResolvedValue(path.join(directory, 'ui'));
+  vi.spyOn(process, 'cwd').mockReturnValue(directory);
+  vi.spyOn(console, 'log').mockImplementation(() => {});
+  const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+  const exit = vi.spyOn(process, 'exit').mockImplementation(((code: number) => {
+    throw new Error(`exited with ${code}`);
+  }) as typeof process.exit);
+
+  await expect(start()).rejects.toThrow('exited with 1');
+
+  expect(exit).toHaveBeenCalledWith(1);
+  expect(error).toHaveBeenCalledWith(
+    'Could not find the dependencies of .react-email, please run email build again',
+  );
 });
