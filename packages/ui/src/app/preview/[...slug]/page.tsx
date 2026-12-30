@@ -1,4 +1,3 @@
-import fs from 'node:fs';
 import path from 'node:path';
 import { redirect } from 'next/navigation';
 import { Suspense } from 'react';
@@ -14,7 +13,10 @@ import type { SpamCheckingResult } from '../../../components/toolbar/spam-assass
 import { PreviewProvider } from '../../../contexts/preview';
 import { ToolbarProvider } from '../../../contexts/toolbar';
 import { getRelevantEmailClients } from '../../../utils/caniemail/email-clients';
-import { getEmailsDirectoryMetadata } from '../../../utils/get-emails-directory-metadata';
+import {
+  getEmailsDirectoryMetadata,
+  isFileAnEmail,
+} from '../../../utils/get-emails-directory-metadata';
 import { getLintingSources, loadLintingRowsFrom } from '../../../utils/linting';
 import { loadStream } from '../../../utils/load-stream';
 import {
@@ -57,7 +59,7 @@ This is most likely not an issue with the preview server. Maybe there was a typo
   }
 
   const emailPath = await getEmailPathFromSlug(slug);
-  if (!emailPath || (isBuilding && !fs.existsSync(emailPath))) {
+  if (!emailPath || (isBuilding && !(await isFileAnEmail(emailPath)))) {
     redirect('/');
   }
 

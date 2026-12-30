@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 
-const isFileAnEmail = async (fullPath: string): Promise<boolean> => {
+export const isFileAnEmail = async (fullPath: string): Promise<boolean> => {
   let stat: fs.Stats;
   try {
     stat = await fs.promises.stat(fullPath);

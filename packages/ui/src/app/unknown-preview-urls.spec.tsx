@@ -28,13 +28,19 @@ beforeEach(() => {
     path.join(directory, 'welcome.tsx'),
     'export default () => null;',
   );
+  fs.writeFileSync(
+    path.join(directory, 'button.tsx'),
+    'export const Button = () => null;',
+  );
   vi.stubEnv('REACT_EMAIL_INTERNAL_EMAILS_DIR_ABSOLUTE_PATH', directory);
   env.emailsDirectoryAbsolutePath = directory;
   env.isBuilding = true;
+  vi.spyOn(console, 'warn').mockImplementation(() => {});
   renderEmailByPath.mockRejectedValue(new Error('rendered'));
 });
 
 afterEach(() => {
+  vi.restoreAllMocks();
   vi.unstubAllEnvs();
   fs.rmSync(directory, { recursive: true, force: true });
 });
@@ -44,6 +50,7 @@ describe('a built preview app', () => {
     'unknown',
     'unknown.tsx',
     'folder/unknown',
+    'button',
   ])('redirects /preview/%s to the home page', async (slug) => {
     await expect(openPreview(slug)).rejects.toMatchObject(redirectToHome);
   });
