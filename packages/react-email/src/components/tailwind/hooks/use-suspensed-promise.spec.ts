@@ -359,6 +359,20 @@ describe('useSuspensedPromise', () => {
       expect(promiseFn).toHaveBeenCalledOnce();
     });
 
+    it('does not keep results that are never read forever', async () => {
+      const promiseFn = vi.fn(() => Promise.resolve('result'));
+      await suspend(promiseFn, 'abandoned');
+
+      for (let i = 0; i < 1_000; i++) {
+        await suspend(() => Promise.resolve(i), `abandoned-filler-${i}`);
+        vi.advanceTimersByTime(100);
+      }
+
+      await suspend(promiseFn, 'abandoned');
+      expect(useSuspensedPromise(promiseFn, 'abandoned')).toBe('result');
+      expect(promiseFn).toHaveBeenCalledTimes(2);
+    });
+
     it('keeps settled results until they are read for the first time', async () => {
       const promiseFns = Array.from({ length: 1_000 }, (_, i) =>
         vi.fn(() => Promise.resolve(i)),

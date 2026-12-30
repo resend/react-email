@@ -2,7 +2,7 @@ interface PromiseState {
   promise: Promise<unknown>;
   error?: unknown;
   result?: unknown;
-  lastReadAt?: number;
+  lastUsedAt?: number;
 }
 
 const MAX_IDLE_STATES = 50;
@@ -10,17 +10,25 @@ const IDLE_AFTER_MS = 1_000;
 
 const promiseStates = new Map<string, PromiseState>();
 
-function markAsRead(key: string, state: PromiseState) {
-  const now = Date.now();
-  state.lastReadAt = now;
-  promiseStates.delete(key);
-  promiseStates.set(key, state);
-  for (const [otherKey, { lastReadAt }] of promiseStates) {
+function dropIdleStates(now: number) {
+  for (const [key, { lastUsedAt }] of promiseStates) {
     if (promiseStates.size <= MAX_IDLE_STATES) break;
-    if (lastReadAt !== undefined && now - lastReadAt > IDLE_AFTER_MS) {
-      promiseStates.delete(otherKey);
+    if (lastUsedAt !== undefined && now - lastUsedAt > IDLE_AFTER_MS) {
+      promiseStates.delete(key);
     }
   }
+}
+
+function markAsSettled(state: PromiseState) {
+  state.lastUsedAt = Date.now();
+  dropIdleStates(state.lastUsedAt);
+}
+
+function markAsRead(key: string, state: PromiseState) {
+  state.lastUsedAt = Date.now();
+  promiseStates.delete(key);
+  promiseStates.set(key, state);
+  dropIdleStates(state.lastUsedAt);
 }
 
 export function useSuspensedPromise<Result>(
@@ -45,7 +53,8 @@ export function useSuspensedPromise<Result>(
   const state: PromiseState = {
     promise: promiseFn()
       .then((result) => (state.result = result))
-      .catch((error) => (state.error = error as unknown)),
+      .catch((error) => (state.error = error as unknown))
+      .finally(() => markAsSettled(state)),
   };
   promiseStates.set(key, state);
 
