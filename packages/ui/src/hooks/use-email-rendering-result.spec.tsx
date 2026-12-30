@@ -52,6 +52,7 @@ describe('useEmailRenderingResult()', () => {
 
   const mount = async () => {
     const root = createRoot(document.createElement('div'));
+    onTestFinished(() => act(async () => root.unmount()));
     await act(async () => root.render(<Component />));
     return root;
   };
