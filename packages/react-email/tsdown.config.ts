@@ -31,7 +31,7 @@ export default defineConfig([
   },
   {
     dts: true,
-    entry: ['./src/index.ts'],
+    entry: ['./src/index.ts', './src/code-block-languages.ts'],
     format: ['esm'],
     outDir: 'dist',
     unbundle: true,
@@ -42,7 +42,7 @@ export default defineConfig([
   },
   {
     dts: true,
-    entry: ['./src/index.ts'],
+    entry: ['./src/index.ts', './src/code-block-languages.ts'],
     format: ['cjs'],
     outDir: 'dist',
     unbundle: true,

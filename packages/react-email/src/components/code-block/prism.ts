@@ -1,12 +1,12 @@
 // @ts-nocheck
-export interface PrismComponent {
-  languages: string[];
-  requires: string[];
-  define: (prism: typeof import("prismjs")) => void;
+export interface CodeBlockLanguage<Name extends string = string> {
+  names: Name[];
+  order: number;
+  requires: () => CodeBlockLanguage[];
+  define: (prism: any) => void;
 }
 
-export const prismComponents: Record<string, PrismComponent> = {
-markup: { languages: ["markup", "html", "mathml", "svg", "xml", "ssml", "atom", "rss"], requires: ["js-extras"], define(Prism) {
+export const markup: CodeBlockLanguage<"markup" | "html" | "mathml" | "svg" | "xml" | "ssml" | "atom" | "rss"> = { names: ["markup", "html", "mathml", "svg", "xml", "ssml", "atom", "rss"], order: 0, requires: () => [jsExtras], define(Prism) {
 (Prism.languages.markup = {
   comment: { pattern: /<!--(?:(?!<!--)[\s\S])*?-->/, greedy: !0 },
   prolog: { pattern: /<\?[\s\S]+?\?>/, greedy: !0 },
@@ -143,8 +143,8 @@ markup: { languages: ["markup", "html", "mathml", "svg", "xml", "ssml", "atom", 
   (Prism.languages.ssml = Prism.languages.xml),
   (Prism.languages.atom = Prism.languages.xml),
   (Prism.languages.rss = Prism.languages.xml);
-}},
-css: { languages: ["css"], requires: ["markup", "css-extras"], define(Prism) {
+}};
+export const css: CodeBlockLanguage<"css"> = { names: ["css"], order: 1, requires: () => [markup, cssExtras], define(Prism) {
   (function (e) {
     var t =
         /(?:"(?:\\(?:\r\n|[\s\S])|[^"\\\r\n])*"|'(?:\\(?:\r\n|[\s\S])|[^'\\\r\n])*')/,
@@ -215,8 +215,8 @@ css: { languages: ["css"], requires: ["markup", "css-extras"], define(Prism) {
         e.languages.markup);
     t && (t.tag.addInlined("style", "css"), t.tag.addAttribute("style", "css"));
   })(Prism);
-}},
-clike: { languages: ["clike"], requires: ["javascript"], define(Prism) {
+}};
+export const clike: CodeBlockLanguage<"clike"> = { names: ["clike"], order: 2, requires: () => [javascript], define(Prism) {
   (Prism.languages.clike = {
     comment: [
       {
@@ -244,8 +244,8 @@ clike: { languages: ["clike"], requires: ["javascript"], define(Prism) {
     operator: /[<>]=?|[!=]=?=?|--?|\+\+?|&&?|\|\|?|[?*/~^%]/,
     punctuation: /[{}[\];(),.:]/,
   });
-}},
-regex: { languages: ["regex"], requires: [], define(Prism) {
+}};
+export const regex: CodeBlockLanguage<"regex"> = { names: ["regex"], order: 3, requires: () => [], define(Prism) {
   (function (e) {
     var t = { pattern: /\\[\\(){}[\]^$+*?|.]/, alias: "escape" },
       n =
@@ -314,8 +314,8 @@ regex: { languages: ["regex"], requires: [], define(Prism) {
       alternation: { pattern: /\|/, alias: "keyword" },
     };
   })(Prism);
-}},
-javascript: { languages: ["javascript", "js"], requires: ["regex", "jsdoc"], define(Prism) {
+}};
+export const javascript: CodeBlockLanguage<"javascript" | "js"> = { names: ["javascript", "js"], order: 4, requires: () => [regex, jsdoc], define(Prism) {
   (Prism.languages.javascript = Prism.languages.extend("clike", {
     "class-name": [
       Prism.languages.clike["class-name"],
@@ -469,8 +469,8 @@ javascript: { languages: ["javascript", "js"], requires: ["regex", "jsdoc"], def
       "javascript",
     )),
   (Prism.languages.js = Prism.languages.javascript);
-}},
-abap: { languages: ["abap"], requires: [], define(Prism) {
+}};
+export const abap: CodeBlockLanguage<"abap"> = { names: ["abap"], order: 5, requires: () => [], define(Prism) {
   (Prism.languages.abap = {
     comment: /^\*.*/m,
     string: /(`|')(?:\\.|(?!\1)[^\\\r\n])*\1/,
@@ -505,8 +505,8 @@ abap: { languages: ["abap"], requires: [], define(Prism) {
     ],
     punctuation: /[,.:()]/,
   });
-}},
-abnf: { languages: ["abnf"], requires: [], define(Prism) {
+}};
+export const abnf: CodeBlockLanguage<"abnf"> = { names: ["abnf"], order: 6, requires: () => [], define(Prism) {
   (function () {
     var e =
       "(?:ALPHA|BIT|CHAR|CR|CRLF|CTL|DIGIT|DQUOTE|HEXDIG|HTAB|LF|LWSP|OCTET|SP|VCHAR|WSP)";
@@ -552,8 +552,8 @@ abnf: { languages: ["abnf"], requires: [], define(Prism) {
       punctuation: /[()\[\]]/,
     };
   })();
-}},
-actionscript: { languages: ["actionscript"], requires: ["js-extras"], define(Prism) {
+}};
+export const actionscript: CodeBlockLanguage<"actionscript"> = { names: ["actionscript"], order: 7, requires: () => [jsExtras], define(Prism) {
   (Prism.languages.actionscript = Prism.languages.extend("javascript", {
     keyword:
       /\b(?:as|break|case|catch|class|const|default|delete|do|dynamic|each|else|extends|final|finally|for|function|get|if|implements|import|in|include|instanceof|interface|internal|is|namespace|native|new|null|override|package|private|protected|public|return|set|static|super|switch|this|throw|try|typeof|use|var|void|while|with)\b/,
@@ -571,8 +571,8 @@ actionscript: { languages: ["actionscript"], requires: ["js-extras"], define(Pri
         inside: Prism.languages.markup,
       },
     });
-}},
-ada: { languages: ["ada"], requires: [], define(Prism) {
+}};
+export const ada: CodeBlockLanguage<"ada"> = { names: ["ada"], order: 8, requires: () => [], define(Prism) {
   (Prism.languages.ada = {
     comment: /--.*/,
     string: /"(?:""|[^"\r\f\n])*"/,
@@ -592,8 +592,8 @@ ada: { languages: ["ada"], requires: [], define(Prism) {
     char: /'.'/,
     variable: /\b[a-z](?:\w)*\b/i,
   });
-}},
-agda: { languages: ["agda"], requires: [], define(Prism) {
+}};
+export const agda: CodeBlockLanguage<"agda"> = { names: ["agda"], order: 9, requires: () => [], define(Prism) {
   (Prism.languages.agda = {
     comment: /\{-[\s\S]*?(?:-\}|$)|--.*/,
     string: { pattern: /"(?:\\(?:\r\n|[\s\S])|[^\\\r\n"])*"/, greedy: !0 },
@@ -604,8 +604,8 @@ agda: { languages: ["agda"], requires: [], define(Prism) {
     keyword:
       /\b(?:Set|abstract|constructor|data|eta-equality|field|forall|hiding|import|in|inductive|infix|infixl|infixr|instance|let|macro|module|mutual|no-eta-equality|open|overlap|pattern|postulate|primitive|private|public|quote|quoteContext|quoteGoal|quoteTerm|record|renaming|rewrite|syntax|tactic|unquote|unquoteDecl|unquoteDef|using|variable|where|with)\b/,
   });
-}},
-al: { languages: ["al"], requires: [], define(Prism) {
+}};
+export const al: CodeBlockLanguage<"al"> = { names: ["al"], order: 10, requires: () => [], define(Prism) {
   (Prism.languages.al = {
     comment: /\/\/.*|\/\*[\s\S]*?\*\//,
     string: {
@@ -630,8 +630,8 @@ al: { languages: ["al"], requires: [], define(Prism) {
     operator: /\.\.|:[=:]|[-+*/]=?|<>|[<>]=?|=|\b(?:and|div|mod|not|or|xor)\b/i,
     punctuation: /[()\[\]{}:.;,]/,
   });
-}},
-antlr4: { languages: ["antlr4", "g4"], requires: [], define(Prism) {
+}};
+export const antlr4: CodeBlockLanguage<"antlr4" | "g4"> = { names: ["antlr4", "g4"], order: 11, requires: () => [], define(Prism) {
   (Prism.languages.antlr4 = {
     comment: /\/\/.*|\/\*[\s\S]*?(?:\*\/|$)/,
     string: { pattern: /'(?:\\.|[^\\'\r\n])*'/, greedy: !0 },
@@ -677,8 +677,8 @@ antlr4: { languages: ["antlr4", "g4"], requires: [], define(Prism) {
     punctuation: /[;:()=]/,
   }),
   (Prism.languages.g4 = Prism.languages.antlr4);
-}},
-apacheconf: { languages: ["apacheconf"], requires: [], define(Prism) {
+}};
+export const apacheconf: CodeBlockLanguage<"apacheconf"> = { names: ["apacheconf"], order: 12, requires: () => [], define(Prism) {
   (Prism.languages.apacheconf = {
     comment: /#.*/,
     "directive-inline": {
@@ -719,8 +719,8 @@ apacheconf: { languages: ["apacheconf"], requires: [], define(Prism) {
     variable: /[$%]\{?(?:\w\.?[-+:]?)+\}?/,
     regex: /\^?.*\$|\^.*\$?/,
   });
-}},
-sql: { languages: ["sql"], requires: [], define(Prism) {
+}};
+export const sql: CodeBlockLanguage<"sql"> = { names: ["sql"], order: 13, requires: () => [], define(Prism) {
   (Prism.languages.sql = {
     comment: {
       pattern: /(^|[^\\])(?:\/\*[\s\S]*?\*\/|(?:--|\/\/|#).*)/,
@@ -751,8 +751,8 @@ sql: { languages: ["sql"], requires: [], define(Prism) {
       /[-+*\/=%^~]|&&?|\|\|?|!=?|<(?:=>?|<|>)?|>[>=]?|\b(?:AND|BETWEEN|DIV|ILIKE|IN|IS|LIKE|NOT|OR|REGEXP|RLIKE|SOUNDS LIKE|XOR)\b/i,
     punctuation: /[;[\]()`,.]/,
   });
-}},
-apex: { languages: ["apex"], requires: ["clike"], define(Prism) {
+}};
+export const apex: CodeBlockLanguage<"apex"> = { names: ["apex"], order: 14, requires: () => [clike], define(Prism) {
   (function (e) {
     var t =
         /\b(?:(?:after|before)(?=\s+[a-z])|abstract|activate|and|any|array|as|asc|autonomous|begin|bigdecimal|blob|boolean|break|bulk|by|byte|case|cast|catch|char|class|collect|commit|const|continue|currency|date|datetime|decimal|default|delete|desc|do|double|else|end|enum|exception|exit|export|extends|final|finally|float|for|from|get(?=\s*[{};])|global|goto|group|having|hint|if|implements|import|in|inner|insert|instanceof|int|integer|interface|into|join|like|limit|list|long|loop|map|merge|new|not|null|nulls|number|object|of|on|or|outer|override|package|parallel|pragma|private|protected|public|retrieve|return|rollback|select|set|short|sObject|sort|static|string|super|switch|synchronized|system|testmethod|then|this|throw|time|transaction|transient|trigger|try|undelete|update|upsert|using|virtual|void|webservice|when|where|while|(?:inherited|with|without)\s+sharing)\b/i,
@@ -813,8 +813,8 @@ apex: { languages: ["apex"], requires: ["clike"], define(Prism) {
       punctuation: /[()\[\]{};,.]/,
     };
   })(Prism);
-}},
-apl: { languages: ["apl"], requires: [], define(Prism) {
+}};
+export const apl: CodeBlockLanguage<"apl"> = { names: ["apl"], order: 15, requires: () => [], define(Prism) {
   (Prism.languages.apl = {
     comment: /(?:⍝|#[! ]).*$/m,
     string: { pattern: /'(?:[^'\r\n]|'')*'/, greedy: !0 },
@@ -831,8 +831,8 @@ apl: { languages: ["apl"], requires: [], define(Prism) {
     punctuation: /[\[;\]()◇⋄]/,
     dfn: { pattern: /[{}⍺⍵⍶⍹∇⍫:]/, alias: "builtin" },
   });
-}},
-applescript: { languages: ["applescript"], requires: [], define(Prism) {
+}};
+export const applescript: CodeBlockLanguage<"applescript"> = { names: ["applescript"], order: 16, requires: () => [], define(Prism) {
   (Prism.languages.applescript = {
     comment: [
       /\(\*(?:\(\*(?:[^*]|\*(?!\)))*\*\)|(?!\(\*)[\s\S])*?\*\)/,
@@ -851,8 +851,8 @@ applescript: { languages: ["applescript"], requires: [], define(Prism) {
       /\b(?:POSIX file|RGB color|alias|application|boolean|centimeters|centimetres|class|constant|cubic centimeters|cubic centimetres|cubic feet|cubic inches|cubic meters|cubic metres|cubic yards|date|degrees Celsius|degrees Fahrenheit|degrees Kelvin|feet|file|gallons|grams|inches|integer|kilograms|kilometers|kilometres|list|liters|litres|meters|metres|miles|number|ounces|pounds|quarts|real|record|reference|script|square feet|square kilometers|square kilometres|square meters|square metres|square miles|square yards|text|yards)\b/,
     punctuation: /[{}():,¬«»《》]/,
   });
-}},
-aql: { languages: ["aql"], requires: [], define(Prism) {
+}};
+export const aql: CodeBlockLanguage<"aql"> = { names: ["aql"], order: 17, requires: () => [], define(Prism) {
   (Prism.languages.aql = {
     comment: /\/\/.*|\/\*[\s\S]*?\*\//,
     property: {
@@ -882,8 +882,8 @@ aql: { languages: ["aql"], requires: [], define(Prism) {
     operator: /\*{2,}|[=!]~|[!=<>]=?|&&|\|\||[-+*/%]/,
     punctuation: /::|[?.:,;()[\]{}]/,
   });
-}},
-c: { languages: ["c"], requires: ["clike", "cilkc"], define(Prism) {
+}};
+export const c: CodeBlockLanguage<"c"> = { names: ["c"], order: 18, requires: () => [clike, cilkc], define(Prism) {
   (Prism.languages.c = Prism.languages.extend("clike", {
     comment: {
       pattern:
@@ -944,8 +944,8 @@ c: { languages: ["c"], requires: ["clike", "cilkc"], define(Prism) {
       /\b(?:EOF|NULL|SEEK_CUR|SEEK_END|SEEK_SET|__DATE__|__FILE__|__LINE__|__TIMESTAMP__|__TIME__|__func__|stderr|stdin|stdout)\b/,
   }),
   delete Prism.languages.c.boolean;
-}},
-cpp: { languages: ["cpp"], requires: ["cilkcpp"], define(Prism) {
+}};
+export const cpp: CodeBlockLanguage<"cpp"> = { names: ["cpp"], order: 19, requires: () => [cilkcpp], define(Prism) {
   (function (e) {
     var t =
         /\b(?:alignas|alignof|asm|auto|bool|break|case|catch|char|char16_t|char32_t|char8_t|class|co_await|co_return|co_yield|compl|concept|const|const_cast|consteval|constexpr|constinit|continue|decltype|default|delete|do|double|dynamic_cast|else|enum|explicit|export|extern|final|float|for|friend|goto|if|import|inline|int|int16_t|int32_t|int64_t|int8_t|long|module|mutable|namespace|new|noexcept|nullptr|operator|override|private|protected|public|register|reinterpret_cast|requires|return|short|signed|sizeof|static|static_assert|static_cast|struct|switch|template|this|thread_local|throw|try|typedef|typeid|typename|uint16_t|uint32_t|uint64_t|uint8_t|union|unsigned|using|virtual|void|volatile|wchar_t|while)\b/,
@@ -1040,8 +1040,8 @@ cpp: { languages: ["cpp"], requires: ["cilkcpp"], define(Prism) {
         e.languages.cpp["base-clause"],
       );
   })(Prism);
-}},
-arduino: { languages: ["arduino", "ino"], requires: ["cpp"], define(Prism) {
+}};
+export const arduino: CodeBlockLanguage<"arduino" | "ino"> = { names: ["arduino", "ino"], order: 20, requires: () => [cpp], define(Prism) {
   (Prism.languages.arduino = Prism.languages.extend("cpp", {
     keyword:
       /\b(?:String|array|bool|boolean|break|byte|case|catch|continue|default|do|double|else|finally|for|function|goto|if|in|instanceof|int|integer|long|loop|new|null|return|setup|string|switch|throw|try|void|while|word)\b/,
@@ -1051,8 +1051,8 @@ arduino: { languages: ["arduino", "ino"], requires: ["cpp"], define(Prism) {
       /\b(?:Audio|BSSID|Bridge|Client|Console|EEPROM|Esplora|EsploraTFT|Ethernet|EthernetClient|EthernetServer|EthernetUDP|File|FileIO|FileSystem|Firmata|GPRS|GSM|GSMBand|GSMClient|GSMModem|GSMPIN|GSMScanner|GSMServer|GSMVoiceCall|GSM_SMS|HttpClient|IPAddress|IRread|Keyboard|KeyboardController|LiquidCrystal|LiquidCrystal_I2C|Mailbox|Mouse|MouseController|PImage|Process|RSSI|RobotControl|RobotMotor|SD|SPI|SSID|Scheduler|Serial|Server|Servo|SoftwareSerial|Stepper|Stream|TFT|Task|USBHost|WiFi|WiFiClient|WiFiServer|WiFiUDP|Wire|YunClient|YunServer|abs|addParameter|analogRead|analogReadResolution|analogReference|analogWrite|analogWriteResolution|answerCall|attach|attachGPRS|attachInterrupt|attached|autoscroll|available|background|beep|begin|beginPacket|beginSD|beginSMS|beginSpeaker|beginTFT|beginTransmission|beginWrite|bit|bitClear|bitRead|bitSet|bitWrite|blink|blinkVersion|buffer|changePIN|checkPIN|checkPUK|checkReg|circle|cityNameRead|cityNameWrite|clear|clearScreen|click|close|compassRead|config|connect|connected|constrain|cos|countryNameRead|countryNameWrite|createChar|cursor|debugPrint|delay|delayMicroseconds|detach|detachInterrupt|digitalRead|digitalWrite|disconnect|display|displayLogos|drawBMP|drawCompass|encryptionType|end|endPacket|endSMS|endTransmission|endWrite|exists|exitValue|fill|find|findUntil|flush|gatewayIP|get|getAsynchronously|getBand|getButton|getCurrentCarrier|getIMEI|getKey|getModifiers|getOemKey|getPINUsed|getResult|getSignalStrength|getSocket|getVoiceCallStatus|getXChange|getYChange|hangCall|height|highByte|home|image|interrupts|isActionDone|isDirectory|isListening|isPIN|isPressed|isValid|keyPressed|keyReleased|keyboardRead|knobRead|leftToRight|line|lineFollowConfig|listen|listenOnLocalhost|loadImage|localIP|lowByte|macAddress|maintain|map|max|messageAvailable|micros|millis|min|mkdir|motorsStop|motorsWrite|mouseDragged|mouseMoved|mousePressed|mouseReleased|move|noAutoscroll|noBlink|noBuffer|noCursor|noDisplay|noFill|noInterrupts|noListenOnLocalhost|noStroke|noTone|onReceive|onRequest|open|openNextFile|overflow|parseCommand|parseFloat|parseInt|parsePacket|pauseMode|peek|pinMode|playFile|playMelody|point|pointTo|position|pow|prepare|press|print|printFirmwareVersion|printVersion|println|process|processInput|pulseIn|put|random|randomSeed|read|readAccelerometer|readBlue|readButton|readBytes|readBytesUntil|readGreen|readJoystickButton|readJoystickSwitch|readJoystickX|readJoystickY|readLightSensor|readMessage|readMicrophone|readNetworks|readRed|readSlider|readString|readStringUntil|readTemperature|ready|rect|release|releaseAll|remoteIP|remoteNumber|remotePort|remove|requestFrom|retrieveCallingNumber|rewindDirectory|rightToLeft|rmdir|robotNameRead|robotNameWrite|run|runAsynchronously|runShellCommand|runShellCommandAsynchronously|running|scanNetworks|scrollDisplayLeft|scrollDisplayRight|seek|sendAnalog|sendDigitalPortPair|sendDigitalPorts|sendString|sendSysex|serialEvent|setBand|setBitOrder|setClockDivider|setCursor|setDNS|setDataMode|setFirmwareVersion|setMode|setPINUsed|setSpeed|setTextSize|setTimeout|shiftIn|shiftOut|shutdown|sin|size|sqrt|startLoop|step|stop|stroke|subnetMask|switchPIN|tan|tempoWrite|text|tone|transfer|tuneWrite|turn|updateIR|userNameRead|userNameWrite|voiceCall|waitContinue|width|write|writeBlue|writeGreen|writeJSON|writeMessage|writeMicroseconds|writeRGB|writeRed|yield)\b/,
   })),
   (Prism.languages.ino = Prism.languages.arduino);
-}},
-arff: { languages: ["arff"], requires: [], define(Prism) {
+}};
+export const arff: CodeBlockLanguage<"arff"> = { names: ["arff"], order: 21, requires: () => [], define(Prism) {
   (Prism.languages.arff = {
     comment: /%.*/,
     string: { pattern: /(["'])(?:\\.|(?!\1)[^\\\r\n])*\1/, greedy: !0 },
@@ -1060,8 +1060,8 @@ arff: { languages: ["arff"], requires: [], define(Prism) {
     number: /\b\d+(?:\.\d+)?\b/,
     punctuation: /[{},]/,
   });
-}},
-armasm: { languages: ["armasm", "arm-asm"], requires: [], define(Prism) {
+}};
+export const armasm: CodeBlockLanguage<"armasm" | "arm-asm"> = { names: ["armasm", "arm-asm"], order: 22, requires: () => [], define(Prism) {
   (Prism.languages.armasm = {
     comment: { pattern: /;.*/, greedy: !0 },
     string: {
@@ -1093,8 +1093,8 @@ armasm: { languages: ["armasm", "arm-asm"], requires: [], define(Prism) {
     punctuation: /[()[\],]/,
   }),
   (Prism.languages["arm-asm"] = Prism.languages.armasm);
-}},
-bash: { languages: ["bash", "sh", "shell"], requires: [], define(Prism) {
+}};
+export const bash: CodeBlockLanguage<"bash" | "sh" | "shell"> = { names: ["bash", "sh", "shell"], order: 23, requires: () => [], define(Prism) {
   (function (e) {
     for (
       var t =
@@ -1271,8 +1271,8 @@ bash: { languages: ["bash", "sh", "shell"], requires: [], define(Prism) {
       i[r[o]] = e.languages.bash[r[o]];
     (e.languages.sh = e.languages.bash), (e.languages.shell = e.languages.bash);
   })(Prism);
-}},
-yaml: { languages: ["yaml", "yml"], requires: [], define(Prism) {
+}};
+export const yaml: CodeBlockLanguage<"yaml" | "yml"> = { names: ["yaml", "yml"], order: 24, requires: () => [], define(Prism) {
   (function (e) {
     var t = /[*&][^\s[\]{},]+/,
       n =
@@ -1374,8 +1374,8 @@ yaml: { languages: ["yaml", "yml"], requires: [], define(Prism) {
     }),
       (e.languages.yml = e.languages.yaml);
   })(Prism);
-}},
-markdown: { languages: ["markdown", "md"], requires: ["markup", "yaml"], define(Prism) {
+}};
+export const markdown: CodeBlockLanguage<"markdown" | "md"> = { names: ["markdown", "md"], order: 25, requires: () => [markup, yaml], define(Prism) {
   (function (s) {
     var t = /(?:\\.|[^\\\n\r]|(?:\n|\r\n?)(?![\r\n]))/.source;
     function e(e) {
@@ -1675,8 +1675,8 @@ markdown: { languages: ["markdown", "md"], requires: ["markup", "yaml"], define(
       c = String.fromCodePoint || String.fromCharCode;
     s.languages.md = s.languages.markdown;
   })(Prism);
-}},
-arturo: { languages: ["arturo", "art"], requires: ["bash", "js-extras"], define(Prism) {
+}};
+export const arturo: CodeBlockLanguage<"arturo" | "art"> = { names: ["arturo", "art"], order: 26, requires: () => [bash, jsExtras], define(Prism) {
   (function (n) {
     function e(e, t) {
       return {
@@ -1736,8 +1736,8 @@ arturo: { languages: ["arturo", "art"], requires: ["bash", "js-extras"], define(
     }),
       (n.languages.art = n.languages.arturo);
   })(Prism);
-}},
-asciidoc: { languages: ["asciidoc", "adoc"], requires: [], define(Prism) {
+}};
+export const asciidoc: CodeBlockLanguage<"asciidoc" | "adoc"> = { names: ["asciidoc", "adoc"], order: 27, requires: () => [], define(Prism) {
   (function (e) {
     var t = {
         pattern:
@@ -1896,8 +1896,8 @@ asciidoc: { languages: ["asciidoc", "adoc"], requires: [], define(Prism) {
       }),
       (e.languages.adoc = e.languages.asciidoc);
   })(Prism);
-}},
-csharp: { languages: ["csharp", "cs", "dotnet"], requires: ["xml-doc"], define(Prism) {
+}};
+export const csharp: CodeBlockLanguage<"csharp" | "cs" | "dotnet"> = { names: ["csharp", "cs", "dotnet"], order: 28, requires: () => [xmlDoc], define(Prism) {
   (function (n) {
     function a(e, n) {
       return e.replace(/<<(\d+)>>/g, function (e, t) {
@@ -2188,8 +2188,8 @@ csharp: { languages: ["csharp", "cs", "dotnet"], requires: ["xml-doc"], define(P
     }),
       (n.languages.dotnet = n.languages.cs = n.languages.csharp);
   })(Prism);
-}},
-aspnet: { languages: ["aspnet"], requires: ["xml-doc"], define(Prism) {
+}};
+export const aspnet: CodeBlockLanguage<"aspnet"> = { names: ["aspnet"], order: 29, requires: () => [xmlDoc], define(Prism) {
   (Prism.languages.aspnet = Prism.languages.extend("markup", {
     "page-directive": {
       pattern: /<%\s*@.*%>/,
@@ -2236,8 +2236,8 @@ aspnet: { languages: ["aspnet"], requires: ["xml-doc"], define(Prism) {
       },
     },
   );
-}},
-asm6502: { languages: ["asm6502"], requires: [], define(Prism) {
+}};
+export const asm6502: CodeBlockLanguage<"asm6502"> = { names: ["asm6502"], order: 30, requires: () => [], define(Prism) {
   (Prism.languages.asm6502 = {
     comment: /;.*/,
     directive: { pattern: /\.\w+(?= )/, alias: "property" },
@@ -2253,8 +2253,8 @@ asm6502: { languages: ["asm6502"], requires: [], define(Prism) {
     register: { pattern: /\b[xya]\b/i, alias: "variable" },
     punctuation: /[(),:]/,
   });
-}},
-asmatmel: { languages: ["asmatmel"], requires: [], define(Prism) {
+}};
+export const asmatmel: CodeBlockLanguage<"asmatmel"> = { names: ["asmatmel"], order: 31, requires: () => [], define(Prism) {
   (Prism.languages.asmatmel = {
     comment: { pattern: /;.*/, greedy: !0 },
     string: { pattern: /(["'`])(?:\\.|(?!\1)[^\\\r\n])*\1/, greedy: !0 },
@@ -2273,8 +2273,8 @@ asmatmel: { languages: ["asmatmel"], requires: [], define(Prism) {
     operator: />>=?|<<=?|&[&=]?|\|[\|=]?|[-+*/%^!=<>?]=?/,
     punctuation: /[(),:]/,
   });
-}},
-autohotkey: { languages: ["autohotkey"], requires: [], define(Prism) {
+}};
+export const autohotkey: CodeBlockLanguage<"autohotkey"> = { names: ["autohotkey"], order: 32, requires: () => [], define(Prism) {
   (Prism.languages.autohotkey = {
     comment: [
       { pattern: /(^|\s);.*/, lookbehind: !0 },
@@ -2309,8 +2309,8 @@ autohotkey: { languages: ["autohotkey"], requires: [], define(Prism) {
     function: /[^(); \t,\n+*\-=?>:\\\/<&%\[\]]+(?=\()/,
     punctuation: /[{}[\]():,]/,
   });
-}},
-autoit: { languages: ["autoit"], requires: [], define(Prism) {
+}};
+export const autoit: CodeBlockLanguage<"autoit"> = { names: ["autoit"], order: 33, requires: () => [], define(Prism) {
   (Prism.languages.autoit = {
     comment: [
       /;.*/,
@@ -2343,8 +2343,8 @@ autoit: { languages: ["autoit"], requires: [], define(Prism) {
     operator: /<[=>]?|[-+*\/=&>]=?|[?^]|\b(?:And|Not|Or)\b/i,
     punctuation: /[\[\]().,:]/,
   });
-}},
-avisynth: { languages: ["avisynth", "avs"], requires: [], define(Prism) {
+}};
+export const avisynth: CodeBlockLanguage<"avisynth" | "avs"> = { names: ["avisynth", "avs"], order: 34, requires: () => [], define(Prism) {
   (function (e) {
     function t(e, t, n) {
       return RegExp(
@@ -2483,8 +2483,8 @@ avisynth: { languages: ["avisynth", "avs"], requires: [], define(Prism) {
     }),
       (e.languages.avs = e.languages.avisynth);
   })(Prism);
-}},
-"avro-idl": { languages: ["avro-idl", "avdl"], requires: [], define(Prism) {
+}};
+export const avroIdl: CodeBlockLanguage<"avro-idl" | "avdl"> = { names: ["avro-idl", "avdl"], order: 35, requires: () => [], define(Prism) {
   (Prism.languages["avro-idl"] = {
     comment: { pattern: /\/\/.*|\/\*[\s\S]*?\*\//, greedy: !0 },
     string: {
@@ -2523,8 +2523,8 @@ avisynth: { languages: ["avisynth", "avs"], requires: [], define(Prism) {
     punctuation: /[()\[\]{}<>.:,;-]/,
   }),
   (Prism.languages.avdl = Prism.languages["avro-idl"]);
-}},
-awk: { languages: ["awk", "gawk"], requires: [], define(Prism) {
+}};
+export const awk: CodeBlockLanguage<"awk" | "gawk"> = { names: ["awk", "gawk"], order: 36, requires: () => [], define(Prism) {
   (Prism.languages.awk = {
     hashbang: { pattern: /^#!.*/, greedy: !0, alias: "comment" },
     comment: { pattern: /#.*/, greedy: !0 },
@@ -2547,8 +2547,8 @@ awk: { languages: ["awk", "gawk"], requires: [], define(Prism) {
     punctuation: /[()[\]{},;]/,
   }),
   (Prism.languages.gawk = Prism.languages.awk);
-}},
-basic: { languages: ["basic"], requires: [], define(Prism) {
+}};
+export const basic: CodeBlockLanguage<"basic"> = { names: ["basic"], order: 37, requires: () => [], define(Prism) {
   (Prism.languages.basic = {
     comment: { pattern: /(?:!|REM\b).+/i, inside: { keyword: /^REM/i } },
     string: { pattern: /"(?:""|[!#$%&'()*,\/:;<=>?^\w +\-.])*"/, greedy: !0 },
@@ -2560,8 +2560,8 @@ basic: { languages: ["basic"], requires: [], define(Prism) {
     operator: /<[=>]?|>=?|[+\-*\/^=&]|\b(?:AND|EQV|IMP|NOT|OR|XOR)\b/i,
     punctuation: /[,;:()]/,
   });
-}},
-batch: { languages: ["batch"], requires: [], define(Prism) {
+}};
+export const batch: CodeBlockLanguage<"batch"> = { names: ["batch"], order: 38, requires: () => [], define(Prism) {
   (function () {
     var e = /%%?[~:\w]+%?|!\S+!/,
       t = {
@@ -2650,8 +2650,8 @@ batch: { languages: ["batch"], requires: [], define(Prism) {
       punctuation: /[()']/,
     };
   })();
-}},
-bbcode: { languages: ["bbcode", "shortcode"], requires: [], define(Prism) {
+}};
+export const bbcode: CodeBlockLanguage<"bbcode" | "shortcode"> = { names: ["bbcode", "shortcode"], order: 39, requires: () => [], define(Prism) {
   (Prism.languages.bbcode = {
     tag: {
       pattern:
@@ -2673,8 +2673,8 @@ bbcode: { languages: ["bbcode", "shortcode"], requires: [], define(Prism) {
     },
   }),
   (Prism.languages.shortcode = Prism.languages.bbcode);
-}},
-bbj: { languages: ["bbj"], requires: [], define(Prism) {
+}};
+export const bbj: CodeBlockLanguage<"bbj"> = { names: ["bbj"], order: 40, requires: () => [], define(Prism) {
   (Prism.languages.bbj = {
     comment: { pattern: /(^|[^\\:])rem\s+.*/i, lookbehind: !0, greedy: !0 },
     string: { pattern: /(['"])(?:(?!\1|\\).|\\.)*\1/, greedy: !0 },
@@ -2686,8 +2686,8 @@ bbj: { languages: ["bbj"], requires: [], define(Prism) {
     operator: /<[=>]?|>=?|[+\-*\/^=&]|\b(?:and|not|or|xor)\b/i,
     punctuation: /[.,;:()]/,
   });
-}},
-bicep: { languages: ["bicep"], requires: [], define(Prism) {
+}};
+export const bicep: CodeBlockLanguage<"bicep"> = { names: ["bicep"], order: 41, requires: () => [], define(Prism) {
   (Prism.languages.bicep = {
     comment: [
       {
@@ -2746,8 +2746,8 @@ bicep: { languages: ["bicep"], requires: [], define(Prism) {
   (Prism.languages.bicep[
     "interpolated-string"
   ].inside.interpolation.inside.expression.inside = Prism.languages.bicep);
-}},
-birb: { languages: ["birb"], requires: ["clike"], define(Prism) {
+}};
+export const birb: CodeBlockLanguage<"birb"> = { names: ["birb"], order: 42, requires: () => [clike], define(Prism) {
   (Prism.languages.birb = Prism.languages.extend("clike", {
     string: { pattern: /r?("|')(?:\\.|(?!\1)[^\\])*\1/, greedy: !0 },
     "class-name": [
@@ -2762,8 +2762,8 @@ birb: { languages: ["birb"], requires: ["clike"], define(Prism) {
   Prism.languages.insertBefore("birb", "function", {
     metadata: { pattern: /<\w+>/, greedy: !0, alias: "symbol" },
   });
-}},
-bison: { languages: ["bison"], requires: ["opencl"], define(Prism) {
+}};
+export const bison: CodeBlockLanguage<"bison"> = { names: ["bison"], order: 43, requires: () => [opencl], define(Prism) {
   (Prism.languages.bison = Prism.languages.extend("c", {})),
   Prism.languages.insertBefore("bison", "comment", {
     bison: {
@@ -2790,8 +2790,8 @@ bison: { languages: ["bison"], requires: ["opencl"], define(Prism) {
       },
     },
   });
-}},
-bnf: { languages: ["bnf", "rbnf"], requires: [], define(Prism) {
+}};
+export const bnf: CodeBlockLanguage<"bnf" | "rbnf"> = { names: ["bnf", "rbnf"], order: 44, requires: () => [], define(Prism) {
   (Prism.languages.bnf = {
     string: { pattern: /"[^\r\n"]*"|'[^\r\n']*'/ },
     definition: {
@@ -2803,8 +2803,8 @@ bnf: { languages: ["bnf", "rbnf"], requires: [], define(Prism) {
     operator: /::=|[|()[\]{}*+?]|\.{3}/,
   }),
   (Prism.languages.rbnf = Prism.languages.bnf);
-}},
-bqn: { languages: ["bqn"], requires: [], define(Prism) {
+}};
+export const bqn: CodeBlockLanguage<"bqn"> = { names: ["bqn"], order: 45, requires: () => [], define(Prism) {
   (Prism.languages.bqn = {
     shebang: { pattern: /^#![ \t]*\/.*/, alias: "important", greedy: !0 },
     comment: { pattern: /#.*/, greedy: !0 },
@@ -2850,8 +2850,8 @@ bqn: { languages: ["bqn"], requires: [], define(Prism) {
     "primitive-2-operators": { pattern: /[∘⊸⟜○⌾⎉⚇⍟⊘◶⎊]/, alias: "operator" },
     punctuation: /[←⇐↩(){}⟨⟩[\]‿·⋄,.;:?]/,
   });
-}},
-brainfuck: { languages: ["brainfuck"], requires: [], define(Prism) {
+}};
+export const brainfuck: CodeBlockLanguage<"brainfuck"> = { names: ["brainfuck"], order: 46, requires: () => [], define(Prism) {
   (Prism.languages.brainfuck = {
     pointer: { pattern: /<|>/, alias: "keyword" },
     increment: { pattern: /\+/, alias: "inserted" },
@@ -2860,8 +2860,8 @@ brainfuck: { languages: ["brainfuck"], requires: [], define(Prism) {
     operator: /[.,]/,
     comment: /\S+/,
   });
-}},
-brightscript: { languages: ["brightscript"], requires: [], define(Prism) {
+}};
+export const brightscript: CodeBlockLanguage<"brightscript"> = { names: ["brightscript"], order: 47, requires: () => [], define(Prism) {
   (Prism.languages.brightscript = {
     comment: /(?:\brem|').*/i,
     "directive-statement": {
@@ -2898,8 +2898,8 @@ brightscript: { languages: ["brightscript"], requires: [], define(Prism) {
   (Prism.languages.brightscript[
     "directive-statement"
   ].inside.expression.inside = Prism.languages.brightscript);
-}},
-bro: { languages: ["bro"], requires: [], define(Prism) {
+}};
+export const bro: CodeBlockLanguage<"bro"> = { names: ["bro"], order: 48, requires: () => [], define(Prism) {
   (Prism.languages.bro = {
     comment: {
       pattern: /(^|[^\\$])#.*/,
@@ -2924,8 +2924,8 @@ bro: { languages: ["bro"], requires: [], define(Prism) {
     number: /\b0x[\da-f]+\b|(?:\b\d+(?:\.\d*)?|\B\.\d+)(?:e[+-]?\d+)?/i,
     punctuation: /[{}[\];(),.:]/,
   });
-}},
-bsl: { languages: ["bsl", "oscript"], requires: [], define(Prism) {
+}};
+export const bsl: CodeBlockLanguage<"bsl" | "oscript"> = { names: ["bsl", "oscript"], order: 49, requires: () => [], define(Prism) {
   (Prism.languages.bsl = {
     comment: /\/\/.*/,
     string: [
@@ -2974,8 +2974,8 @@ bsl: { languages: ["bsl", "oscript"], requires: [], define(Prism) {
     ],
   }),
   (Prism.languages.oscript = Prism.languages.bsl);
-}},
-cfscript: { languages: ["cfscript", "cfc"], requires: ["clike"], define(Prism) {
+}};
+export const cfscript: CodeBlockLanguage<"cfscript" | "cfc"> = { names: ["cfscript", "cfc"], order: 50, requires: () => [clike], define(Prism) {
   (Prism.languages.cfscript = Prism.languages.extend("clike", {
     comment: [
       {
@@ -3013,8 +3013,8 @@ cfscript: { languages: ["cfscript", "cfc"], requires: ["clike"], define(Prism) {
   }),
   delete Prism.languages.cfscript["class-name"],
   (Prism.languages.cfc = Prism.languages.cfscript);
-}},
-chaiscript: { languages: ["chaiscript"], requires: ["cpp"], define(Prism) {
+}};
+export const chaiscript: CodeBlockLanguage<"chaiscript"> = { names: ["chaiscript"], order: 51, requires: () => [cpp], define(Prism) {
   (Prism.languages.chaiscript = Prism.languages.extend("clike", {
     string: {
       pattern: /(^|[^\\])'(?:[^'\\]|\\[\s\S])*'/,
@@ -3065,8 +3065,8 @@ chaiscript: { languages: ["chaiscript"], requires: ["cpp"], define(Prism) {
       },
     },
   });
-}},
-cil: { languages: ["cil"], requires: [], define(Prism) {
+}};
+export const cil: CodeBlockLanguage<"cil"> = { names: ["cil"], order: 52, requires: () => [], define(Prism) {
   (Prism.languages.cil = {
     comment: /\/\/.*/,
     string: {
@@ -3087,8 +3087,8 @@ cil: { languages: ["cil"], requires: [], define(Prism) {
     number: /\b-?(?:0x[0-9a-f]+|\d+)(?:\.[0-9a-f]+)?\b/i,
     punctuation: /[{}[\];(),:=]|IL_[0-9A-Za-z]+/,
   });
-}},
-cilkc: { languages: ["cilkc", "cilk-c"], requires: ["opencl"], define(Prism) {
+}};
+export const cilkc: CodeBlockLanguage<"cilkc" | "cilk-c"> = { names: ["cilkc", "cilk-c"], order: 53, requires: () => [opencl], define(Prism) {
   (Prism.languages.cilkc = Prism.languages.insertBefore("c", "function", {
     "parallel-keyword": {
       pattern: /\bcilk_(?:for|reducer|s(?:cope|pawn|ync))\b/,
@@ -3096,8 +3096,8 @@ cilkc: { languages: ["cilkc", "cilk-c"], requires: ["opencl"], define(Prism) {
     },
   })),
   (Prism.languages["cilk-c"] = Prism.languages.cilkc);
-}},
-cilkcpp: { languages: ["cilkcpp", "cilk-cpp", "cilk"], requires: ["opencl"], define(Prism) {
+}};
+export const cilkcpp: CodeBlockLanguage<"cilkcpp" | "cilk-cpp" | "cilk"> = { names: ["cilkcpp", "cilk-cpp", "cilk"], order: 54, requires: () => [opencl], define(Prism) {
   (Prism.languages.cilkcpp = Prism.languages.insertBefore("cpp", "function", {
     "parallel-keyword": {
       pattern: /\bcilk_(?:for|reducer|s(?:cope|pawn|ync))\b/,
@@ -3106,8 +3106,8 @@ cilkcpp: { languages: ["cilkcpp", "cilk-cpp", "cilk"], requires: ["opencl"], def
   })),
   (Prism.languages["cilk-cpp"] = Prism.languages.cilkcpp),
   (Prism.languages.cilk = Prism.languages.cilkcpp);
-}},
-clojure: { languages: ["clojure"], requires: [], define(Prism) {
+}};
+export const clojure: CodeBlockLanguage<"clojure"> = { names: ["clojure"], order: 55, requires: () => [], define(Prism) {
   (Prism.languages.clojure = {
     comment: { pattern: /;.*/, greedy: !0 },
     string: { pattern: /"(?:[^"\\]|\\.)*"/, greedy: !0 },
@@ -3131,8 +3131,8 @@ clojure: { languages: ["clojure"], requires: [], define(Prism) {
     operator: /[#@^`~]/,
     punctuation: /[{}\[\](),]/,
   });
-}},
-cmake: { languages: ["cmake"], requires: [], define(Prism) {
+}};
+export const cmake: CodeBlockLanguage<"cmake"> = { names: ["cmake"], order: 56, requires: () => [], define(Prism) {
   (Prism.languages.cmake = {
     comment: /#.*/,
     string: {
@@ -3161,8 +3161,8 @@ cmake: { languages: ["cmake"], requires: [], define(Prism) {
     function: /\b[a-z_]\w*(?=\s*\()\b/i,
     punctuation: /[()>}]|\$[<{]/,
   });
-}},
-cobol: { languages: ["cobol"], requires: [], define(Prism) {
+}};
+export const cobol: CodeBlockLanguage<"cobol"> = { names: ["cobol"], order: 57, requires: () => [], define(Prism) {
   (Prism.languages.cobol = {
     comment: { pattern: /\*>.*|(^[ \t]*)\*.*/m, lookbehind: !0, greedy: !0 },
     string: {
@@ -3204,8 +3204,8 @@ cobol: { languages: ["cobol"], requires: [], define(Prism) {
     ],
     punctuation: /[.:,()]/,
   });
-}},
-coffeescript: { languages: ["coffeescript", "coffee"], requires: ["js-extras"], define(Prism) {
+}};
+export const coffeescript: CodeBlockLanguage<"coffeescript" | "coffee"> = { names: ["coffeescript", "coffee"], order: 58, requires: () => [jsExtras], define(Prism) {
   (function (e) {
     var t = /#(?!\{).+/,
       n = { pattern: /#\{[^}]+\}/, alias: "variable" };
@@ -3259,8 +3259,8 @@ coffeescript: { languages: ["coffeescript", "coffee"], requires: ["js-extras"], 
       delete e.languages.coffeescript["template-string"],
       (e.languages.coffee = e.languages.coffeescript);
   })(Prism);
-}},
-concurnas: { languages: ["concurnas", "conc"], requires: [], define(Prism) {
+}};
+export const concurnas: CodeBlockLanguage<"concurnas" | "conc"> = { names: ["concurnas", "conc"], order: 59, requires: () => [], define(Prism) {
   (Prism.languages.concurnas = {
     comment: {
       pattern: /(^|[^\\])(?:\/\*[\s\S]*?(?:\*\/|$)|\/\/.*)/,
@@ -3319,8 +3319,8 @@ concurnas: { languages: ["concurnas", "conc"], requires: [], define(Prism) {
     },
   }),
   (Prism.languages.conc = Prism.languages.concurnas);
-}},
-csp: { languages: ["csp"], requires: [], define(Prism) {
+}};
+export const csp: CodeBlockLanguage<"csp"> = { names: ["csp"], order: 60, requires: () => [], define(Prism) {
   (function () {
     function e(e) {
       return RegExp(
@@ -3370,8 +3370,8 @@ csp: { languages: ["csp"], requires: [], define(Prism) {
       punctuation: /;/,
     };
   })();
-}},
-cooklang: { languages: ["cooklang"], requires: [], define(Prism) {
+}};
+export const cooklang: CodeBlockLanguage<"cooklang"> = { names: ["cooklang"], order: 61, requires: () => [], define(Prism) {
   (function (e) {
     var t = /(?:(?!\s)[\d$+<=a-zA-Z\x80-\uFFFF])+/.source,
       n = /[^{}@#]+/.source,
@@ -3465,8 +3465,8 @@ cooklang: { languages: ["cooklang"], requires: [], define(Prism) {
       },
     };
   })(Prism);
-}},
-coq: { languages: ["coq"], requires: [], define(Prism) {
+}};
+export const coq: CodeBlockLanguage<"coq"> = { names: ["coq"], order: 62, requires: () => [], define(Prism) {
   (function (e) {
     for (
       var t = /\(\*(?:[^(*]|\((?!\*)|\*(?!\))|<self>)*\*\)/.source, n = 0;
@@ -3515,8 +3515,8 @@ coq: { languages: ["coq"], requires: [], define(Prism) {
         punctuation: /\.\(|`\(|@\{|`\{|\{\||\[=|:>|[:.,;(){}\[\]]/,
       });
   })(Prism);
-}},
-ruby: { languages: ["ruby", "rb"], requires: ["clike"], define(Prism) {
+}};
+export const ruby: CodeBlockLanguage<"ruby" | "rb"> = { names: ["ruby", "rb"], order: 63, requires: () => [clike], define(Prism) {
   (function (e) {
     (e.languages.ruby = e.languages.extend("clike", {
       comment: { pattern: /#.*|^=begin\s[\s\S]*?^=end/m, greedy: !0 },
@@ -3661,8 +3661,8 @@ ruby: { languages: ["ruby", "rb"], requires: ["clike"], define(Prism) {
       }),
       (e.languages.rb = e.languages.ruby);
   })(Prism);
-}},
-crystal: { languages: ["crystal"], requires: ["ruby"], define(Prism) {
+}};
+export const crystal: CodeBlockLanguage<"crystal"> = { names: ["crystal"], order: 64, requires: () => [ruby], define(Prism) {
   (function (e) {
     (e.languages.crystal = e.languages.extend("ruby", {
       keyword: [
@@ -3705,8 +3705,8 @@ crystal: { languages: ["crystal"], requires: ["ruby"], define(Prism) {
         },
       });
   })(Prism);
-}},
-"css-extras": { languages: [], requires: ["css"], define(Prism) {
+}};
+export const cssExtras: CodeBlockLanguage<never> = { names: [], order: 65, requires: () => [css], define(Prism) {
   (function (e) {
     var t = /("|')(?:\\(?:\r\n|[\s\S])|(?!\1)[^\\\r\n])*\1/,
       t =
@@ -3796,14 +3796,14 @@ crystal: { languages: ["crystal"], requires: ["ruby"], define(Prism) {
       number: n,
     });
   })(Prism);
-}},
-csv: { languages: ["csv"], requires: [], define(Prism) {
+}};
+export const csv: CodeBlockLanguage<"csv"> = { names: ["csv"], order: 66, requires: () => [], define(Prism) {
   (Prism.languages.csv = {
     value: /[^\r\n,"]+|"(?:[^"]|"")*"(?!")/,
     punctuation: /,/,
   });
-}},
-cue: { languages: ["cue"], requires: [], define(Prism) {
+}};
+export const cue: CodeBlockLanguage<"cue"> = { names: ["cue"], order: 67, requires: () => [], define(Prism) {
   (function (e) {
     var t =
       "(?:" +
@@ -3868,8 +3868,8 @@ cue: { languages: ["cue"], requires: [], define(Prism) {
         "string-literal"
       ].inside.interpolation.inside.expression.inside = e.languages.cue);
   })(Prism);
-}},
-cypher: { languages: ["cypher"], requires: [], define(Prism) {
+}};
+export const cypher: CodeBlockLanguage<"cypher"> = { names: ["cypher"], order: 68, requires: () => [], define(Prism) {
   (Prism.languages.cypher = {
     comment: /\/\/.*/,
     string: {
@@ -3898,8 +3898,8 @@ cypher: { languages: ["cypher"], requires: [], define(Prism) {
     operator: /:|<--?|--?>?|<>|=~?|[<>]=?|[+*/%^|]|\.\.\.?/,
     punctuation: /[()[\]{},;.]/,
   });
-}},
-d: { languages: ["d"], requires: ["clike"], define(Prism) {
+}};
+export const d: CodeBlockLanguage<"d"> = { names: ["d"], order: 69, requires: () => [clike], define(Prism) {
   (Prism.languages.d = Prism.languages.extend("clike", {
     comment: [
       { pattern: /^\s*#!.+/, greedy: !0 },
@@ -3962,8 +3962,8 @@ d: { languages: ["d"], requires: ["clike"], define(Prism) {
       alias: "variable",
     },
   });
-}},
-dart: { languages: ["dart"], requires: ["clike"], define(Prism) {
+}};
+export const dart: CodeBlockLanguage<"dart"> = { names: ["dart"], order: 70, requires: () => [clike], define(Prism) {
   (function (e) {
     var t = [
         /\b(?:async|sync|yield)\*/,
@@ -4029,8 +4029,8 @@ dart: { languages: ["dart"], requires: ["clike"], define(Prism) {
         },
       });
   })(Prism);
-}},
-dataweave: { languages: ["dataweave"], requires: [], define(Prism) {
+}};
+export const dataweave: CodeBlockLanguage<"dataweave"> = { names: ["dataweave"], order: 71, requires: () => [], define(Prism) {
   (Prism.languages.dataweave = {
     url: /\b[A-Za-z]+:\/\/[\w/:.?=&-]+|\burn:[\w:.?=&-]+/,
     property: {
@@ -4057,8 +4057,8 @@ dataweave: { languages: ["dataweave"], requires: [], define(Prism) {
     operator: /<<|>>|->|[<>~=]=?|!=|--?-?|\+\+?|!|\?/,
     boolean: /\b(?:false|true)\b/,
   });
-}},
-dax: { languages: ["dax"], requires: [], define(Prism) {
+}};
+export const dax: CodeBlockLanguage<"dax"> = { names: ["dax"], order: 72, requires: () => [], define(Prism) {
   (Prism.languages.dax = {
     comment: {
       pattern: /(^|[^\\])(?:\/\*[\s\S]*?\*\/|(?:--|\/\/).*)/,
@@ -4080,8 +4080,8 @@ dax: { languages: ["dax"], requires: [], define(Prism) {
     operator: /:=|[-+*\/=^]|&&?|\|\||<(?:=>?|<|>)?|>[>=]?|\b(?:IN|NOT)\b/i,
     punctuation: /[;\[\](){}`,.]/,
   });
-}},
-dhall: { languages: ["dhall"], requires: [], define(Prism) {
+}};
+export const dhall: CodeBlockLanguage<"dhall"> = { names: ["dhall"], order: 73, requires: () => [], define(Prism) {
   (Prism.languages.dhall = {
     comment:
       /--.*|\{-(?:[^-{]|-(?!\})|\{(?!-)|\{-(?:[^-{]|-(?!\})|\{(?!-))*-\})*-\}/,
@@ -4131,8 +4131,8 @@ dhall: { languages: ["dhall"], requires: [], define(Prism) {
   }),
   (Prism.languages.dhall.string.inside.interpolation.inside.expression.inside =
     Prism.languages.dhall);
-}},
-diff: { languages: ["diff"], requires: [], define(Prism) {
+}};
+export const diff: CodeBlockLanguage<"diff"> = { names: ["diff"], order: 74, requires: () => [], define(Prism) {
   (function (a) {
     a.languages.diff = {
       coord: [/^(?:\*{3}|-{3}|\+{3}).*$/m, /^@@.*@@$/m, /^\d.*$/m],
@@ -4161,8 +4161,8 @@ diff: { languages: ["diff"], requires: [], define(Prism) {
     }),
       Object.defineProperty(a.languages.diff, "PREFIXES", { value: r });
   })(Prism);
-}},
-"markup-templating": { languages: ["markup-templating"], requires: [], define(Prism) {
+}};
+export const markupTemplating: CodeBlockLanguage<"markup-templating"> = { names: ["markup-templating"], order: 75, requires: () => [], define(Prism) {
   (function (m) {
     function g(e, t) {
       return "___" + e.toUpperCase() + t + "___";
@@ -4229,8 +4229,8 @@ diff: { languages: ["diff"], requires: [], define(Prism) {
       },
     });
   })(Prism);
-}},
-django: { languages: ["django", "jinja2"], requires: ["markup-templating"], define(Prism) {
+}};
+export const django: CodeBlockLanguage<"django" | "jinja2"> = { names: ["django", "jinja2"], order: 76, requires: () => [markupTemplating], define(Prism) {
   (function (e) {
     e.languages.django = {
       comment: /^\{#[\s\S]*?#\}$/,
@@ -4268,8 +4268,8 @@ django: { languages: ["django", "jinja2"], requires: ["markup-templating"], defi
         n.tokenizePlaceholders(e, "jinja2");
       });
   })(Prism);
-}},
-"dns-zone-file": { languages: ["dns-zone-file", "dns-zone"], requires: [], define(Prism) {
+}};
+export const dnsZoneFile: CodeBlockLanguage<"dns-zone-file" | "dns-zone"> = { names: ["dns-zone-file", "dns-zone"], order: 77, requires: () => [], define(Prism) {
   (Prism.languages["dns-zone-file"] = {
     comment: /;.*/,
     string: { pattern: /"(?:\\.|[^"\\\r\n])*"/, greedy: !0 },
@@ -4292,8 +4292,8 @@ django: { languages: ["django", "jinja2"], requires: ["markup-templating"], defi
     punctuation: /[()]/,
   }),
   (Prism.languages["dns-zone"] = Prism.languages["dns-zone-file"]);
-}},
-docker: { languages: ["docker", "dockerfile"], requires: [], define(Prism) {
+}};
+export const docker: CodeBlockLanguage<"docker" | "dockerfile"> = { names: ["docker", "dockerfile"], order: 78, requires: () => [], define(Prism) {
   (function (e) {
     var t = /\\[\r\n](?:\s|\\[\r\n]|#.*(?!.))*(?![\s#]|\\[\r\n])/.source,
       n = /(?:[ \t]+(?![ \t])(?:<SP_BS>)?|<SP_BS>)/.source.replace(
@@ -4385,8 +4385,8 @@ docker: { languages: ["docker", "dockerfile"], requires: [], define(Prism) {
     }),
       (e.languages.dockerfile = e.languages.docker);
   })(Prism);
-}},
-dot: { languages: ["dot", "gv"], requires: ["js-extras"], define(Prism) {
+}};
+export const dot: CodeBlockLanguage<"dot" | "gv"> = { names: ["dot", "gv"], order: 79, requires: () => [jsExtras], define(Prism) {
   (function (e) {
     var n =
         "(?:" +
@@ -4452,8 +4452,8 @@ dot: { languages: ["dot", "gv"], requires: ["js-extras"], define(Prism) {
     }),
       (e.languages.gv = e.languages.dot);
   })(Prism);
-}},
-ebnf: { languages: ["ebnf"], requires: [], define(Prism) {
+}};
+export const ebnf: CodeBlockLanguage<"ebnf"> = { names: ["ebnf"], order: 80, requires: () => [], define(Prism) {
   (Prism.languages.ebnf = {
     comment: /\(\*[\s\S]*?\*\)/,
     string: { pattern: /"[^"\r\n]*"|'[^'\r\n]*'/, greedy: !0 },
@@ -4467,8 +4467,8 @@ ebnf: { languages: ["ebnf"], requires: [], define(Prism) {
     punctuation: /\([:/]|[:/]\)|[.,;()[\]{}]/,
     operator: /[-=|*/!]/,
   });
-}},
-editorconfig: { languages: ["editorconfig"], requires: [], define(Prism) {
+}};
+export const editorconfig: CodeBlockLanguage<"editorconfig"> = { names: ["editorconfig"], order: 81, requires: () => [], define(Prism) {
   (Prism.languages.editorconfig = {
     comment: /[;#].*/,
     section: {
@@ -4492,8 +4492,8 @@ editorconfig: { languages: ["editorconfig"], requires: [], define(Prism) {
       inside: { punctuation: /^=/ },
     },
   });
-}},
-eiffel: { languages: ["eiffel"], requires: [], define(Prism) {
+}};
+export const eiffel: CodeBlockLanguage<"eiffel"> = { names: ["eiffel"], order: 82, requires: () => [], define(Prism) {
   (Prism.languages.eiffel = {
     comment: /--.*/,
     string: [
@@ -4513,8 +4513,8 @@ eiffel: { languages: ["eiffel"], requires: [], define(Prism) {
     punctuation: /:=|<<|>>|\(\||\|\)|->|\.(?=\w)|[{}[\];(),:?]/,
     operator: /\\\\|\|\.\.\||\.\.|\/[~\/=]?|[><]=?|[-+*^=~]/,
   });
-}},
-ejs: { languages: ["ejs", "eta"], requires: ["js-extras"], define(Prism) {
+}};
+export const ejs: CodeBlockLanguage<"ejs" | "eta"> = { names: ["ejs", "eta"], order: 83, requires: () => [jsExtras], define(Prism) {
   (function (t) {
     (t.languages.ejs = {
       delimiter: { pattern: /^<%[-_=]?|[-_]?%>$/, alias: "punctuation" },
@@ -4536,8 +4536,8 @@ ejs: { languages: ["ejs", "eta"], requires: ["js-extras"], define(Prism) {
       }),
       (t.languages.eta = t.languages.ejs);
   })(Prism);
-}},
-elixir: { languages: ["elixir"], requires: [], define(Prism) {
+}};
+export const elixir: CodeBlockLanguage<"elixir"> = { names: ["elixir"], order: 84, requires: () => [], define(Prism) {
   (Prism.languages.elixir = {
     doc: {
       pattern:
@@ -4592,8 +4592,8 @@ elixir: { languages: ["elixir"], requires: [], define(Prism) {
       },
     };
   });
-}},
-elm: { languages: ["elm"], requires: [], define(Prism) {
+}};
+export const elm: CodeBlockLanguage<"elm"> = { names: ["elm"], order: 85, requires: () => [], define(Prism) {
   (Prism.languages.elm = {
     comment: /--.*|\{-[\s\S]*?-\}/,
     char: {
@@ -4621,8 +4621,8 @@ elm: { languages: ["elm"], requires: [], define(Prism) {
     constant: /\b(?:[A-Z]\w*\.)*[A-Z]\w*\b/,
     punctuation: /[{}[\]|(),.:]/,
   });
-}},
-lua: { languages: ["lua"], requires: [], define(Prism) {
+}};
+export const lua: CodeBlockLanguage<"lua"> = { names: ["lua"], order: 86, requires: () => [], define(Prism) {
   (Prism.languages.lua = {
     comment: /^#!.+|--(?:\[(=*)\[[\s\S]*?\]\1\]|.*)/m,
     string: {
@@ -4641,8 +4641,8 @@ lua: { languages: ["lua"], requires: [], define(Prism) {
     ],
     punctuation: /[\[\](){},;]|\.+|:+/,
   });
-}},
-etlua: { languages: ["etlua"], requires: ["lua"], define(Prism) {
+}};
+export const etlua: CodeBlockLanguage<"etlua"> = { names: ["etlua"], order: 87, requires: () => [lua], define(Prism) {
   (function (t) {
     (t.languages.etlua = {
       delimiter: { pattern: /^<%[-=]?|-?%>$/, alias: "punctuation" },
@@ -4659,8 +4659,8 @@ etlua: { languages: ["etlua"], requires: ["lua"], define(Prism) {
         t.languages["markup-templating"].tokenizePlaceholders(e, "etlua");
       });
   })(Prism);
-}},
-erb: { languages: ["erb"], requires: ["ruby"], define(Prism) {
+}};
+export const erb: CodeBlockLanguage<"erb"> = { names: ["erb"], order: 88, requires: () => [ruby], define(Prism) {
   (function (t) {
     (t.languages.erb = {
       delimiter: {
@@ -4685,8 +4685,8 @@ erb: { languages: ["erb"], requires: ["ruby"], define(Prism) {
         t.languages["markup-templating"].tokenizePlaceholders(e, "erb");
       });
   })(Prism);
-}},
-erlang: { languages: ["erlang"], requires: [], define(Prism) {
+}};
+export const erlang: CodeBlockLanguage<"erlang"> = { names: ["erlang"], order: 89, requires: () => [], define(Prism) {
   (Prism.languages.erlang = {
     comment: /%.+/,
     string: { pattern: /"(?:\\.|[^\\"\r\n])*"/, greedy: !0 },
@@ -4712,8 +4712,8 @@ erlang: { languages: ["erlang"], requires: [], define(Prism) {
     atom: /\b[a-z][\w@]*/,
     punctuation: /[()[\]{}:;,.#|]|<<|>>/,
   });
-}},
-"excel-formula": { languages: ["excel-formula", "xls", "xlsx"], requires: [], define(Prism) {
+}};
+export const excelFormula: CodeBlockLanguage<"excel-formula" | "xls" | "xlsx"> = { names: ["excel-formula", "xls", "xlsx"], order: 90, requires: () => [], define(Prism) {
   (Prism.languages["excel-formula"] = {
     comment: {
       pattern: /(\bN\(\s*)"(?:[^"]|"")*"(?=\s*\))/i,
@@ -4757,8 +4757,8 @@ erlang: { languages: ["erlang"], requires: [], define(Prism) {
   }),
   (Prism.languages.xlsx = Prism.languages.xls =
     Prism.languages["excel-formula"]);
-}},
-fsharp: { languages: ["fsharp"], requires: ["xml-doc"], define(Prism) {
+}};
+export const fsharp: CodeBlockLanguage<"fsharp"> = { names: ["fsharp"], order: 91, requires: () => [xmlDoc], define(Prism) {
   (Prism.languages.fsharp = Prism.languages.extend("clike", {
     comment: [
       {
@@ -4831,8 +4831,8 @@ fsharp: { languages: ["fsharp"], requires: ["xml-doc"], define(Prism) {
       greedy: !0,
     },
   });
-}},
-factor: { languages: ["factor"], requires: [], define(Prism) {
+}};
+export const factor: CodeBlockLanguage<"factor"> = { names: ["factor"], order: 92, requires: () => [], define(Prism) {
   (function (e) {
     function t(e) {
       return (e + "").replace(/([.?*+\^$\[\]\\(){}|\-])/g, "\\$1");
@@ -5587,8 +5587,8 @@ factor: { languages: ["factor"], requires: [], define(Prism) {
     ])),
       (e.languages.factor = i);
   })(Prism);
-}},
-false: { languages: ["false"], requires: [], define(Prism) {
+}};
+export const falseLanguage: CodeBlockLanguage<"false"> = { names: ["false"], order: 93, requires: () => [], define(Prism) {
   (Prism.languages.false = {
     comment: { pattern: /\{[^}]*\}/ },
     string: { pattern: /"[^"]*"/, greedy: !0 },
@@ -5600,8 +5600,8 @@ false: { languages: ["false"], requires: [], define(Prism) {
     variable: /[a-z]/,
     "non-standard": { pattern: /[()<BDO®]/, alias: "bold" },
   });
-}},
-"firestore-security-rules": { languages: ["firestore-security-rules"], requires: ["clike"], define(Prism) {
+}};
+export const firestoreSecurityRules: CodeBlockLanguage<"firestore-security-rules"> = { names: ["firestore-security-rules"], order: 94, requires: () => [clike], define(Prism) {
   (Prism.languages["firestore-security-rules"] = Prism.languages.extend(
     "clike",
     {
@@ -5633,8 +5633,8 @@ false: { languages: ["false"], requires: [], define(Prism) {
       inside: { punctuation: /,/ },
     },
   });
-}},
-flow: { languages: ["flow"], requires: ["javascript"], define(Prism) {
+}};
+export const flow: CodeBlockLanguage<"flow"> = { names: ["flow"], order: 95, requires: () => [javascript], define(Prism) {
   (function (e) {
     (e.languages.flow = e.languages.extend("javascript", {})),
       e.languages.insertBefore("flow", "keyword", {
@@ -5666,8 +5666,8 @@ flow: { languages: ["flow"], requires: ["javascript"], define(Prism) {
         },
       );
   })(Prism);
-}},
-fortran: { languages: ["fortran"], requires: [], define(Prism) {
+}};
+export const fortran: CodeBlockLanguage<"fortran"> = { names: ["fortran"], order: 96, requires: () => [], define(Prism) {
   (Prism.languages.fortran = {
     "quoted-number": { pattern: /[BOZ](['"])[A-F0-9]+\1/i, alias: "number" },
     string: {
@@ -5690,8 +5690,8 @@ fortran: { languages: ["fortran"], requires: [], define(Prism) {
     ],
     punctuation: /\(\/|\/\)|[(),;:&]/,
   });
-}},
-ftl: { languages: ["ftl"], requires: [], define(Prism) {
+}};
+export const ftl: CodeBlockLanguage<"ftl"> = { names: ["ftl"], order: 97, requires: () => [], define(Prism) {
   (function (n) {
     for (
       var a =
@@ -5793,8 +5793,8 @@ ftl: { languages: ["ftl"], requires: [], define(Prism) {
         n.languages["markup-templating"].tokenizePlaceholders(e, "ftl");
       });
   })(Prism);
-}},
-gml: { languages: ["gml", "gamemakerlanguage"], requires: ["clike"], define(Prism) {
+}};
+export const gml: CodeBlockLanguage<"gml" | "gamemakerlanguage"> = { names: ["gml", "gamemakerlanguage"], order: 98, requires: () => [clike], define(Prism) {
   (Prism.languages.gamemakerlanguage = Prism.languages.gml =
     Prism.languages.extend("clike", {
       keyword:
@@ -5808,8 +5808,8 @@ gml: { languages: ["gml", "gamemakerlanguage"], requires: ["clike"], define(Pris
       variable:
         /\b(?:alarm|application_surface|async_load|background_(?:alpha|blend|color|colour|foreground|height|hspeed|htiled|index|showcolor|showcolour|visible|vspeed|vtiled|width|x|xscale|y|yscale)|bbox_(?:bottom|left|right|top)|browser_(?:height|width)|caption_(?:health|lives|score)|current_(?:day|hour|minute|month|second|time|weekday|year)|cursor_sprite|debug_mode|delta_time|direction|display_aa|error_(?:last|occurred)|event_(?:action|number|object|type)|fps|fps_real|friction|game_(?:display|project|save)_(?:id|name)|gamemaker_(?:pro|registered|version)|gravity|gravity_direction|(?:h|v)speed|health|iap_data|id|image_(?:alpha|angle|blend|depth|index|number|speed|xscale|yscale)|instance_(?:count|id)|keyboard_(?:key|lastchar|lastkey|string)|layer|lives|mask_index|mouse_(?:button|lastbutton|x|y)|object_index|os_(?:browser|device|type|version)|path_(?:endaction|index|orientation|position|positionprevious|scale|speed)|persistent|phy_(?:rotation|(?:col_normal|collision|com|linear_velocity|position|speed)_(?:x|y)|angular_(?:damping|velocity)|position_(?:x|y)previous|speed|linear_damping|bullet|fixed_rotation|active|mass|inertia|dynamic|kinematic|sleeping|collision_points)|pointer_(?:invalid|null)|room|room_(?:caption|first|height|last|persistent|speed|width)|score|secure_mode|show_(?:health|lives|score)|solid|speed|sprite_(?:height|index|width|xoffset|yoffset)|temp_directory|timeline_(?:index|loop|position|running|speed)|transition_(?:color|kind|steps)|undefined|view_(?:angle|current|enabled|(?:h|v)(?:border|speed)|(?:h|w|x|y)port|(?:h|w|x|y)view|object|surface_id|visible)|visible|webgl_enabled|working_directory|(?:x|y)(?:previous|start)|x|y|argument(?:_relitive|_count|\d)|argument|global|local|other|self)\b/,
     }));
-}},
-gap: { languages: ["gap"], requires: [], define(Prism) {
+}};
+export const gap: CodeBlockLanguage<"gap"> = { names: ["gap"], order: 99, requires: () => [], define(Prism) {
   (Prism.languages.gap = {
     shell: {
       pattern: /^gap>[\s\S]*?(?=^gap>|$(?![\s\S]))/m,
@@ -5855,8 +5855,8 @@ gap: { languages: ["gap"], requires: [], define(Prism) {
     punctuation: /[()[\]{},;.:]/,
   }),
   (Prism.languages.gap.shell.inside.gap.inside = Prism.languages.gap);
-}},
-gcode: { languages: ["gcode"], requires: [], define(Prism) {
+}};
+export const gcode: CodeBlockLanguage<"gcode"> = { names: ["gcode"], order: 100, requires: () => [], define(Prism) {
   (Prism.languages.gcode = {
     comment: /;.*|\B\(.*?\)\B/,
     string: { pattern: /"(?:""|[^"])*"/, greedy: !0 },
@@ -5865,8 +5865,8 @@ gcode: { languages: ["gcode"], requires: [], define(Prism) {
     checksum: { pattern: /(\*)\d+/, lookbehind: !0, alias: "number" },
     punctuation: /[:*]/,
   });
-}},
-gdscript: { languages: ["gdscript"], requires: [], define(Prism) {
+}};
+export const gdscript: CodeBlockLanguage<"gdscript"> = { names: ["gdscript"], order: 101, requires: () => [], define(Prism) {
   (Prism.languages.gdscript = {
     comment: /#.*/,
     string: {
@@ -5892,8 +5892,8 @@ gdscript: { languages: ["gdscript"], requires: [], define(Prism) {
     operator: /->|:=|&&|\|\||<<|>>|[-+*/%&|!<>=]=?|[~^]/,
     punctuation: /[.:,;()[\]{}]/,
   });
-}},
-gedcom: { languages: ["gedcom"], requires: [], define(Prism) {
+}};
+export const gedcom: CodeBlockLanguage<"gedcom"> = { names: ["gedcom"], order: 102, requires: () => [], define(Prism) {
   (Prism.languages.gedcom = {
     "line-value": {
       pattern:
@@ -5918,8 +5918,8 @@ gedcom: { languages: ["gedcom"], requires: [], define(Prism) {
       alias: "variable",
     },
   });
-}},
-gettext: { languages: ["gettext", "po"], requires: [], define(Prism) {
+}};
+export const gettext: CodeBlockLanguage<"gettext" | "po"> = { names: ["gettext", "po"], order: 103, requires: () => [], define(Prism) {
   (Prism.languages.gettext = {
     comment: [
       { pattern: /# .*/, greedy: !0, alias: "translator-comment" },
@@ -5943,8 +5943,8 @@ gettext: { languages: ["gettext", "po"], requires: [], define(Prism) {
     punctuation: /[\[\]]/,
   }),
   (Prism.languages.po = Prism.languages.gettext);
-}},
-gherkin: { languages: ["gherkin"], requires: [], define(Prism) {
+}};
+export const gherkin: CodeBlockLanguage<"gherkin"> = { names: ["gherkin"], order: 104, requires: () => [], define(Prism) {
   (function (e) {
     var t = /(?:\r?\n|\r)[ \t]*\|.+\|(?:(?!\|).)*/.source;
     e.languages.gherkin = {
@@ -5997,8 +5997,8 @@ gherkin: { languages: ["gherkin"], requires: [], define(Prism) {
       outline: { pattern: /<[^>]+>/, alias: "variable" },
     };
   })(Prism);
-}},
-git: { languages: ["git"], requires: [], define(Prism) {
+}};
+export const git: CodeBlockLanguage<"git"> = { names: ["git"], order: 105, requires: () => [], define(Prism) {
   (Prism.languages.git = {
     comment: /^#.*/m,
     deleted: /^[-–].*/m,
@@ -6008,14 +6008,14 @@ git: { languages: ["git"], requires: [], define(Prism) {
     coord: /^@@.*@@$/m,
     "commit-sha1": /^commit \w{40}$/m,
   });
-}},
-glsl: { languages: ["glsl"], requires: ["c"], define(Prism) {
+}};
+export const glsl: CodeBlockLanguage<"glsl"> = { names: ["glsl"], order: 106, requires: () => [c], define(Prism) {
   (Prism.languages.glsl = Prism.languages.extend("c", {
     keyword:
       /\b(?:active|asm|atomic_uint|attribute|[ibdu]?vec[234]|bool|break|buffer|case|cast|centroid|class|coherent|common|const|continue|d?mat[234](?:x[234])?|default|discard|do|double|else|enum|extern|external|false|filter|fixed|flat|float|for|fvec[234]|goto|half|highp|hvec[234]|[iu]?sampler2DMS(?:Array)?|[iu]?sampler2DRect|[iu]?samplerBuffer|[iu]?samplerCube|[iu]?samplerCubeArray|[iu]?sampler[123]D|[iu]?sampler[12]DArray|[iu]?image2DMS(?:Array)?|[iu]?image2DRect|[iu]?imageBuffer|[iu]?imageCube|[iu]?imageCubeArray|[iu]?image[123]D|[iu]?image[12]DArray|if|in|inline|inout|input|int|interface|invariant|layout|long|lowp|mediump|namespace|noinline|noperspective|out|output|partition|patch|precise|precision|public|readonly|resource|restrict|return|sample|sampler[12]DArrayShadow|sampler[12]DShadow|sampler2DRectShadow|sampler3DRect|samplerCubeArrayShadow|samplerCubeShadow|shared|short|sizeof|smooth|static|struct|subroutine|superp|switch|template|this|true|typedef|uint|uniform|union|unsigned|using|varying|void|volatile|while|writeonly)\b/,
   }));
-}},
-gn: { languages: ["gn", "gni"], requires: [], define(Prism) {
+}};
+export const gn: CodeBlockLanguage<"gn" | "gni"> = { names: ["gn", "gni"], order: 107, requires: () => [], define(Prism) {
   (Prism.languages.gn = {
     comment: { pattern: /#.*/, greedy: !0 },
     "string-literal": {
@@ -6058,8 +6058,8 @@ gn: { languages: ["gn", "gni"], requires: [], define(Prism) {
     "string-literal"
   ].inside.interpolation.inside.expression.inside = Prism.languages.gn),
   (Prism.languages.gni = Prism.languages.gn);
-}},
-"linker-script": { languages: ["linker-script", "ld"], requires: [], define(Prism) {
+}};
+export const linkerScript: CodeBlockLanguage<"linker-script" | "ld"> = { names: ["linker-script", "ld"], order: 108, requires: () => [], define(Prism) {
   (Prism.languages["linker-script"] = {
     comment: {
       pattern: /(^|\s)\/\*[\s\S]*?(?:$|\*\/)/,
@@ -6075,8 +6075,8 @@ gn: { languages: ["gn", "gni"], requires: [], define(Prism) {
     punctuation: /[(){},;]/,
   }),
   (Prism.languages.ld = Prism.languages["linker-script"]);
-}},
-go: { languages: ["go"], requires: ["clike"], define(Prism) {
+}};
+export const go: CodeBlockLanguage<"go"> = { names: ["go"], order: 109, requires: () => [clike], define(Prism) {
   (Prism.languages.go = Prism.languages.extend("clike", {
     string: {
       pattern: /(^|[^\\])"(?:\\.|[^"\\\r\n])*"|`[^`]*`/,
@@ -6100,8 +6100,8 @@ go: { languages: ["go"], requires: ["clike"], define(Prism) {
     char: { pattern: /'(?:\\.|[^'\\\r\n]){0,10}'/, greedy: !0 },
   }),
   delete Prism.languages.go["class-name"];
-}},
-"go-module": { languages: ["go-module", "go-mod"], requires: [], define(Prism) {
+}};
+export const goModule: CodeBlockLanguage<"go-module" | "go-mod"> = { names: ["go-module", "go-mod"], order: 110, requires: () => [], define(Prism) {
   (Prism.languages["go-mod"] = Prism.languages["go-module"] =
     {
       comment: { pattern: /\/\/.*/, greedy: !0 },
@@ -6122,8 +6122,8 @@ go: { languages: ["go"], requires: ["clike"], define(Prism) {
       operator: /=>/,
       punctuation: /[()[\],]/,
     });
-}},
-gradle: { languages: ["gradle"], requires: ["clike"], define(Prism) {
+}};
+export const gradle: CodeBlockLanguage<"gradle"> = { names: ["gradle"], order: 111, requires: () => [clike], define(Prism) {
   (function (e) {
     var t = {
       pattern: /((?:^|[^\\$])(?:\\{2})*)\$(?:\w+|\{[^{}]*\})/,
@@ -6173,8 +6173,8 @@ gradle: { languages: ["gradle"], requires: ["clike"], define(Prism) {
       }),
       (t.inside.expression.inside = e.languages.gradle);
   })(Prism);
-}},
-graphql: { languages: ["graphql"], requires: ["markdown"], define(Prism) {
+}};
+export const graphql: CodeBlockLanguage<"graphql"> = { names: ["graphql"], order: 112, requires: () => [markdown], define(Prism) {
   (Prism.languages.graphql = {
     comment: /#.*/,
     description: {
@@ -6307,8 +6307,8 @@ graphql: { languages: ["graphql"], requires: ["markdown"], define(Prism) {
         n.push(t);
     }
   });
-}},
-groovy: { languages: ["groovy"], requires: ["clike"], define(Prism) {
+}};
+export const groovy: CodeBlockLanguage<"groovy"> = { names: ["groovy"], order: 113, requires: () => [clike], define(Prism) {
   (function (e) {
     var t = {
       pattern: /((?:^|[^\\$])(?:\\{2})*)\$(?:\w+|\{[^{}]*\})/,
@@ -6358,8 +6358,8 @@ groovy: { languages: ["groovy"], requires: ["clike"], define(Prism) {
       }),
       (t.inside.expression.inside = e.languages.groovy);
   })(Prism);
-}},
-less: { languages: ["less"], requires: ["css"], define(Prism) {
+}};
+export const less: CodeBlockLanguage<"less"> = { names: ["less"], order: 114, requires: () => [css], define(Prism) {
   (Prism.languages.less = Prism.languages.extend("css", {
     comment: [
       /\/\*[\s\S]*?\*\//,
@@ -6389,8 +6389,8 @@ less: { languages: ["less"], requires: ["css"], define(Prism) {
       alias: "function",
     },
   });
-}},
-scss: { languages: ["scss"], requires: ["css"], define(Prism) {
+}};
+export const scss: CodeBlockLanguage<"scss"> = { names: ["scss"], order: 115, requires: () => [css], define(Prism) {
   (Prism.languages.scss = Prism.languages.extend("css", {
     comment: {
       pattern: /(^|[^\\])(?:\/\*[\s\S]*?\*\/|\/\/.*)/,
@@ -6439,8 +6439,8 @@ scss: { languages: ["scss"], requires: ["css"], define(Prism) {
     },
   }),
   (Prism.languages.scss.atrule.inside.rest = Prism.languages.scss);
-}},
-textile: { languages: ["textile"], requires: ["markup"], define(Prism) {
+}};
+export const textile: CodeBlockLanguage<"textile"> = { names: ["textile"], order: 116, requires: () => [markup], define(Prism) {
   (function (e) {
     var n = /\([^|()\n]+\)|\[[^\]\n]+\]|\{[^}\n]+\}/.source,
       a = /\)|\((?![^|()\n]+\))/.source;
@@ -6655,8 +6655,8 @@ textile: { languages: ["textile"], requires: ["markup"], define(Prism) {
       (e.acronym = i.acronym),
       (e.mark = i.mark);
   })(Prism);
-}},
-haml: { languages: ["haml"], requires: ["coffeescript", "erb", "less", "scss", "textile"], define(Prism) {
+}};
+export const haml: CodeBlockLanguage<"haml"> = { names: ["haml"], order: 117, requires: () => [coffeescript, erb, less, scss, textile], define(Prism) {
   (function (e) {
     e.languages.haml = {
       "multiline-comment": {
@@ -6779,8 +6779,8 @@ haml: { languages: ["haml"], requires: ["coffeescript", "erb", "less", "scss", "
     }
     e.languages.insertBefore("haml", "filter", n);
   })(Prism);
-}},
-handlebars: { languages: ["handlebars", "hbs", "mustache"], requires: [], define(Prism) {
+}};
+export const handlebars: CodeBlockLanguage<"handlebars" | "hbs" | "mustache"> = { names: ["handlebars", "hbs", "mustache"], order: 118, requires: () => [], define(Prism) {
   (function (t) {
     (t.languages.handlebars = {
       comment: /\{\{![\s\S]*?\}\}/,
@@ -6813,8 +6813,8 @@ handlebars: { languages: ["handlebars", "hbs", "mustache"], requires: [], define
       (t.languages.hbs = t.languages.handlebars),
       (t.languages.mustache = t.languages.handlebars);
   })(Prism);
-}},
-haskell: { languages: ["haskell", "hs"], requires: [], define(Prism) {
+}};
+export const haskell: CodeBlockLanguage<"haskell" | "hs"> = { names: ["haskell", "hs"], order: 119, requires: () => [], define(Prism) {
   (Prism.languages.haskell = {
     comment: {
       pattern:
@@ -6857,8 +6857,8 @@ haskell: { languages: ["haskell", "hs"], requires: [], define(Prism) {
     punctuation: /[{}[\];(),.:]/,
   }),
   (Prism.languages.hs = Prism.languages.haskell);
-}},
-haxe: { languages: ["haxe"], requires: ["clike"], define(Prism) {
+}};
+export const haxe: CodeBlockLanguage<"haxe"> = { names: ["haxe"], order: 120, requires: () => [clike], define(Prism) {
   (Prism.languages.haxe = Prism.languages.extend("clike", {
     string: { pattern: /"(?:[^"\\]|\\[\s\S])*"/, greedy: !0 },
     "class-name": [
@@ -6915,8 +6915,8 @@ haxe: { languages: ["haxe"], requires: ["clike"], define(Prism) {
     metadata: { pattern: /@:?[\w.]+/, alias: "symbol" },
     reification: { pattern: /\$(?:\w+|(?=\{))/, alias: "important" },
   });
-}},
-hcl: { languages: ["hcl"], requires: [], define(Prism) {
+}};
+export const hcl: CodeBlockLanguage<"hcl"> = { names: ["hcl"], order: 121, requires: () => [], define(Prism) {
   (Prism.languages.hcl = {
     comment: /(?:\/\/|#).*|\/\*[\s\S]*?(?:\*\/|$)/,
     heredoc: {
@@ -6979,8 +6979,8 @@ hcl: { languages: ["hcl"], requires: [], define(Prism) {
     boolean: /\b(?:false|true)\b/i,
     punctuation: /[=\[\]{}]/,
   });
-}},
-hlsl: { languages: ["hlsl"], requires: ["c"], define(Prism) {
+}};
+export const hlsl: CodeBlockLanguage<"hlsl"> = { names: ["hlsl"], order: 122, requires: () => [c], define(Prism) {
   (Prism.languages.hlsl = Prism.languages.extend("c", {
     "class-name": [
       Prism.languages.c["class-name"],
@@ -6994,8 +6994,8 @@ hlsl: { languages: ["hlsl"], requires: ["c"], define(Prism) {
       /(?:(?:\b\d+(?:\.\d*)?|\B\.\d+)(?:[eE][+-]?\d+)?|\b0x[\da-fA-F]+)[fFhHlLuU]?\b/,
     boolean: /\b(?:false|true)\b/,
   }));
-}},
-hoon: { languages: ["hoon"], requires: [], define(Prism) {
+}};
+export const hoon: CodeBlockLanguage<"hoon"> = { names: ["hoon"], order: 123, requires: () => [], define(Prism) {
   (Prism.languages.hoon = {
     comment: { pattern: /::.*/, greedy: !0 },
     string: { pattern: /"(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*'/, greedy: !0 },
@@ -7005,8 +7005,8 @@ hoon: { languages: ["hoon"], requires: [], define(Prism) {
     keyword:
       /\.[\^\+\*=\?]|![><:\.=\?!]|=[>|:,\.\-\^<+;/~\*\?]|\?[>|:\.\-\^<\+&~=@!]|\|[\$_%:\.\-\^~\*=@\?]|\+[|\$\+\*]|:[_\-\^\+~\*]|%[_:\.\-\^\+~\*=]|\^[|:\.\-\+&~\*=\?]|\$[|_%:<>\-\^&~@=\?]|;[:<\+;\/~\*=]|~[>|\$_%<\+\/&=\?!]|--|==/,
   });
-}},
-hpkp: { languages: ["hpkp"], requires: [], define(Prism) {
+}};
+export const hpkp: CodeBlockLanguage<"hpkp"> = { names: ["hpkp"], order: 124, requires: () => [], define(Prism) {
   (Prism.languages.hpkp = {
     directive: {
       pattern:
@@ -7016,8 +7016,8 @@ hpkp: { languages: ["hpkp"], requires: [], define(Prism) {
     operator: /=/,
     punctuation: /;/,
   });
-}},
-hsts: { languages: ["hsts"], requires: [], define(Prism) {
+}};
+export const hsts: CodeBlockLanguage<"hsts"> = { names: ["hsts"], order: 125, requires: () => [], define(Prism) {
   (Prism.languages.hsts = {
     directive: {
       pattern: /\b(?:includeSubDomains|max-age|preload)(?=[\s;=]|$)/i,
@@ -7026,8 +7026,8 @@ hsts: { languages: ["hsts"], requires: [], define(Prism) {
     operator: /=/,
     punctuation: /;/,
   });
-}},
-json: { languages: ["json", "webmanifest"], requires: [], define(Prism) {
+}};
+export const json: CodeBlockLanguage<"json" | "webmanifest"> = { names: ["json", "webmanifest"], order: 126, requires: () => [], define(Prism) {
   (Prism.languages.json = {
     property: {
       pattern: /(^|[^\\])"(?:\\.|[^\\"\r\n])*"(?=\s*:)/,
@@ -7047,8 +7047,8 @@ json: { languages: ["json", "webmanifest"], requires: [], define(Prism) {
     null: { pattern: /\bnull\b/, alias: "keyword" },
   }),
   (Prism.languages.webmanifest = Prism.languages.json);
-}},
-uri: { languages: ["uri", "url"], requires: [], define(Prism) {
+}};
+export const uri: CodeBlockLanguage<"uri" | "url"> = { names: ["uri", "url"], order: 127, requires: () => [], define(Prism) {
   (Prism.languages.uri = {
     scheme: {
       pattern: /^[a-z][a-z0-9+.-]*:/im,
@@ -7122,8 +7122,8 @@ uri: { languages: ["uri", "url"], requires: [], define(Prism) {
     },
   }),
   (Prism.languages.url = Prism.languages.uri);
-}},
-http: { languages: ["http"], requires: ["csp", "hpkp", "hsts", "json", "uri", "js-extras"], define(Prism) {
+}};
+export const http: CodeBlockLanguage<"http"> = { names: ["http"], order: 128, requires: () => [csp, hpkp, hsts, json, uri, jsExtras], define(Prism) {
   (function (e) {
     function t(e) {
       return RegExp("(^(?:" + e + "):[ \t]*(?![ \t]))[^]+", "i");
@@ -7234,8 +7234,8 @@ http: { languages: ["http"], requires: ["csp", "hpkp", "hsts", "json", "uri", "j
         }));
     a && e.languages.insertBefore("http", "header", a);
   })(Prism);
-}},
-ichigojam: { languages: ["ichigojam"], requires: [], define(Prism) {
+}};
+export const ichigojam: CodeBlockLanguage<"ichigojam"> = { names: ["ichigojam"], order: 129, requires: () => [], define(Prism) {
   (Prism.languages.ichigojam = {
     comment: /(?:\B'|REM)(?:[^\n\r]*)/i,
     string: { pattern: /"(?:""|[!#$%&'()*,\/:;<=>?^\w +\-.])*"/, greedy: !0 },
@@ -7248,8 +7248,8 @@ ichigojam: { languages: ["ichigojam"], requires: [], define(Prism) {
     operator: /<[=>]?|>=?|\|\||&&|[+\-*\/=|&^~!]|\b(?:AND|NOT|OR)\b/i,
     punctuation: /[\[,;:()\]]/,
   });
-}},
-icon: { languages: ["icon"], requires: [], define(Prism) {
+}};
+export const icon: CodeBlockLanguage<"icon"> = { names: ["icon"], order: 130, requires: () => [], define(Prism) {
   (Prism.languages.icon = {
     comment: /#.*/,
     string: {
@@ -7270,8 +7270,8 @@ icon: { languages: ["icon"], requires: [], define(Prism) {
       /[+-]:(?!=)|(?:[\/?@^%&]|\+\+?|--?|==?=?|~==?=?|\*\*?|\|\|\|?|<(?:->?|<?=?)|>>?=?)(?::=)?|:(?:=:?)?|[!.\\|~]/,
     punctuation: /[\[\](){},;]/,
   });
-}},
-"icu-message-format": { languages: ["icu-message-format"], requires: [], define(Prism) {
+}};
+export const icuMessageFormat: CodeBlockLanguage<"icu-message-format"> = { names: ["icu-message-format"], order: 131, requires: () => [], define(Prism) {
   (function (e) {
     function n(e, t) {
       return t <= 0
@@ -7387,8 +7387,8 @@ icon: { languages: ["icon"], requires: [], define(Prism) {
         "choice-style"
       ].inside.rest = e.languages["icu-message-format"]);
   })(Prism);
-}},
-idris: { languages: ["idris", "idr"], requires: ["haskell"], define(Prism) {
+}};
+export const idris: CodeBlockLanguage<"idris" | "idr"> = { names: ["idris", "idr"], order: 132, requires: () => [haskell], define(Prism) {
   (Prism.languages.idris = Prism.languages.extend("haskell", {
     comment: { pattern: /(?:(?:--|\|\|\|).*$|\{-[\s\S]*?-\})/m },
     keyword:
@@ -7403,8 +7403,8 @@ idris: { languages: ["idris", "idr"], requires: ["haskell"], define(Prism) {
     },
   }),
   (Prism.languages.idr = Prism.languages.idris);
-}},
-ignore: { languages: ["ignore", "gitignore", "hgignore", "npmignore"], requires: [], define(Prism) {
+}};
+export const ignore: CodeBlockLanguage<"ignore" | "gitignore" | "hgignore" | "npmignore"> = { names: ["ignore", "gitignore", "hgignore", "npmignore"], order: 133, requires: () => [], define(Prism) {
   (function (e) {
     (e.languages.ignore = {
       comment: /^#.*/m,
@@ -7422,8 +7422,8 @@ ignore: { languages: ["ignore", "gitignore", "hgignore", "npmignore"], requires:
       (e.languages.hgignore = e.languages.ignore),
       (e.languages.npmignore = e.languages.ignore);
   })(Prism);
-}},
-inform7: { languages: ["inform7"], requires: [], define(Prism) {
+}};
+export const inform7: CodeBlockLanguage<"inform7"> = { names: ["inform7"], order: 134, requires: () => [], define(Prism) {
   (Prism.languages.inform7 = {
     string: {
       pattern: /"[^"]*"/,
@@ -7481,8 +7481,8 @@ inform7: { languages: ["inform7"], requires: [], define(Prism) {
     pattern: /\S(?:\s*\S)*/,
     alias: "comment",
   });
-}},
-ini: { languages: ["ini"], requires: [], define(Prism) {
+}};
+export const ini: CodeBlockLanguage<"ini"> = { names: ["ini"], order: 135, requires: () => [], define(Prism) {
   (Prism.languages.ini = {
     comment: { pattern: /(^[ \f\t\v]*)[#;][^\n\r]*/m, lookbehind: !0 },
     section: {
@@ -7511,8 +7511,8 @@ ini: { languages: ["ini"], requires: [], define(Prism) {
     },
     punctuation: /=/,
   });
-}},
-io: { languages: ["io"], requires: [], define(Prism) {
+}};
+export const io: CodeBlockLanguage<"io"> = { names: ["io"], order: 136, requires: () => [], define(Prism) {
   (Prism.languages.io = {
     comment: {
       pattern: /(^|[^\\])(?:\/\*[\s\S]*?(?:\*\/|$)|\/\/.*|#.*)/,
@@ -7535,8 +7535,8 @@ io: { languages: ["io"], requires: [], define(Prism) {
       /[=!*/%+\-^&|]=|>>?=?|<<?=?|:?:?=|\+\+?|--?|\*\*?|\/\/?|%|\|\|?|&&?|\b(?:and|not|or|return)\b|@@?|\?\??|\.\./,
     punctuation: /[{}[\];(),.:]/,
   });
-}},
-j: { languages: ["j"], requires: [], define(Prism) {
+}};
+export const j: CodeBlockLanguage<"j"> = { names: ["j"], order: 137, requires: () => [], define(Prism) {
   (Prism.languages.j = {
     comment: { pattern: /\bNB\..*/, greedy: !0 },
     string: { pattern: /'(?:''|[^'\r\n])*'/, greedy: !0 },
@@ -7557,8 +7557,8 @@ j: { languages: ["j"], requires: [], define(Prism) {
     },
     punctuation: /[()]/,
   });
-}},
-java: { languages: ["java"], requires: ["clike", "javadoc"], define(Prism) {
+}};
+export const java: CodeBlockLanguage<"java"> = { names: ["java"], order: 138, requires: () => [clike, javadoc], define(Prism) {
   (function (e) {
     var t =
         /\b(?:abstract|assert|boolean|break|byte|case|catch|char|class|const|continue|default|do|double|else|enum|exports|extends|final|finally|float|for|goto|if|implements|import|instanceof|int|interface|long|module|native|new|non-sealed|null|open|opens|package|permits|private|protected|provides|public|record(?!\s*[(){}[\]<>=%~.:,;?+\-*/&|^])|requires|return|sealed|short|static|strictfp|super|switch|synchronized|this|throw|throws|to|transient|transitive|try|uses|var|void|volatile|while|with|yield)\b/,
@@ -7685,8 +7685,8 @@ java: { languages: ["java"], requires: ["clike", "javadoc"], define(Prism) {
         },
       });
   })(Prism);
-}},
-scala: { languages: ["scala"], requires: ["java"], define(Prism) {
+}};
+export const scala: CodeBlockLanguage<"scala"> = { names: ["scala"], order: 139, requires: () => [java], define(Prism) {
   (Prism.languages.scala = Prism.languages.extend("java", {
     "triple-quoted-string": {
       pattern: /"""[\s\S]*?"""/,
@@ -7725,8 +7725,8 @@ scala: { languages: ["scala"], requires: ["java"], define(Prism) {
   delete Prism.languages.scala["class-name"],
   delete Prism.languages.scala.function,
   delete Prism.languages.scala.constant;
-}},
-javadoclike: { languages: ["javadoclike"], requires: ["java", "php"], define(Prism) {
+}};
+export const javadoclike: CodeBlockLanguage<"javadoclike"> = { names: ["javadoclike"], order: 140, requires: () => [java, php], define(Prism) {
   (function (l) {
     var e = (l.languages.javadoclike = {
       parameter: {
@@ -7771,8 +7771,8 @@ javadoclike: { languages: ["javadoclike"], requires: ["java", "php"], define(Pri
     }),
       e.addSupport(["java", "javascript", "php"], e);
   })(Prism);
-}},
-javadoc: { languages: ["javadoc"], requires: ["js-templates"], define(Prism) {
+}};
+export const javadoc: CodeBlockLanguage<"javadoc"> = { names: ["javadoc"], order: 141, requires: () => [jsTemplates], define(Prism) {
   (function (e) {
     var t = /(^(?:[\t ]*(?:\*\s*)*))[^*\s].*$/m,
       n = /#\s*\w+(?:\s*\([^()]*\))?/.source,
@@ -7851,8 +7851,8 @@ javadoc: { languages: ["javadoc"], requires: ["js-templates"], define(Prism) {
       }),
       e.languages.javadoclike.addSupport("java", e.languages.javadoc);
   })(Prism);
-}},
-javastacktrace: { languages: ["javastacktrace"], requires: [], define(Prism) {
+}};
+export const javastacktrace: CodeBlockLanguage<"javastacktrace"> = { names: ["javastacktrace"], order: 142, requires: () => [], define(Prism) {
   (Prism.languages.javastacktrace = {
     summary: {
       pattern:
@@ -7932,8 +7932,8 @@ javastacktrace: { languages: ["javastacktrace"], requires: [], define(Prism) {
       },
     },
   });
-}},
-jexl: { languages: ["jexl"], requires: [], define(Prism) {
+}};
+export const jexl: CodeBlockLanguage<"jexl"> = { names: ["jexl"], order: 143, requires: () => [], define(Prism) {
   (Prism.languages.jexl = {
     string: /(["'])(?:\\[\s\S]|(?!\1)[^\\])*\1/,
     transform: {
@@ -7950,8 +7950,8 @@ jexl: { languages: ["jexl"], requires: [], define(Prism) {
     keyword: /\bin\b/,
     punctuation: /[{}[\](),.]/,
   });
-}},
-jolie: { languages: ["jolie"], requires: ["clike"], define(Prism) {
+}};
+export const jolie: CodeBlockLanguage<"jolie"> = { names: ["jolie"], order: 144, requires: () => [clike], define(Prism) {
   (Prism.languages.jolie = Prism.languages.extend("clike", {
     string: {
       pattern: /(^|[^\\])"(?:\\[\s\S]|[^"\\])*"/,
@@ -7990,8 +7990,8 @@ jolie: { languages: ["jolie"], requires: ["clike"], define(Prism) {
         /\b(?:Aggregates|[Ii]nterfaces|Java|Javascript|Jolie|[Ll]ocation|OneWay|[Pp]rotocol|Redirects|RequestResponse)\b(?=[ \t]*:)/,
     },
   });
-}},
-jq: { languages: ["jq"], requires: [], define(Prism) {
+}};
+export const jq: CodeBlockLanguage<"jq"> = { names: ["jq"], order: 145, requires: () => [], define(Prism) {
   (function (e) {
     var t = /\\\((?:[^()]|\([^()]*\))*\)/.source,
       n = RegExp(
@@ -8048,8 +8048,8 @@ jq: { languages: ["jq"], requires: [], define(Prism) {
       });
     a.interpolation.inside.content.inside = e;
   })(Prism);
-}},
-"js-templates": { languages: [], requires: ["css", "sql", "graphql"], define(Prism) {
+}};
+export const jsTemplates: CodeBlockLanguage<never> = { names: [], order: 146, requires: () => [css, sql, graphql], define(Prism) {
   (function (g) {
     var e = g.languages.javascript["template-string"],
       n = e.pattern.source,
@@ -8200,8 +8200,8 @@ jq: { languages: ["jq"], requires: [], define(Prism) {
         })(e.tokens);
     });
   })(Prism);
-}},
-typescript: { languages: ["typescript", "ts"], requires: ["javascript"], define(Prism) {
+}};
+export const typescript: CodeBlockLanguage<"typescript" | "ts"> = { names: ["typescript", "ts"], order: 147, requires: () => [javascript], define(Prism) {
   (function (e) {
     (e.languages.typescript = e.languages.extend("javascript", {
       "class-name": {
@@ -8245,8 +8245,8 @@ typescript: { languages: ["typescript", "ts"], requires: ["javascript"], define(
       }),
       (e.languages.ts = e.languages.typescript);
   })(Prism);
-}},
-jsdoc: { languages: ["jsdoc"], requires: ["javadoclike", "typescript"], define(Prism) {
+}};
+export const jsdoc: CodeBlockLanguage<"jsdoc"> = { names: ["jsdoc"], order: 148, requires: () => [javadoclike, typescript], define(Prism) {
   (function (e) {
     var t = e.languages.javascript,
       n = /\{(?:[^{}]|\{(?:[^{}]|\{[^{}]*\})*\})+\}/.source,
@@ -8321,8 +8321,8 @@ jsdoc: { languages: ["jsdoc"], requires: ["javadoclike", "typescript"], define(P
       }),
       e.languages.javadoclike.addSupport("javascript", e.languages.jsdoc);
   })(Prism);
-}},
-n4js: { languages: ["n4js", "n4jsd"], requires: ["javascript"], define(Prism) {
+}};
+export const n4js: CodeBlockLanguage<"n4js" | "n4jsd"> = { names: ["n4js", "n4jsd"], order: 149, requires: () => [javascript], define(Prism) {
   (Prism.languages.n4js = Prism.languages.extend("javascript", {
     keyword:
       /\b(?:Array|any|boolean|break|case|catch|class|const|constructor|continue|debugger|declare|default|delete|do|else|enum|export|extends|false|finally|for|from|function|get|if|implements|import|in|instanceof|interface|let|module|new|null|number|package|private|protected|public|return|set|static|string|super|switch|this|throw|true|try|typeof|var|void|while|with|yield)\b/,
@@ -8331,8 +8331,8 @@ n4js: { languages: ["n4js", "n4jsd"], requires: ["javascript"], define(Prism) {
     annotation: { pattern: /@+\w+/, alias: "operator" },
   }),
   (Prism.languages.n4jsd = Prism.languages.n4js);
-}},
-"js-extras": { languages: [], requires: ["javascript"], define(Prism) {
+}};
+export const jsExtras: CodeBlockLanguage<never> = { names: [], order: 150, requires: () => [javascript], define(Prism) {
   (function (e) {
     function t(e, t) {
       return RegExp(
@@ -8440,8 +8440,8 @@ n4js: { languages: ["n4js", "n4jsd"], requires: ["javascript"], define(Prism) {
       (i.inside = r)["maybe-class-name"] = /^[A-Z][\s\S]*/;
     }
   })(Prism);
-}},
-json5: { languages: ["json5"], requires: ["json"], define(Prism) {
+}};
+export const json5: CodeBlockLanguage<"json5"> = { names: ["json5"], order: 151, requires: () => [json], define(Prism) {
   (function (e) {
     var t = /("|')(?:\\(?:\r\n?|\n|.)|(?!\1)[^\\\r\n])*\1/;
     e.languages.json5 = e.languages.extend("json", {
@@ -8458,16 +8458,16 @@ json5: { languages: ["json5"], requires: ["json"], define(Prism) {
         /[+-]?\b(?:NaN|Infinity|0x[a-fA-F\d]+)\b|[+-]?(?:\b\d+(?:\.\d*)?|\B\.\d+)(?:[eE][+-]?\d+\b)?/,
     });
   })(Prism);
-}},
-jsonp: { languages: ["jsonp"], requires: ["json"], define(Prism) {
+}};
+export const jsonp: CodeBlockLanguage<"jsonp"> = { names: ["jsonp"], order: 152, requires: () => [json], define(Prism) {
   (Prism.languages.jsonp = Prism.languages.extend("json", {
     punctuation: /[{}[\]();,.]/,
   })),
   Prism.languages.insertBefore("jsonp", "punctuation", {
     function: /(?!\s)[_$a-zA-Z\xA0-\uFFFF](?:(?!\s)[$\w\xA0-\uFFFF])*(?=\s*\()/,
   });
-}},
-jsstacktrace: { languages: ["jsstacktrace"], requires: [], define(Prism) {
+}};
+export const jsstacktrace: CodeBlockLanguage<"jsstacktrace"> = { names: ["jsstacktrace"], order: 153, requires: () => [], define(Prism) {
   (Prism.languages.jsstacktrace = {
     "error-message": { pattern: /^\S.*/m, alias: "string" },
     "stack-frame": {
@@ -8504,8 +8504,8 @@ jsstacktrace: { languages: ["jsstacktrace"], requires: [], define(Prism) {
       },
     },
   });
-}},
-julia: { languages: ["julia"], requires: [], define(Prism) {
+}};
+export const julia: CodeBlockLanguage<"julia"> = { names: ["julia"], order: 154, requires: () => [], define(Prism) {
   (Prism.languages.julia = {
     comment: {
       pattern:
@@ -8533,8 +8533,8 @@ julia: { languages: ["julia"], requires: [], define(Prism) {
     punctuation: /::?|[{}[\]();,.?]/,
     constant: /\b(?:(?:Inf|NaN)(?:16|32|64)?|im|pi)\b|[πℯ]/,
   });
-}},
-keepalived: { languages: ["keepalived"], requires: [], define(Prism) {
+}};
+export const keepalived: CodeBlockLanguage<"keepalived"> = { names: ["keepalived"], order: 155, requires: () => [], define(Prism) {
   (Prism.languages.keepalived = {
     comment: { pattern: /[#!].*/, greedy: !0 },
     string: {
@@ -8574,8 +8574,8 @@ keepalived: { languages: ["keepalived"], requires: [], define(Prism) {
     boolean: /\b(?:false|no|off|on|true|yes)\b/,
     punctuation: /[\{\}]/,
   });
-}},
-keyman: { languages: ["keyman"], requires: [], define(Prism) {
+}};
+export const keyman: CodeBlockLanguage<"keyman"> = { names: ["keyman"], order: 156, requires: () => [], define(Prism) {
   (Prism.languages.keyman = {
     comment: { pattern: /\bc .*/i, greedy: !0 },
     string: { pattern: /"[^"\r\n]*"|'[^'\r\n]*'/, greedy: !0 },
@@ -8609,8 +8609,8 @@ keyman: { languages: ["keyman"], requires: [], define(Prism) {
     operator: /[+>\\$]|\.\./,
     punctuation: /[()=,]/,
   });
-}},
-kotlin: { languages: ["kotlin", "kt", "kts"], requires: ["clike"], define(Prism) {
+}};
+export const kotlin: CodeBlockLanguage<"kotlin" | "kt" | "kts"> = { names: ["kotlin", "kt", "kts"], order: 157, requires: () => [clike], define(Prism) {
   (function (e) {
     (e.languages.kotlin = e.languages.extend("clike", {
       keyword: {
@@ -8683,8 +8683,8 @@ kotlin: { languages: ["kotlin", "kt", "kts"], requires: ["clike"], define(Prism)
       (e.languages.kt = e.languages.kotlin),
       (e.languages.kts = e.languages.kotlin);
   })(Prism);
-}},
-kumir: { languages: ["kumir", "kum"], requires: [], define(Prism) {
+}};
+export const kumir: CodeBlockLanguage<"kumir" | "kum"> = { names: ["kumir", "kum"], order: 158, requires: () => [], define(Prism) {
   (function (e) {
     var n = /\s\x00-\x1f\x22-\x2f\x3a-\x3f\x5b-\x5e\x60\x7b-\x7e/.source;
     function t(e, t) {
@@ -8755,8 +8755,8 @@ kumir: { languages: ["kumir", "kum"], requires: [], define(Prism) {
     }),
       (e.languages.kum = e.languages.kumir);
   })(Prism);
-}},
-kusto: { languages: ["kusto"], requires: [], define(Prism) {
+}};
+export const kusto: CodeBlockLanguage<"kusto"> = { names: ["kusto"], order: 159, requires: () => [], define(Prism) {
   (Prism.languages.kusto = {
     comment: { pattern: /\/\/.*/, greedy: !0 },
     string: {
@@ -8789,8 +8789,8 @@ kusto: { languages: ["kusto"], requires: [], define(Prism) {
     operator: /=>|[!=]~|[!=<>]=?|[-+*/%|]|\.\./,
     punctuation: /[()\[\]{},;.:]/,
   });
-}},
-latex: { languages: ["latex", "tex", "context"], requires: [], define(Prism) {
+}};
+export const latex: CodeBlockLanguage<"latex" | "tex" | "context"> = { names: ["latex", "tex", "context"], order: 160, requires: () => [], define(Prism) {
   (function (e) {
     var t = /\\(?:[^a-z()[\]]|[a-z*]+)/i,
       n = { "equation-command": { pattern: t, alias: "regex" } };
@@ -8834,8 +8834,8 @@ latex: { languages: ["latex", "tex", "context"], requires: [], define(Prism) {
       (e.languages.tex = e.languages.latex),
       (e.languages.context = e.languages.latex);
   })(Prism);
-}},
-php: { languages: ["php"], requires: ["phpdoc", "php-extras"], define(Prism) {
+}};
+export const php: CodeBlockLanguage<"php"> = { names: ["php"], order: 161, requires: () => [phpdoc, phpExtras], define(Prism) {
   (function (t) {
     var e = /\/\*[\s\S]*?\*\/|\/\/.*|#(?!\[).*/,
       n = [
@@ -9128,8 +9128,8 @@ php: { languages: ["php"], requires: ["phpdoc", "php-extras"], define(Prism) {
         t.languages["markup-templating"].tokenizePlaceholders(e, "php");
       });
   })(Prism);
-}},
-latte: { languages: ["latte"], requires: ["php-extras"], define(Prism) {
+}};
+export const latte: CodeBlockLanguage<"latte"> = { names: ["latte"], order: 162, requires: () => [phpExtras], define(Prism) {
   (function (t) {
     t.languages.latte = {
       comment: /^\{\*[\s\S]*/,
@@ -9182,8 +9182,8 @@ latte: { languages: ["latte"], requires: ["php-extras"], define(Prism) {
         t.languages["markup-templating"].tokenizePlaceholders(e, "latte");
       });
   })(Prism);
-}},
-scheme: { languages: ["scheme"], requires: [], define(Prism) {
+}};
+export const scheme: CodeBlockLanguage<"scheme"> = { names: ["scheme"], order: 163, requires: () => [], define(Prism) {
   (Prism.languages.scheme = {
     comment:
       /;.*|#;\s*(?:\((?:[^()]|\([^()]*\))*\)|\[(?:[^\[\]]|\[[^\[\]]*\])*\])|#\|(?:[^#|]|#(?!\|)|\|(?!#)|#\|(?:[^#|]|#(?!\|)|\|(?!#))*\|#)*\|#/,
@@ -9264,8 +9264,8 @@ scheme: { languages: ["scheme"], requires: [], define(Prism) {
     },
     punctuation: /[()\[\]']/,
   });
-}},
-lilypond: { languages: ["lilypond", "ly"], requires: ["scheme"], define(Prism) {
+}};
+export const lilypond: CodeBlockLanguage<"lilypond" | "ly"> = { names: ["lilypond", "ly"], order: 164, requires: () => [scheme], define(Prism) {
   (function (e) {
     for (
       var t =
@@ -9333,8 +9333,8 @@ lilypond: { languages: ["lilypond", "ly"], requires: ["scheme"], define(Prism) {
     ].inside.lilypond.inside = a),
       (e.languages.ly = a);
   })(Prism);
-}},
-liquid: { languages: ["liquid"], requires: [], define(Prism) {
+}};
+export const liquid: CodeBlockLanguage<"liquid"> = { names: ["liquid"], order: 165, requires: () => [], define(Prism) {
   (Prism.languages.liquid = {
     comment: {
       pattern: /(^\{%\s*comment\s*%\})[\s\S]+(?=\{%\s*endcomment\s*%\}$)/,
@@ -9380,8 +9380,8 @@ liquid: { languages: ["liquid"], requires: [], define(Prism) {
   Prism.hooks.add("after-tokenize", function (e) {
     Prism.languages["markup-templating"].tokenizePlaceholders(e, "liquid");
   });
-}},
-lisp: { languages: ["lisp", "elisp", "emacs", "emacs-lisp"], requires: [], define(Prism) {
+}};
+export const lisp: CodeBlockLanguage<"lisp" | "elisp" | "emacs" | "emacs-lisp"> = { names: ["lisp", "elisp", "emacs", "emacs-lisp"], order: 166, requires: () => [], define(Prism) {
   (function (e) {
     function t(e) {
       return RegExp(/(\()/.source + "(?:" + e + ")" + /(?=[\s\)])/.source);
@@ -9519,8 +9519,8 @@ lisp: { languages: ["lisp", "elisp", "emacs", "emacs-lisp"], requires: [], defin
       (e.languages.emacs = o),
       (e.languages["emacs-lisp"] = o);
   })(Prism);
-}},
-livescript: { languages: ["livescript"], requires: [], define(Prism) {
+}};
+export const livescript: CodeBlockLanguage<"livescript"> = { names: ["livescript"], order: 167, requires: () => [], define(Prism) {
   (Prism.languages.livescript = {
     comment: [
       { pattern: /(^|[^\\])\/\*[\s\S]*?\*\//, lookbehind: !0 },
@@ -9595,8 +9595,8 @@ livescript: { languages: ["livescript"], requires: [], define(Prism) {
   (Prism.languages.livescript[
     "interpolated-string"
   ].inside.interpolation.inside.rest = Prism.languages.livescript);
-}},
-llvm: { languages: ["llvm"], requires: [], define(Prism) {
+}};
+export const llvm: CodeBlockLanguage<"llvm"> = { names: ["llvm"], order: 168, requires: () => [], define(Prism) {
   (Prism.languages.llvm = {
     comment: /;.*/,
     string: { pattern: /"[^"]*"/, greedy: !0 },
@@ -9613,8 +9613,8 @@ llvm: { languages: ["llvm"], requires: [], define(Prism) {
       /[+-]?\b\d+(?:\.\d+)?(?:[eE][+-]?\d+)?\b|\b0x[\dA-Fa-f]+\b|\b0xK[\dA-Fa-f]{20}\b|\b0x[ML][\dA-Fa-f]{32}\b|\b0xH[\dA-Fa-f]{4}\b/,
     punctuation: /[{}[\];(),.!*=<>]/,
   });
-}},
-log: { languages: ["log"], requires: ["javastacktrace"], define(Prism) {
+}};
+export const log: CodeBlockLanguage<"log"> = { names: ["log"], order: 169, requires: () => [javastacktrace], define(Prism) {
   (Prism.languages.log = {
     string: {
       pattern: /"(?:[^"\\\r\n]|\\.)*"|'(?![st] | \w)(?:[^'\\\r\n]|\\.)*'/,
@@ -9719,8 +9719,8 @@ log: { languages: ["log"], requires: ["javastacktrace"], define(Prism) {
     operator: /[;:?<=>~/@!$%&+\-|^(){}*#]/,
     punctuation: /[\[\].,]/,
   });
-}},
-lolcode: { languages: ["lolcode"], requires: [], define(Prism) {
+}};
+export const lolcode: CodeBlockLanguage<"lolcode"> = { names: ["lolcode"], order: 170, requires: () => [], define(Prism) {
   (Prism.languages.lolcode = {
     comment: [/\bOBTW\s[\s\S]*?\sTLDR\b/, /\bBTW.+/],
     string: {
@@ -9763,8 +9763,8 @@ lolcode: { languages: ["lolcode"], requires: [], define(Prism) {
     },
     punctuation: /\.{3}|…|,|!/,
   });
-}},
-magma: { languages: ["magma"], requires: [], define(Prism) {
+}};
+export const magma: CodeBlockLanguage<"magma"> = { names: ["magma"], order: 171, requires: () => [], define(Prism) {
   (Prism.languages.magma = {
     output: {
       pattern:
@@ -9791,8 +9791,8 @@ magma: { languages: ["magma"], requires: [], define(Prism) {
     operator: /->|[-+*/^~!|#=]|:=|\.\./,
     punctuation: /[()[\]{}<>,;.:]/,
   });
-}},
-makefile: { languages: ["makefile"], requires: [], define(Prism) {
+}};
+export const makefile: CodeBlockLanguage<"makefile"> = { names: ["makefile"], order: 172, requires: () => [], define(Prism) {
   (Prism.languages.makefile = {
     comment: {
       pattern: /(^|[^\\])#(?:\\(?:\r\n|[\s\S])|[^\\\r\n])*/,
@@ -9822,8 +9822,8 @@ makefile: { languages: ["makefile"], requires: [], define(Prism) {
     operator: /(?:::|[?:+!])?=|[|@]/,
     punctuation: /[:;(){}]/,
   });
-}},
-mata: { languages: ["mata"], requires: [], define(Prism) {
+}};
+export const mata: CodeBlockLanguage<"mata"> = { names: ["mata"], order: 173, requires: () => [], define(Prism) {
   (function (e) {
     var t =
       /\bvoid\b|<org>|\b(?:complex|numeric|pointer(?:\s*\([^()]*\))?|real|string|(?:class|struct)\s+\w+|transmorphic)(?:\s*<org>)?/.source.replace(
@@ -9867,8 +9867,8 @@ mata: { languages: ["mata"], requires: [], define(Prism) {
       punctuation: /[()[\]{},;.]/,
     };
   })(Prism);
-}},
-matlab: { languages: ["matlab"], requires: [], define(Prism) {
+}};
+export const matlab: CodeBlockLanguage<"matlab"> = { names: ["matlab"], order: 174, requires: () => [], define(Prism) {
   (Prism.languages.matlab = {
     comment: [/%\{[\s\S]*?\}%/, /%.+/],
     string: { pattern: /\B'(?:''|[^'\r\n])*'/, greedy: !0 },
@@ -9879,8 +9879,8 @@ matlab: { languages: ["matlab"], requires: [], define(Prism) {
     operator: /\.?[*^\/\\']|[+\-:@]|[<>=~]=?|&&?|\|\|?/,
     punctuation: /\.{3}|[.,;\[\](){}!]/,
   });
-}},
-maxscript: { languages: ["maxscript"], requires: [], define(Prism) {
+}};
+export const maxscript: CodeBlockLanguage<"maxscript"> = { names: ["maxscript"], order: 175, requires: () => [], define(Prism) {
   (function () {
     var e =
       /\b(?:about|and|animate|as|at|attributes|by|case|catch|collect|continue|coordsys|do|else|exit|fn|for|from|function|global|if|in|local|macroscript|mapped|max|not|of|off|on|or|parameters|persistent|plugin|rcmenu|return|rollout|set|struct|then|throw|to|tool|try|undo|utility|when|where|while|with)\b/i;
@@ -9955,8 +9955,8 @@ maxscript: { languages: ["maxscript"], requires: [], define(Prism) {
       punctuation: /[()\[\]{}.:,;]|#(?=\()|\\$/m,
     };
   })();
-}},
-mel: { languages: ["mel"], requires: [], define(Prism) {
+}};
+export const mel: CodeBlockLanguage<"mel"> = { names: ["mel"], order: 176, requires: () => [], define(Prism) {
   (Prism.languages.mel = {
     comment: { pattern: /\/\/.*|\/\*[\s\S]*?\*\//, greedy: !0 },
     code: {
@@ -9985,8 +9985,8 @@ mel: { languages: ["mel"], requires: [], define(Prism) {
     punctuation: /[.,:;?\[\](){}]/,
   }),
   (Prism.languages.mel.code.inside.statement.inside = Prism.languages.mel);
-}},
-mermaid: { languages: ["mermaid"], requires: [], define(Prism) {
+}};
+export const mermaid: CodeBlockLanguage<"mermaid"> = { names: ["mermaid"], order: 177, requires: () => [], define(Prism) {
   (Prism.languages.mermaid = {
     comment: { pattern: /%%.*/, greedy: !0 },
     style: {
@@ -10073,8 +10073,8 @@ mermaid: { languages: ["mermaid"], requires: [], define(Prism) {
     operator: { pattern: /(\w[ \t]*)&(?=[ \t]*\w)|:::|:/, lookbehind: !0 },
     punctuation: /[(){};]/,
   });
-}},
-metafont: { languages: ["metafont"], requires: [], define(Prism) {
+}};
+export const metafont: CodeBlockLanguage<"metafont"> = { names: ["metafont"], order: 178, requires: () => [], define(Prism) {
   (Prism.languages.metafont = {
     comment: { pattern: /%.*/, greedy: !0 },
     string: { pattern: /"[^\r\n"]*"/, greedy: !0 },
@@ -10133,8 +10133,8 @@ metafont: { languages: ["metafont"], requires: [], define(Prism) {
       lookbehind: !0,
     },
   });
-}},
-mizar: { languages: ["mizar"], requires: [], define(Prism) {
+}};
+export const mizar: CodeBlockLanguage<"mizar"> = { names: ["mizar"], order: 179, requires: () => [], define(Prism) {
   (Prism.languages.mizar = {
     comment: /::.+/,
     keyword:
@@ -10145,8 +10145,8 @@ mizar: { languages: ["mizar"], requires: [], define(Prism) {
     operator: /\.\.\.|->|&|\.?=/,
     punctuation: /\(#|#\)|[,:;\[\](){}]/,
   });
-}},
-mongodb: { languages: ["mongodb"], requires: ["javascript"], define(Prism) {
+}};
+export const mongodb: CodeBlockLanguage<"mongodb"> = { names: ["mongodb"], order: 180, requires: () => [javascript], define(Prism) {
   (function (e) {
     var t =
       "(?:" +
@@ -10439,8 +10439,8 @@ mongodb: { languages: ["mongodb"], requires: ["javascript"], define(Prism) {
         },
       });
   })(Prism);
-}},
-monkey: { languages: ["monkey"], requires: [], define(Prism) {
+}};
+export const monkey: CodeBlockLanguage<"monkey"> = { names: ["monkey"], order: 181, requires: () => [], define(Prism) {
   (Prism.languages.monkey = {
     comment: { pattern: /^#Rem\s[\s\S]*?^#End|'.+/im, greedy: !0 },
     string: { pattern: /"[^"\r\n]*"/, greedy: !0 },
@@ -10463,8 +10463,8 @@ monkey: { languages: ["monkey"], requires: [], define(Prism) {
       /\.\.|<[=>]?|>=?|:?=|(?:[+\-*\/&~|]|\b(?:Mod|Shl|Shr)\b)=?|\b(?:And|Not|Or)\b/i,
     punctuation: /[.,:;()\[\]]/,
   });
-}},
-moonscript: { languages: ["moonscript", "moon"], requires: [], define(Prism) {
+}};
+export const moonscript: CodeBlockLanguage<"moonscript" | "moon"> = { names: ["moonscript", "moon"], order: 182, requires: () => [], define(Prism) {
   (Prism.languages.moonscript = {
     comment: /--.*/,
     string: [
@@ -10513,8 +10513,8 @@ moonscript: { languages: ["moonscript", "moon"], requires: [], define(Prism) {
   (Prism.languages.moonscript.string[1].inside.interpolation.inside.moonscript.inside =
     Prism.languages.moonscript),
   (Prism.languages.moon = Prism.languages.moonscript);
-}},
-n1ql: { languages: ["n1ql"], requires: [], define(Prism) {
+}};
+export const n1ql: CodeBlockLanguage<"n1ql"> = { names: ["n1ql"], order: 183, requires: () => [], define(Prism) {
   (Prism.languages.n1ql = {
     comment: { pattern: /\/\*[\s\S]*?(?:$|\*\/)|--.*/, greedy: !0 },
     string: { pattern: /(["'])(?:\\[\s\S]|(?!\1)[^\\]|\1\1)*\1/, greedy: !0 },
@@ -10529,8 +10529,8 @@ n1ql: { languages: ["n1ql"], requires: [], define(Prism) {
       /[-+*\/%]|!=|==?|\|\||<[>=]?|>=?|\b(?:AND|ANY|ARRAY|BETWEEN|CASE|ELSE|END|EVERY|EXISTS|FIRST|IN|LIKE|NOT|OR|THEN|VALUED|WHEN|WITHIN)\b/i,
     punctuation: /[;[\](),.{}:]/,
   });
-}},
-"nand2tetris-hdl": { languages: ["nand2tetris-hdl"], requires: [], define(Prism) {
+}};
+export const nand2tetrisHdl: CodeBlockLanguage<"nand2tetris-hdl"> = { names: ["nand2tetris-hdl"], order: 184, requires: () => [], define(Prism) {
   (Prism.languages["nand2tetris-hdl"] = {
     comment: /\/\/.*|\/\*[\s\S]*?(?:\*\/|$)/,
     keyword: /\b(?:BUILTIN|CHIP|CLOCKED|IN|OUT|PARTS)\b/,
@@ -10540,8 +10540,8 @@ n1ql: { languages: ["n1ql"], requires: [], define(Prism) {
     operator: /=|\.\./,
     punctuation: /[{}[\];(),:]/,
   });
-}},
-naniscript: { languages: ["naniscript", "nani"], requires: [], define(Prism) {
+}};
+export const naniscript: CodeBlockLanguage<"naniscript" | "nani"> = { names: ["naniscript", "nani"], order: 185, requires: () => [], define(Prism) {
   (function (e) {
     var t = /\{[^\r\n\[\]{}]*\}/,
       n = {
@@ -10646,8 +10646,8 @@ naniscript: { languages: ["naniscript", "nani"], requires: [], define(Prism) {
         });
       });
   })(Prism);
-}},
-nasm: { languages: ["nasm"], requires: [], define(Prism) {
+}};
+export const nasm: CodeBlockLanguage<"nasm"> = { names: ["nasm"], order: 186, requires: () => [], define(Prism) {
   (Prism.languages.nasm = {
     comment: /;.*$/m,
     string: /(["'`])(?:\\.|(?!\1)[^\\\r\n])*\1/,
@@ -10671,8 +10671,8 @@ nasm: { languages: ["nasm"], requires: [], define(Prism) {
       /(?:\b|(?=\$))(?:0[hx](?:\.[\da-f]+|[\da-f]+(?:\.[\da-f]+)?)(?:p[+-]?\d+)?|\d[\da-f]+[hx]|\$\d[\da-f]*|0[oq][0-7]+|[0-7]+[oq]|0[by][01]+|[01]+[by]|0[dt]\d+|(?:\d+(?:\.\d+)?|\.\d+)(?:\.?e[+-]?\d+)?[dt]?)\b/i,
     operator: /[\[\]*+\-\/%<>=&|$!]/,
   });
-}},
-neon: { languages: ["neon"], requires: [], define(Prism) {
+}};
+export const neon: CodeBlockLanguage<"neon"> = { names: ["neon"], order: 187, requires: () => [], define(Prism) {
   (Prism.languages.neon = {
     comment: { pattern: /#.*/, greedy: !0 },
     datetime: {
@@ -10714,8 +10714,8 @@ neon: { languages: ["neon"], requires: [], define(Prism) {
     },
     punctuation: /[,:=[\]{}()-]/,
   });
-}},
-nevod: { languages: ["nevod"], requires: [], define(Prism) {
+}};
+export const nevod: CodeBlockLanguage<"nevod"> = { names: ["nevod"], order: 188, requires: () => [], define(Prism) {
   (Prism.languages.nevod = {
     comment: /\/\/.*|(?:\/\*[\s\S]*?(?:\*\/|$))/,
     string: {
@@ -10804,8 +10804,8 @@ nevod: { languages: ["nevod"], requires: [], define(Prism) {
     punctuation: /[:;,()]/,
     name: /[a-zA-Z0-9\-.]+/,
   });
-}},
-nginx: { languages: ["nginx"], requires: [], define(Prism) {
+}};
+export const nginx: CodeBlockLanguage<"nginx"> = { names: ["nginx"], order: 189, requires: () => [], define(Prism) {
   (function () {
     var e = /\$(?:\w[a-z\d]*(?:_[^\x00-\x1F\s"'\\()$]*)?|\{[^}\s"'\\]+\})/i;
     Prism.languages.nginx = {
@@ -10836,8 +10836,8 @@ nginx: { languages: ["nginx"], requires: [], define(Prism) {
       punctuation: /[{};]/,
     };
   })();
-}},
-nim: { languages: ["nim"], requires: [], define(Prism) {
+}};
+export const nim: CodeBlockLanguage<"nim"> = { names: ["nim"], order: 190, requires: () => [], define(Prism) {
   (Prism.languages.nim = {
     comment: { pattern: /#.*/, greedy: !0 },
     string: {
@@ -10868,8 +10868,8 @@ nim: { languages: ["nim"], requires: [], define(Prism) {
     },
     punctuation: /[({\[]\.|\.[)}\]]|[`(){}\[\],:]/,
   });
-}},
-nix: { languages: ["nix"], requires: [], define(Prism) {
+}};
+export const nix: CodeBlockLanguage<"nix"> = { names: ["nix"], order: 191, requires: () => [], define(Prism) {
   (Prism.languages.nix = {
     comment: { pattern: /\/\*[\s\S]*?\*\/|#.*/, greedy: !0 },
     string: {
@@ -10902,8 +10902,8 @@ nix: { languages: ["nix"], requires: [], define(Prism) {
   }),
   (Prism.languages.nix.string.inside.interpolation.inside =
     Prism.languages.nix);
-}},
-nsis: { languages: ["nsis"], requires: [], define(Prism) {
+}};
+export const nsis: CodeBlockLanguage<"nsis"> = { names: ["nsis"], order: 192, requires: () => [], define(Prism) {
   (Prism.languages.nsis = {
     comment: {
       pattern: /(^|[^\\])(?:\/\*[\s\S]*?\*\/|[#;].*)/,
@@ -10929,8 +10929,8 @@ nsis: { languages: ["nsis"], requires: [], define(Prism) {
       lookbehind: !0,
     },
   });
-}},
-objectivec: { languages: ["objectivec", "objc"], requires: ["c"], define(Prism) {
+}};
+export const objectivec: CodeBlockLanguage<"objectivec" | "objc"> = { names: ["objectivec", "objc"], order: 193, requires: () => [c], define(Prism) {
   (Prism.languages.objectivec = Prism.languages.extend("c", {
     string: { pattern: /@?"(?:\\(?:\r\n|[\s\S])|[^"\\\r\n])*"/, greedy: !0 },
     keyword:
@@ -10939,8 +10939,8 @@ objectivec: { languages: ["objectivec", "objc"], requires: ["c"], define(Prism) 
   })),
   delete Prism.languages.objectivec["class-name"],
   (Prism.languages.objc = Prism.languages.objectivec);
-}},
-ocaml: { languages: ["ocaml"], requires: [], define(Prism) {
+}};
+export const ocaml: CodeBlockLanguage<"ocaml"> = { names: ["ocaml"], order: 194, requires: () => [], define(Prism) {
   (Prism.languages.ocaml = {
     comment: { pattern: /\(\*[\s\S]*?\*\)/, greedy: !0 },
     char: {
@@ -10971,8 +10971,8 @@ ocaml: { languages: ["ocaml"], requires: [], define(Prism) {
       /\.[.~]|:[=>]|[=<>@^|&+\-*\/$%!?~][!$%&*+\-.\/:<=>?@^|~]*|\b(?:and|asr|land|lor|lsl|lsr|lxor|mod|or)\b/,
     punctuation: /;;|::|[(){}\[\].,:;#]|\b_\b/,
   });
-}},
-odin: { languages: ["odin"], requires: [], define(Prism) {
+}};
+export const odin: CodeBlockLanguage<"odin"> = { names: ["odin"], order: 195, requires: () => [], define(Prism) {
   (function () {
     var e =
       /\\(?:["'\\abefnrtv]|0[0-7]{2}|U[\dA-Fa-f]{6}|u[\dA-Fa-f]{4}|x[\dA-Fa-f]{2})/;
@@ -11014,8 +11014,8 @@ odin: { languages: ["odin"], requires: [], define(Prism) {
       punctuation: /[(),.:;@\[\]{}]/,
     };
   })();
-}},
-opencl: { languages: ["opencl"], requires: ["c", "cpp"], define(Prism) {
+}};
+export const opencl: CodeBlockLanguage<"opencl"> = { names: ["opencl"], order: 196, requires: () => [c, cpp], define(Prism) {
   (function (e) {
     (e.languages.opencl = e.languages.extend("c", {
       keyword:
@@ -11066,8 +11066,8 @@ opencl: { languages: ["opencl"], requires: ["c", "cpp"], define(Prism) {
         }),
         e.languages.insertBefore("cpp", "keyword", t));
   })(Prism);
-}},
-openqasm: { languages: ["openqasm", "qasm"], requires: [], define(Prism) {
+}};
+export const openqasm: CodeBlockLanguage<"openqasm" | "qasm"> = { names: ["openqasm", "qasm"], order: 197, requires: () => [], define(Prism) {
   (Prism.languages.openqasm = {
     comment: /\/\*[\s\S]*?\*\/|\/\/.*/,
     string: { pattern: /"[^"\r\n\t]*"|'[^'\r\n\t]*'/, greedy: !0 },
@@ -11086,8 +11086,8 @@ openqasm: { languages: ["openqasm", "qasm"], requires: [], define(Prism) {
     punctuation: /[(){}\[\];,:.]/,
   }),
   (Prism.languages.qasm = Prism.languages.openqasm);
-}},
-oz: { languages: ["oz"], requires: [], define(Prism) {
+}};
+export const oz: CodeBlockLanguage<"oz"> = { names: ["oz"], order: 198, requires: () => [], define(Prism) {
   (Prism.languages.oz = {
     comment: { pattern: /\/\*[\s\S]*?\*\/|%.*/, greedy: !0 },
     string: { pattern: /"(?:[^"\\]|\\[\s\S])*"/, greedy: !0 },
@@ -11106,8 +11106,8 @@ oz: { languages: ["oz"], requires: [], define(Prism) {
       /:(?:=|::?)|<[-:=]?|=(?:=|<?:?)|>=?:?|\\=:?|!!?|[|#+\-*\/,~^@]|\b(?:andthen|div|mod|orelse)\b/,
     punctuation: /[\[\](){}.:;?]/,
   });
-}},
-parigp: { languages: ["parigp"], requires: [], define(Prism) {
+}};
+export const parigp: CodeBlockLanguage<"parigp"> = { names: ["parigp"], order: 199, requires: () => [], define(Prism) {
   (Prism.languages.parigp = {
     comment: /\/\*[\s\S]*?\*\/|\\\\.*/,
     string: { pattern: /"(?:[^"\\\r\n]|\\.)*"/, greedy: !0 },
@@ -11153,8 +11153,8 @@ parigp: { languages: ["parigp"], requires: [], define(Prism) {
       /\. *\.|[*\/!](?: *=)?|%(?: *=|(?: *#)?(?: *')*)?|\+(?: *[+=])?|-(?: *[-=>])?|<(?: *>|(?: *<)?(?: *=)?)?|>(?: *>)?(?: *=)?|=(?: *=){0,2}|\\(?: *\/)?(?: *=)?|&(?: *&)?|\| *\||['#~^]/,
     punctuation: /[\[\]{}().,:;|]/,
   });
-}},
-parser: { languages: ["parser"], requires: ["markup"], define(Prism) {
+}};
+export const parser: CodeBlockLanguage<"parser"> = { names: ["parser"], order: 200, requires: () => [markup], define(Prism) {
   (function (e) {
     var t = (e.languages.parser = e.languages.extend("markup", {
         keyword: {
@@ -11222,8 +11222,8 @@ parser: { languages: ["parser"], requires: ["markup"], define(Prism) {
       t.tag.inside["attr-value"],
     );
   })(Prism);
-}},
-pascal: { languages: ["pascal", "objectpascal"], requires: [], define(Prism) {
+}};
+export const pascal: CodeBlockLanguage<"pascal" | "objectpascal"> = { names: ["pascal", "objectpascal"], order: 201, requires: () => [], define(Prism) {
   (Prism.languages.pascal = {
     directive: {
       pattern: /\{\$[\s\S]*?\}/,
@@ -11279,8 +11279,8 @@ pascal: { languages: ["pascal", "objectpascal"], requires: [], define(Prism) {
     operator: void 0,
   })),
   (Prism.languages.objectpascal = Prism.languages.pascal);
-}},
-pascaligo: { languages: ["pascaligo"], requires: [], define(Prism) {
+}};
+export const pascaligo: CodeBlockLanguage<"pascaligo"> = { names: ["pascaligo"], order: 202, requires: () => [], define(Prism) {
   (function (e) {
     var t = /\((?:[^()]|\((?:[^()]|\([^()]*\))*\))*\)/.source,
       n = /(?:\b\w+(?:<braces>)?|<braces>)/.source.replace(
@@ -11357,8 +11357,8 @@ pascaligo: { languages: ["pascaligo"], requires: [], define(Prism) {
       e.inside = r;
     });
   })(Prism);
-}},
-psl: { languages: ["psl"], requires: [], define(Prism) {
+}};
+export const psl: CodeBlockLanguage<"psl"> = { names: ["psl"], order: 203, requires: () => [], define(Prism) {
   (Prism.languages.psl = {
     comment: { pattern: /#.*/, greedy: !0 },
     string: {
@@ -11393,8 +11393,8 @@ psl: { languages: ["psl"], requires: [], define(Prism) {
     operator: /--|\+\+|&&=?|\|\|=?|<<=?|>>=?|[=!]~|[-+*/%&|^!=<>]=?|\.|[:?]/,
     punctuation: /[(){}\[\];,]/,
   });
-}},
-pcaxis: { languages: ["pcaxis", "px"], requires: [], define(Prism) {
+}};
+export const pcaxis: CodeBlockLanguage<"pcaxis" | "px"> = { names: ["pcaxis", "px"], order: 204, requires: () => [], define(Prism) {
   (Prism.languages.pcaxis = {
     string: /"[^"]*"/,
     keyword: {
@@ -11437,8 +11437,8 @@ pcaxis: { languages: ["pcaxis", "px"], requires: [], define(Prism) {
     boolean: /NO|YES/,
   }),
   (Prism.languages.px = Prism.languages.pcaxis);
-}},
-peoplecode: { languages: ["peoplecode", "pcode"], requires: [], define(Prism) {
+}};
+export const peoplecode: CodeBlockLanguage<"peoplecode" | "pcode"> = { names: ["peoplecode", "pcode"], order: 205, requires: () => [], define(Prism) {
   (Prism.languages.peoplecode = {
     comment: RegExp(
       [
@@ -11474,8 +11474,8 @@ peoplecode: { languages: ["peoplecode", "pcode"], requires: [], define(Prism) {
     punctuation: /[:.;,()[\]]/,
   }),
   (Prism.languages.pcode = Prism.languages.peoplecode);
-}},
-perl: { languages: ["perl"], requires: [], define(Prism) {
+}};
+export const perl: CodeBlockLanguage<"perl"> = { names: ["perl"], order: 206, requires: () => [], define(Prism) {
   (function (e) {
     var t =
       /(?:\((?:[^()\\]|\\[\s\S])*\)|\{(?:[^{}\\]|\\[\s\S])*\}|\[(?:[^[\]\\]|\\[\s\S])*\]|<(?:[^<>\\]|\\[\s\S])*>)/
@@ -11563,8 +11563,8 @@ perl: { languages: ["perl"], requires: [], define(Prism) {
       punctuation: /[{}[\];(),:]/,
     };
   })(Prism);
-}},
-phpdoc: { languages: ["phpdoc"], requires: ["javadoclike"], define(Prism) {
+}};
+export const phpdoc: CodeBlockLanguage<"phpdoc"> = { names: ["phpdoc"], order: 207, requires: () => [javadoclike], define(Prism) {
   (function (e) {
     var t = /(?:\b[a-zA-Z]\w*|[|\\[\]])+/.source;
     (e.languages.phpdoc = e.languages.extend("javadoclike", {
@@ -11595,8 +11595,8 @@ phpdoc: { languages: ["phpdoc"], requires: ["javadoclike"], define(Prism) {
       }),
       e.languages.javadoclike.addSupport("php", e.languages.phpdoc);
   })(Prism);
-}},
-"php-extras": { languages: [], requires: ["php"], define(Prism) {
+}};
+export const phpExtras: CodeBlockLanguage<never> = { names: [], order: 208, requires: () => [php], define(Prism) {
   Prism.languages.insertBefore("php", "variable", {
     this: { pattern: /\$this\b/, alias: "keyword" },
     global:
@@ -11606,8 +11606,8 @@ phpdoc: { languages: ["phpdoc"], requires: ["javadoclike"], define(Prism) {
       inside: { keyword: /\b(?:parent|self|static)\b/, punctuation: /::|\\/ },
     },
   });
-}},
-"plant-uml": { languages: ["plant-uml", "plantuml"], requires: [], define(Prism) {
+}};
+export const plantUml: CodeBlockLanguage<"plant-uml" | "plantuml"> = { names: ["plant-uml", "plantuml"], order: 209, requires: () => [], define(Prism) {
   (function (e) {
     var t = /\$\w+|%[a-z]+%/,
       n = /\[[^[\]]*\]/.source,
@@ -11705,8 +11705,8 @@ phpdoc: { languages: ["phpdoc"], requires: ["javadoclike"], define(Prism) {
         e.languages["plant-uml"]),
       (e.languages.plantuml = e.languages["plant-uml"]);
   })(Prism);
-}},
-plsql: { languages: ["plsql"], requires: ["sql"], define(Prism) {
+}};
+export const plsql: CodeBlockLanguage<"plsql"> = { names: ["plsql"], order: 210, requires: () => [sql], define(Prism) {
   (Prism.languages.plsql = Prism.languages.extend("sql", {
     comment: { pattern: /\/\*[\s\S]*?\*\/|--.*/, greedy: !0 },
     keyword:
@@ -11716,8 +11716,8 @@ plsql: { languages: ["plsql"], requires: ["sql"], define(Prism) {
   Prism.languages.insertBefore("plsql", "operator", {
     label: { pattern: /<<\s*\w+\s*>>/, alias: "symbol" },
   });
-}},
-powerquery: { languages: ["powerquery", "pq", "mscript"], requires: [], define(Prism) {
+}};
+export const powerquery: CodeBlockLanguage<"powerquery" | "pq" | "mscript"> = { names: ["powerquery", "pq", "mscript"], order: 211, requires: () => [], define(Prism) {
   (Prism.languages.powerquery = {
     comment: {
       pattern: /(^|[^\\])(?:\/\*[\s\S]*?\*\/|\/\/.*)/,
@@ -11764,8 +11764,8 @@ powerquery: { languages: ["powerquery", "pq", "mscript"], requires: [], define(P
   }),
   (Prism.languages.pq = Prism.languages.powerquery),
   (Prism.languages.mscript = Prism.languages.powerquery);
-}},
-powershell: { languages: ["powershell"], requires: [], define(Prism) {
+}};
+export const powershell: CodeBlockLanguage<"powershell"> = { names: ["powershell"], order: 212, requires: () => [], define(Prism) {
   (function () {
     var e = (Prism.languages.powershell = {
       comment: [
@@ -11802,8 +11802,8 @@ powershell: { languages: ["powershell"], requires: [], define(Prism) {
       variable: e.variable,
     };
   })();
-}},
-processing: { languages: ["processing"], requires: ["clike"], define(Prism) {
+}};
+export const processing: CodeBlockLanguage<"processing"> = { names: ["processing"], order: 213, requires: () => [clike], define(Prism) {
   (Prism.languages.processing = Prism.languages.extend("clike", {
     keyword:
       /\b(?:break|case|catch|class|continue|default|else|extends|final|for|if|implements|import|new|null|private|public|return|static|super|switch|this|try|void|while)\b/,
@@ -11817,8 +11817,8 @@ processing: { languages: ["processing"], requires: ["clike"], define(Prism) {
       alias: "class-name",
     },
   });
-}},
-prolog: { languages: ["prolog"], requires: [], define(Prism) {
+}};
+export const prolog: CodeBlockLanguage<"prolog"> = { names: ["prolog"], order: 214, requires: () => [], define(Prism) {
   (Prism.languages.prolog = {
     comment: { pattern: /\/\*[\s\S]*?\*\/|%.*/, greedy: !0 },
     string: {
@@ -11831,8 +11831,8 @@ prolog: { languages: ["prolog"], requires: [], define(Prism) {
     operator: /[:\\=><\-?*@\/;+^|!$.]+|\b(?:is|mod|not|xor)\b/,
     punctuation: /[(){}\[\],]/,
   });
-}},
-promql: { languages: ["promql"], requires: [], define(Prism) {
+}};
+export const promql: CodeBlockLanguage<"promql"> = { names: ["promql"], order: 215, requires: () => [], define(Prism) {
   (function (e) {
     var t = ["on", "ignoring", "group_right", "group_left", "by", "without"],
       n = [
@@ -11904,8 +11904,8 @@ promql: { languages: ["promql"], requires: [], define(Prism) {
       punctuation: /[{};()`,.[\]]/,
     };
   })(Prism);
-}},
-properties: { languages: ["properties"], requires: [], define(Prism) {
+}};
+export const properties: CodeBlockLanguage<"properties"> = { names: ["properties"], order: 216, requires: () => [], define(Prism) {
   (Prism.languages.properties = {
     comment: /^[ \t]*[#!].*$/m,
     value: {
@@ -11920,8 +11920,8 @@ properties: { languages: ["properties"], requires: [], define(Prism) {
     },
     punctuation: /[=:]/,
   });
-}},
-protobuf: { languages: ["protobuf"], requires: ["clike"], define(Prism) {
+}};
+export const protobuf: CodeBlockLanguage<"protobuf"> = { names: ["protobuf"], order: 217, requires: () => [clike], define(Prism) {
   (function (e) {
     var t =
       /\b(?:bool|bytes|double|s?fixed(?:32|64)|float|[su]?int(?:32|64)|string)\b/;
@@ -11958,8 +11958,8 @@ protobuf: { languages: ["protobuf"], requires: ["clike"], define(Prism) {
         annotation: { pattern: /(\[\s*)[a-z_]\w*(?=\s*=)/i, lookbehind: !0 },
       });
   })(Prism);
-}},
-stylus: { languages: ["stylus"], requires: [], define(Prism) {
+}};
+export const stylus: CodeBlockLanguage<"stylus"> = { names: ["stylus"], order: 218, requires: () => [], define(Prism) {
   (function (e) {
     var t = { pattern: /(\b\d+)(?:%|[a-z]+)/, lookbehind: !0 },
       n = { pattern: /(^|[^\w.-])-?(?:\d+(?:\.\d+)?|\.\d+)/, lookbehind: !0 },
@@ -12064,8 +12064,8 @@ stylus: { languages: ["stylus"], requires: [], define(Prism) {
         punctuation: /[{}()\[\];:.]/,
       });
   })(Prism);
-}},
-twig: { languages: ["twig"], requires: [], define(Prism) {
+}};
+export const twig: CodeBlockLanguage<"twig"> = { names: ["twig"], order: 219, requires: () => [], define(Prism) {
   (Prism.languages.twig = {
     comment: /^\{#[\s\S]*?#\}$/,
     "tag-name": { pattern: /(^\{%-?\s*)\w+/, lookbehind: !0, alias: "keyword" },
@@ -12098,8 +12098,8 @@ twig: { languages: ["twig"], requires: [], define(Prism) {
   Prism.hooks.add("after-tokenize", function (e) {
     Prism.languages["markup-templating"].tokenizePlaceholders(e, "twig");
   });
-}},
-pug: { languages: ["pug"], requires: ["coffeescript", "ejs", "less", "scss", "handlebars", "livescript", "stylus", "twig"], define(Prism) {
+}};
+export const pug: CodeBlockLanguage<"pug"> = { names: ["pug"], order: 220, requires: () => [coffeescript, ejs, less, scss, handlebars, livescript, stylus, twig], define(Prism) {
   (function (e) {
     e.languages.pug = {
       comment: {
@@ -12259,8 +12259,8 @@ pug: { languages: ["pug"], requires: ["coffeescript", "ejs", "less", "scss", "ha
     }
     e.languages.insertBefore("pug", "filter", a);
   })(Prism);
-}},
-puppet: { languages: ["puppet"], requires: [], define(Prism) {
+}};
+export const puppet: CodeBlockLanguage<"puppet"> = { names: ["puppet"], order: 221, requires: () => [], define(Prism) {
   (function (e) {
     e.languages.puppet = {
       heredoc: [
@@ -12359,8 +12359,8 @@ puppet: { languages: ["puppet"], requires: [], define(Prism) {
       (e.languages.puppet.string.inside["double-quoted"].inside.interpolation =
         t);
   })(Prism);
-}},
-pure: { languages: ["pure"], requires: ["cpp", "fortran"], define(Prism) {
+}};
+export const pure: CodeBlockLanguage<"pure"> = { names: ["pure"], order: 222, requires: () => [cpp, fortran], define(Prism) {
   (function (a) {
     a.languages.pure = {
       comment: [
@@ -12416,8 +12416,8 @@ pure: { languages: ["pure"], requires: ["cpp", "fortran"], define(Prism) {
           a.languages.c,
         ));
   })(Prism);
-}},
-purebasic: { languages: ["purebasic", "pbfasm"], requires: ["clike"], define(Prism) {
+}};
+export const purebasic: CodeBlockLanguage<"purebasic" | "pbfasm"> = { names: ["purebasic", "pbfasm"], order: 223, requires: () => [clike], define(Prism) {
   (Prism.languages.purebasic = Prism.languages.extend("clike", {
     comment: /;.*/,
     keyword:
@@ -12475,8 +12475,8 @@ purebasic: { languages: ["purebasic", "pbfasm"], requires: ["clike"], define(Pri
   delete Prism.languages.purebasic["class-name"],
   delete Prism.languages.purebasic.boolean,
   (Prism.languages.pbfasm = Prism.languages.purebasic);
-}},
-purescript: { languages: ["purescript", "purs"], requires: ["haskell"], define(Prism) {
+}};
+export const purescript: CodeBlockLanguage<"purescript" | "purs"> = { names: ["purescript", "purs"], order: 224, requires: () => [haskell], define(Prism) {
   (Prism.languages.purescript = Prism.languages.extend("haskell", {
     keyword:
       /\b(?:ado|case|class|data|derive|do|else|forall|if|in|infixl|infixr|instance|let|module|newtype|of|primitive|then|type|where)\b|∀/,
@@ -12495,8 +12495,8 @@ purescript: { languages: ["purescript", "purs"], requires: ["haskell"], define(P
     ],
   })),
   (Prism.languages.purs = Prism.languages.purescript);
-}},
-python: { languages: ["python", "py"], requires: [], define(Prism) {
+}};
+export const python: CodeBlockLanguage<"python" | "py"> = { names: ["python", "py"], order: 225, requires: () => [], define(Prism) {
   (Prism.languages.python = {
     comment: { pattern: /(^|[^\\])#.*/, lookbehind: !0, greedy: !0 },
     "string-interpolation": {
@@ -12554,8 +12554,8 @@ python: { languages: ["python", "py"], requires: [], define(Prism) {
     "string-interpolation"
   ].inside.interpolation.inside.rest = Prism.languages.python),
   (Prism.languages.py = Prism.languages.python);
-}},
-qsharp: { languages: ["qsharp", "qs"], requires: ["clike"], define(Prism) {
+}};
+export const qsharp: CodeBlockLanguage<"qsharp" | "qs"> = { names: ["qsharp", "qs"], order: 226, requires: () => [clike], define(Prism) {
   (function (e) {
     function a(e, n) {
       return e.replace(/<<(\d+)>>/g, function (e, t) {
@@ -12643,8 +12643,8 @@ qsharp: { languages: ["qsharp", "qs"], requires: ["clike"], define(Prism) {
     });
   })(Prism),
   (Prism.languages.qs = Prism.languages.qsharp);
-}},
-q: { languages: ["q"], requires: [], define(Prism) {
+}};
+export const q: CodeBlockLanguage<"q"> = { names: ["q"], order: 227, requires: () => [], define(Prism) {
   (Prism.languages.q = {
     string: /"(?:\\.|[^"\\\r\n])*"/,
     comment: [
@@ -12675,8 +12675,8 @@ q: { languages: ["q"], requires: [], define(Prism) {
     },
     punctuation: /[(){}\[\];.]/,
   });
-}},
-qml: { languages: ["qml"], requires: ["javascript"], define(Prism) {
+}};
+export const qml: CodeBlockLanguage<"qml"> = { names: ["qml"], order: 228, requires: () => [javascript], define(Prism) {
   (function (e) {
     for (
       var t = /"(?:\\.|[^\\"\r\n])*"|'(?:\\.|[^\\'\r\n])*'/.source,
@@ -12750,8 +12750,8 @@ qml: { languages: ["qml"], requires: ["javascript"], define(Prism) {
         punctuation: /[{}[\]:;,]/,
       });
   })(Prism);
-}},
-qore: { languages: ["qore"], requires: ["clike"], define(Prism) {
+}};
+export const qore: CodeBlockLanguage<"qore"> = { names: ["qore"], order: 229, requires: () => [clike], define(Prism) {
   (Prism.languages.qore = Prism.languages.extend("clike", {
     comment: {
       pattern: /(^|[^\\])(?:\/\*[\s\S]*?\*\/|(?:\/\/|#).*)/,
@@ -12771,8 +12771,8 @@ qore: { languages: ["qore"], requires: ["clike"], define(Prism) {
     },
     variable: /\$(?!\d)\w+\b/,
   }));
-}},
-r: { languages: ["r"], requires: [], define(Prism) {
+}};
+export const r: CodeBlockLanguage<"r"> = { names: ["r"], order: 230, requires: () => [], define(Prism) {
   (Prism.languages.r = {
     comment: /#.*/,
     string: { pattern: /(['"])(?:\\.|(?!\1)[^\\\r\n])*\1/, greedy: !0 },
@@ -12788,8 +12788,8 @@ r: { languages: ["r"], requires: [], define(Prism) {
     operator: /->?>?|<(?:=|<?-)?|[>=!]=?|::?|&&?|\|\|?|[+*\/^$@~]/,
     punctuation: /[(){}\[\],;]/,
   });
-}},
-racket: { languages: ["racket", "rkt"], requires: ["scheme"], define(Prism) {
+}};
+export const racket: CodeBlockLanguage<"racket" | "rkt"> = { names: ["racket", "rkt"], order: 231, requires: () => [scheme], define(Prism) {
   (Prism.languages.racket = Prism.languages.extend("scheme", {
     "lambda-parameter": {
       pattern: /([(\[]lambda\s+[(\[])[^()\[\]'\s]+/,
@@ -12800,8 +12800,8 @@ racket: { languages: ["racket", "rkt"], requires: ["scheme"], define(Prism) {
     lang: { pattern: /^#lang.+/m, greedy: !0, alias: "keyword" },
   }),
   (Prism.languages.rkt = Prism.languages.racket);
-}},
-cshtml: { languages: ["cshtml", "razor"], requires: ["csharp"], define(Prism) {
+}};
+export const cshtml: CodeBlockLanguage<"cshtml" | "razor"> = { names: ["cshtml", "razor"], order: 232, requires: () => [csharp], define(Prism) {
   (function (e) {
     var a = /\/(?![/*])|\/\/.*[\r\n]|\/\*[^*]*(?:\*(?!\/)[^*]*)*\*\//.source,
       r =
@@ -12979,8 +12979,8 @@ cshtml: { languages: ["cshtml", "razor"], requires: ["csharp"], define(Prism) {
       }),
       (e.languages.razor = e.languages.cshtml);
   })(Prism);
-}},
-jsx: { languages: ["jsx"], requires: ["markup"], define(Prism) {
+}};
+export const jsx: CodeBlockLanguage<"jsx"> = { names: ["jsx"], order: 233, requires: () => [markup], define(Prism) {
   (function (i) {
     var e = i.util.clone(i.languages.javascript),
       n = /(?:\s|\/\/.*(?!.)|\/\*(?:[^*]|\*(?!\/))\*\/)/.source,
@@ -13084,8 +13084,8 @@ jsx: { languages: ["jsx"], requires: ["markup"], define(Prism) {
       ("jsx" !== e.language && "tsx" !== e.language) || o(e.tokens);
     });
   })(Prism);
-}},
-tsx: { languages: ["tsx"], requires: ["jsx"], define(Prism) {
+}};
+export const tsx: CodeBlockLanguage<"tsx"> = { names: ["tsx"], order: 234, requires: () => [jsx], define(Prism) {
   (function (e) {
     var t = e.util.clone(e.languages.typescript),
       t =
@@ -13099,8 +13099,8 @@ tsx: { languages: ["tsx"], requires: ["jsx"], define(Prism) {
     )),
       (t.lookbehind = !0);
   })(Prism);
-}},
-reason: { languages: ["reason"], requires: ["clike"], define(Prism) {
+}};
+export const reason: CodeBlockLanguage<"reason"> = { names: ["reason"], order: 235, requires: () => [clike], define(Prism) {
   (Prism.languages.reason = Prism.languages.extend("clike", {
     string: { pattern: /"(?:\\(?:\r\n|[\s\S])|[^\\\r\n"])*"/, greedy: !0 },
     "class-name": /\b[A-Z]\w*/,
@@ -13118,8 +13118,8 @@ reason: { languages: ["reason"], requires: ["clike"], define(Prism) {
     label: { pattern: /\b[a-z]\w*(?=::)/, alias: "symbol" },
   }),
   delete Prism.languages.reason.function;
-}},
-rego: { languages: ["rego"], requires: [], define(Prism) {
+}};
+export const rego: CodeBlockLanguage<"rego"> = { names: ["rego"], order: 236, requires: () => [], define(Prism) {
   (Prism.languages.rego = {
     comment: /#.*/,
     property: {
@@ -13144,8 +13144,8 @@ rego: { languages: ["rego"], requires: [], define(Prism) {
     operator: /[-+*/%|&]|[<>:=]=?|!=|\b_\b/,
     punctuation: /[,;.\[\]{}()]/,
   });
-}},
-renpy: { languages: ["renpy", "rpy"], requires: [], define(Prism) {
+}};
+export const renpy: CodeBlockLanguage<"renpy" | "rpy"> = { names: ["renpy", "rpy"], order: 237, requires: () => [], define(Prism) {
   (Prism.languages.renpy = {
     comment: { pattern: /(^|[^\\])#.+/, lookbehind: !0 },
     string: {
@@ -13167,8 +13167,8 @@ renpy: { languages: ["renpy", "rpy"], requires: [], define(Prism) {
     punctuation: /[{}[\];(),.:]/,
   }),
   (Prism.languages.rpy = Prism.languages.renpy);
-}},
-rescript: { languages: ["rescript", "res"], requires: [], define(Prism) {
+}};
+export const rescript: CodeBlockLanguage<"rescript" | "res"> = { names: ["rescript", "res"], order: 238, requires: () => [], define(Prism) {
   (Prism.languages.rescript = {
     comment: { pattern: /\/\/.*|\/\*[\s\S]*?(?:\*\/|$)/, greedy: !0 },
     char: { pattern: /'(?:[^\r\n\\]|\\(?:.|\w+))'/, greedy: !0 },
@@ -13212,8 +13212,8 @@ rescript: { languages: ["rescript", "res"], requires: [], define(Prism) {
     },
   }),
   (Prism.languages.res = Prism.languages.rescript);
-}},
-rest: { languages: ["rest"], requires: [], define(Prism) {
+}};
+export const rest: CodeBlockLanguage<"rest"> = { names: ["rest"], order: 239, requires: () => [], define(Prism) {
   (Prism.languages.rest = {
     table: [
       {
@@ -13385,8 +13385,8 @@ rest: { languages: ["rest"], requires: [], define(Prism) {
       lookbehind: !0,
     },
   });
-}},
-rip: { languages: ["rip"], requires: [], define(Prism) {
+}};
+export const rip: CodeBlockLanguage<"rip"> = { names: ["rip"], order: 240, requires: () => [], define(Prism) {
   (Prism.languages.rip = {
     comment: { pattern: /#.*/, greedy: !0 },
     char: { pattern: /\B`[^\s`'",.:;#\/\\()<>\[\]{}]\b/, greedy: !0 },
@@ -13409,8 +13409,8 @@ rip: { languages: ["rip"], requires: [], define(Prism) {
     punctuation: /(?:\.{2,3})|[`,.:;=\/\\()<>\[\]{}]/,
     reference: /[^\d\s`'",.:;#\/\\()<>\[\]{}][^\s`'",.:;#\/\\()<>\[\]{}]*/,
   });
-}},
-roboconf: { languages: ["roboconf"], requires: [], define(Prism) {
+}};
+export const roboconf: CodeBlockLanguage<"roboconf"> = { names: ["roboconf"], order: 241, requires: () => [], define(Prism) {
   (Prism.languages.roboconf = {
     comment: /#.*/,
     keyword: {
@@ -13429,8 +13429,8 @@ roboconf: { languages: ["roboconf"], requires: [], define(Prism) {
     wildcard: { pattern: /(\.)\*/, lookbehind: !0, alias: "operator" },
     punctuation: /[{},.;:=]/,
   });
-}},
-robotframework: { languages: ["robotframework", "robot"], requires: [], define(Prism) {
+}};
+export const robotframework: CodeBlockLanguage<"robotframework" | "robot"> = { names: ["robotframework", "robot"], order: 242, requires: () => [], define(Prism) {
   (function (e) {
     var r = { pattern: /(^[ \t]*| {2}|\t)#.*/m, lookbehind: !0, greedy: !0 },
       i = {
@@ -13514,8 +13514,8 @@ robotframework: { languages: ["robotframework", "robot"], requires: [], define(P
     }),
       (e.languages.robot = e.languages.robotframework);
   })(Prism);
-}},
-rust: { languages: ["rust"], requires: [], define(Prism) {
+}};
+export const rust: CodeBlockLanguage<"rust"> = { names: ["rust"], order: 243, requires: () => [], define(Prism) {
   (function (e) {
     for (
       var t = /\/\*(?:[^*/]|\*(?!\/)|\/(?!\*)|<self>)*\*\//.source, n = 0;
@@ -13613,8 +13613,8 @@ rust: { languages: ["rust"], requires: [], define(Prism) {
       (e.languages.rust["closure-params"].inside.rest = e.languages.rust),
       (e.languages.rust.attribute.inside.string = e.languages.rust.string);
   })(Prism);
-}},
-sas: { languages: ["sas"], requires: ["lua", "groovy"], define(Prism) {
+}};
+export const sas: CodeBlockLanguage<"sas"> = { names: ["sas"], order: 244, requires: () => [lua, groovy], define(Prism) {
   (function (e) {
     var t = /(?:"(?:""|[^"])*"(?!")|'(?:''|[^'])*'(?!'))/.source,
       n = /\b(?:\d[\da-f]*x|\d+(?:\.\d+)?(?:e[+-]?\d+)?)\b/i,
@@ -13921,8 +13921,8 @@ sas: { languages: ["sas"], requires: ["lua", "groovy"], define(Prism) {
       punctuation: d,
     };
   })(Prism);
-}},
-sass: { languages: ["sass"], requires: ["css"], define(Prism) {
+}};
+export const sass: CodeBlockLanguage<"sass"> = { names: ["sass"], order: 245, requires: () => [css], define(Prism) {
   (function (e) {
     (e.languages.sass = e.languages.extend("css", {
       comment: {
@@ -13976,8 +13976,8 @@ sass: { languages: ["sass"], requires: ["css"], define(Prism) {
         },
       });
   })(Prism);
-}},
-"shell-session": { languages: ["shell-session", "shellsession", "sh-session"], requires: ["bash"], define(Prism) {
+}};
+export const shellSession: CodeBlockLanguage<"shell-session" | "shellsession" | "sh-session"> = { names: ["shell-session", "shellsession", "sh-session"], order: 246, requires: () => [bash], define(Prism) {
   (function (e) {
     var t = [
       /"(?:\\[\s\S]|\$\([^)]+\)|\$(?!\()|`[^`]+`|[^"\\`$])*"/.source,
@@ -14029,8 +14029,8 @@ sass: { languages: ["sass"], requires: ["css"], define(Prism) {
       (e.languages["sh-session"] = e.languages.shellsession =
         e.languages["shell-session"]);
   })(Prism);
-}},
-smali: { languages: ["smali"], requires: [], define(Prism) {
+}};
+export const smali: CodeBlockLanguage<"smali"> = { names: ["smali"], order: 247, requires: () => [], define(Prism) {
   (Prism.languages.smali = {
     comment: /#.*/,
     string: {
@@ -14084,8 +14084,8 @@ smali: { languages: ["smali"], requires: [], define(Prism) {
     operator: /->|\.\.|[\[=]/,
     punctuation: /[{}(),;:]/,
   });
-}},
-smalltalk: { languages: ["smalltalk"], requires: [], define(Prism) {
+}};
+export const smalltalk: CodeBlockLanguage<"smalltalk"> = { names: ["smalltalk"], order: 248, requires: () => [], define(Prism) {
   (Prism.languages.smalltalk = {
     comment: { pattern: /"(?:""|[^"])*"/, greedy: !0 },
     char: { pattern: /\$./, greedy: !0 },
@@ -14109,8 +14109,8 @@ smalltalk: { languages: ["smalltalk"], requires: [], define(Prism) {
     operator: /[<=]=?|:=|~[~=]|\/\/?|\\\\|>[>=]?|[!^+\-*&|,@]/,
     punctuation: /[.;:?\[\](){}]/,
   });
-}},
-smarty: { languages: ["smarty"], requires: ["php"], define(Prism) {
+}};
+export const smarty: CodeBlockLanguage<"smarty"> = { names: ["smarty"], order: 249, requires: () => [php], define(Prism) {
   (function (n) {
     (n.languages.smarty = {
       comment: { pattern: /^\{\*[\s\S]*?\*\}/, greedy: !0 },
@@ -14208,8 +14208,8 @@ smarty: { languages: ["smarty"], requires: ["php"], define(Prism) {
         n.languages["markup-templating"].tokenizePlaceholders(e, "smarty");
       });
   })(Prism);
-}},
-sml: { languages: ["sml", "smlnj"], requires: [], define(Prism) {
+}};
+export const sml: CodeBlockLanguage<"sml" | "smlnj"> = { names: ["sml", "smlnj"], order: 250, requires: () => [], define(Prism) {
   (function (e) {
     var t =
       /\b(?:abstype|and|andalso|as|case|datatype|do|else|end|eqtype|exception|fn|fun|functor|handle|if|in|include|infix|infixr|let|local|nonfix|of|op|open|orelse|raise|rec|sharing|sig|signature|struct|structure|then|type|val|where|while|with|withtype)\b/i;
@@ -14261,8 +14261,8 @@ sml: { languages: ["sml", "smlnj"], requires: [], define(Prism) {
       (e.languages.sml["class-name"][0].inside = e.languages.sml),
       (e.languages.smlnj = e.languages.sml);
   })(Prism);
-}},
-solidity: { languages: ["solidity", "sol"], requires: ["clike"], define(Prism) {
+}};
+export const solidity: CodeBlockLanguage<"solidity" | "sol"> = { names: ["solidity", "sol"], order: 251, requires: () => [clike], define(Prism) {
   (Prism.languages.solidity = Prism.languages.extend("clike", {
     "class-name": {
       pattern:
@@ -14286,8 +14286,8 @@ solidity: { languages: ["solidity", "sol"], requires: ["clike"], define(Prism) {
     },
   }),
   (Prism.languages.sol = Prism.languages.solidity);
-}},
-"solution-file": { languages: ["solution-file", "sln"], requires: [], define(Prism) {
+}};
+export const solutionFile: CodeBlockLanguage<"solution-file" | "sln"> = { names: ["solution-file", "sln"], order: 252, requires: () => [], define(Prism) {
   (function (e) {
     var t = {
       pattern: /\{[\da-f]{8}-[\da-f]{4}-[\da-f]{4}-[\da-f]{4}-[\da-f]{12}\}/i,
@@ -14321,8 +14321,8 @@ solidity: { languages: ["solidity", "sol"], requires: ["clike"], define(Prism) {
     }),
       (e.languages.sln = e.languages["solution-file"]);
   })(Prism);
-}},
-soy: { languages: ["soy"], requires: [], define(Prism) {
+}};
+export const soy: CodeBlockLanguage<"soy"> = { names: ["soy"], order: 253, requires: () => [], define(Prism) {
   (function (n) {
     var e = /(["'])(?:\\(?:\r\n|[\s\S])|(?!\1)[^\\\r\n])*\1/,
       t = /\b\d+(?:\.\d+)?(?:[eE][+-]?\d+)?\b|\b0x[\dA-F]+\b/;
@@ -14386,8 +14386,8 @@ soy: { languages: ["soy"], requires: [], define(Prism) {
         n.languages["markup-templating"].tokenizePlaceholders(e, "soy");
       });
   })(Prism);
-}},
-turtle: { languages: ["turtle", "trig"], requires: [], define(Prism) {
+}};
+export const turtle: CodeBlockLanguage<"turtle" | "trig"> = { names: ["turtle", "trig"], order: 254, requires: () => [], define(Prism) {
   (Prism.languages.turtle = {
     comment: { pattern: /#.*/, greedy: !0 },
     "multiline-string": {
@@ -14422,8 +14422,8 @@ turtle: { languages: ["turtle", "trig"], requires: [], define(Prism) {
     tag: { pattern: /@[a-z]+(?:-[a-z\d]+)*/i, inside: { punctuation: /@/ } },
   }),
   (Prism.languages.trig = Prism.languages.turtle);
-}},
-sparql: { languages: ["sparql", "rq"], requires: ["turtle"], define(Prism) {
+}};
+export const sparql: CodeBlockLanguage<"sparql" | "rq"> = { names: ["sparql", "rq"], order: 255, requires: () => [turtle], define(Prism) {
   (Prism.languages.sparql = Prism.languages.extend("turtle", {
     boolean: /\b(?:false|true)\b/i,
     variable: { pattern: /[?$]\w+/, greedy: !0 },
@@ -14436,8 +14436,8 @@ sparql: { languages: ["sparql", "rq"], requires: ["turtle"], define(Prism) {
     ],
   }),
   (Prism.languages.rq = Prism.languages.sparql);
-}},
-"splunk-spl": { languages: ["splunk-spl"], requires: [], define(Prism) {
+}};
+export const splunkSpl: CodeBlockLanguage<"splunk-spl"> = { names: ["splunk-spl"], order: 256, requires: () => [], define(Prism) {
   (Prism.languages["splunk-spl"] = {
     comment: /`comment\("(?:\\.|[^\\"])*"\)`/,
     string: { pattern: /"(?:\\.|[^\\"])*"/, greedy: !0 },
@@ -14458,8 +14458,8 @@ sparql: { languages: ["sparql", "rq"], requires: ["turtle"], define(Prism) {
     operator: /[<>=]=?|[-+*/%|]/,
     punctuation: /[()[\],]/,
   });
-}},
-sqf: { languages: ["sqf"], requires: ["clike"], define(Prism) {
+}};
+export const sqf: CodeBlockLanguage<"sqf"> = { names: ["sqf"], order: 257, requires: () => [clike], define(Prism) {
   (Prism.languages.sqf = Prism.languages.extend("clike", {
     string: { pattern: /"(?:(?:"")?[^"])*"(?!")|'(?:[^'])*'/, greedy: !0 },
     keyword:
@@ -14490,8 +14490,8 @@ sqf: { languages: ["sqf"], requires: ["clike"], define(Prism) {
     },
   }),
   delete Prism.languages.sqf["class-name"];
-}},
-squirrel: { languages: ["squirrel"], requires: ["clike"], define(Prism) {
+}};
+export const squirrel: CodeBlockLanguage<"squirrel"> = { names: ["squirrel"], order: 258, requires: () => [clike], define(Prism) {
   (Prism.languages.squirrel = Prism.languages.extend("clike", {
     comment: [
       Prism.languages.clike.comment[0],
@@ -14524,8 +14524,8 @@ squirrel: { languages: ["squirrel"], requires: ["clike"], define(Prism) {
     "attribute-punctuation": { pattern: /<\/|\/>/, alias: "important" },
     lambda: { pattern: /@(?=\()/, alias: "operator" },
   });
-}},
-stan: { languages: ["stan"], requires: [], define(Prism) {
+}};
+export const stan: CodeBlockLanguage<"stan"> = { names: ["stan"], order: 259, requires: () => [], define(Prism) {
   (function (e) {
     var t =
       /\b(?:algebra_solver|algebra_solver_newton|integrate_1d|integrate_ode|integrate_ode_bdf|integrate_ode_rk45|map_rect|ode_(?:adams|bdf|ckrk|rk45)(?:_tol)?|ode_adjoint_tol_ctl|reduce_sum|reduce_sum_static)\b/;
@@ -14576,8 +14576,8 @@ stan: { languages: ["stan"], requires: [], define(Prism) {
     }),
       (e.languages.stan.constraint.inside.expression.inside = e.languages.stan);
   })(Prism);
-}},
-stata: { languages: ["stata"], requires: ["java", "mata", "python"], define(Prism) {
+}};
+export const stata: CodeBlockLanguage<"stata"> = { names: ["stata"], order: 260, requires: () => [java, mata, python], define(Prism) {
   (Prism.languages.stata = {
     comment: [
       { pattern: /(^[ \t]*)\*.*/m, lookbehind: !0, greedy: !0 },
@@ -14637,8 +14637,8 @@ stata: { languages: ["stata"], requires: ["java", "mata", "python"], define(Pris
   (Prism.languages.stata[
     "string-literal"
   ].inside.interpolation.inside.expression.inside = Prism.languages.stata);
-}},
-iecst: { languages: ["iecst"], requires: [], define(Prism) {
+}};
+export const iecst: CodeBlockLanguage<"iecst"> = { names: ["iecst"], order: 261, requires: () => [], define(Prism) {
   (Prism.languages.iecst = {
     comment: [
       {
@@ -14668,8 +14668,8 @@ iecst: { languages: ["iecst"], requires: [], define(Prism) {
     function: /\b[a-z_]\w*(?=\s*\()/i,
     punctuation: /[()[\].,;]/,
   });
-}},
-supercollider: { languages: ["supercollider", "sclang"], requires: [], define(Prism) {
+}};
+export const supercollider: CodeBlockLanguage<"supercollider" | "sclang"> = { names: ["supercollider", "sclang"], order: 262, requires: () => [], define(Prism) {
   (Prism.languages.supercollider = {
     comment: {
       pattern:
@@ -14698,8 +14698,8 @@ supercollider: { languages: ["supercollider", "sclang"], requires: [], define(Pr
     punctuation: /[{}()[\].:,;]|#[[{]/,
   }),
   (Prism.languages.sclang = Prism.languages.supercollider);
-}},
-swift: { languages: ["swift"], requires: [], define(Prism) {
+}};
+export const swift: CodeBlockLanguage<"swift"> = { names: ["swift"], order: 263, requires: () => [], define(Prism) {
   (Prism.languages.swift = {
     comment: {
       pattern:
@@ -14818,8 +14818,8 @@ swift: { languages: ["swift"], requires: [], define(Prism) {
   Prism.languages.swift["string-literal"].forEach(function (e) {
     e.inside.interpolation.inside = Prism.languages.swift;
   });
-}},
-systemd: { languages: ["systemd"], requires: [], define(Prism) {
+}};
+export const systemd: CodeBlockLanguage<"systemd"> = { names: ["systemd"], order: 264, requires: () => [], define(Prism) {
   (function (e) {
     var t = { pattern: /^[;#].*/m, greedy: !0 },
       n = /"(?:[^\r\n"\\]|\\(?:[^\r]|\r\n?))*"(?!\S)/.source;
@@ -14864,8 +14864,8 @@ systemd: { languages: ["systemd"], requires: [], define(Prism) {
       punctuation: /=/,
     };
   })(Prism);
-}},
-"t4-templating": { languages: ["t4-templating"], requires: [], define(Prism) {
+}};
+export const t4Templating: CodeBlockLanguage<"t4-templating"> = { names: ["t4-templating"], order: 265, requires: () => [], define(Prism) {
   (function (n) {
     function a(e, t, n) {
       return {
@@ -14905,12 +14905,12 @@ systemd: { languages: ["systemd"], requires: [], define(Prism) {
       },
     });
   })(Prism);
-}},
-"t4-cs": { languages: ["t4-cs", "t4"], requires: ["t4-templating", "xml-doc"], define(Prism) {
+}};
+export const t4Cs: CodeBlockLanguage<"t4-cs" | "t4"> = { names: ["t4-cs", "t4"], order: 266, requires: () => [t4Templating, xmlDoc], define(Prism) {
   (Prism.languages.t4 = Prism.languages["t4-cs"] =
     Prism.languages["t4-templating"].createT4("csharp"));
-}},
-vbnet: { languages: ["vbnet"], requires: ["basic", "xml-doc"], define(Prism) {
+}};
+export const vbnet: CodeBlockLanguage<"vbnet"> = { names: ["vbnet"], order: 267, requires: () => [basic, xmlDoc], define(Prism) {
   (Prism.languages.vbnet = Prism.languages.extend("basic", {
     comment: [
       { pattern: /(?:!|REM\b).+/i, inside: { keyword: /^REM/i } },
@@ -14925,12 +14925,12 @@ vbnet: { languages: ["vbnet"], requires: ["basic", "xml-doc"], define(Prism) {
       /(?:\b(?:ADDHANDLER|ADDRESSOF|ALIAS|AND|ANDALSO|AS|BEEP|BLOAD|BOOLEAN|BSAVE|BYREF|BYTE|BYVAL|CALL(?: ABSOLUTE)?|CASE|CATCH|CBOOL|CBYTE|CCHAR|CDATE|CDBL|CDEC|CHAIN|CHAR|CHDIR|CINT|CLASS|CLEAR|CLNG|CLOSE|CLS|COBJ|COM|COMMON|CONST|CONTINUE|CSBYTE|CSHORT|CSNG|CSTR|CTYPE|CUINT|CULNG|CUSHORT|DATA|DATE|DECIMAL|DECLARE|DEF(?: FN| SEG|DBL|INT|LNG|SNG|STR)|DEFAULT|DELEGATE|DIM|DIRECTCAST|DO|DOUBLE|ELSE|ELSEIF|END|ENUM|ENVIRON|ERASE|ERROR|EVENT|EXIT|FALSE|FIELD|FILES|FINALLY|FOR(?: EACH)?|FRIEND|FUNCTION|GET|GETTYPE|GETXMLNAMESPACE|GLOBAL|GOSUB|GOTO|HANDLES|IF|IMPLEMENTS|IMPORTS|IN|INHERITS|INPUT|INTEGER|INTERFACE|IOCTL|IS|ISNOT|KEY|KILL|LET|LIB|LIKE|LINE INPUT|LOCATE|LOCK|LONG|LOOP|LSET|ME|MKDIR|MOD|MODULE|MUSTINHERIT|MUSTOVERRIDE|MYBASE|MYCLASS|NAME|NAMESPACE|NARROWING|NEW|NEXT|NOT|NOTHING|NOTINHERITABLE|NOTOVERRIDABLE|OBJECT|OF|OFF|ON(?: COM| ERROR| KEY| TIMER)?|OPEN|OPERATOR|OPTION(?: BASE)?|OPTIONAL|OR|ORELSE|OUT|OVERLOADS|OVERRIDABLE|OVERRIDES|PARAMARRAY|PARTIAL|POKE|PRIVATE|PROPERTY|PROTECTED|PUBLIC|PUT|RAISEEVENT|READ|READONLY|REDIM|REM|REMOVEHANDLER|RESTORE|RESUME|RETURN|RMDIR|RSET|RUN|SBYTE|SELECT(?: CASE)?|SET|SHADOWS|SHARED|SHELL|SHORT|SINGLE|SLEEP|STATIC|STEP|STOP|STRING|STRUCTURE|SUB|SWAP|SYNCLOCK|SYSTEM|THEN|THROW|TIMER|TO|TROFF|TRON|TRUE|TRY|TRYCAST|TYPE|TYPEOF|UINTEGER|ULONG|UNLOCK|UNTIL|USHORT|USING|VIEW PRINT|WAIT|WEND|WHEN|WHILE|WIDENING|WITH|WITHEVENTS|WRITE|WRITEONLY|XOR)|\B(?:#CONST|#ELSE|#ELSEIF|#END|#IF))(?:\$|\b)/i,
     punctuation: /[,;:(){}]/,
   }));
-}},
-"t4-vb": { languages: ["t4-vb"], requires: ["t4-templating", "xml-doc"], define(Prism) {
+}};
+export const t4Vb: CodeBlockLanguage<"t4-vb"> = { names: ["t4-vb"], order: 268, requires: () => [t4Templating, xmlDoc], define(Prism) {
   (Prism.languages["t4-vb"] =
     Prism.languages["t4-templating"].createT4("vbnet"));
-}},
-tap: { languages: ["tap"], requires: ["yaml"], define(Prism) {
+}};
+export const tap: CodeBlockLanguage<"tap"> = { names: ["tap"], order: 269, requires: () => [yaml], define(Prism) {
   (Prism.languages.tap = {
     fail: /not ok[^#{\n\r]*/,
     pass: /ok[^#{\n\r]*/,
@@ -14948,8 +14948,8 @@ tap: { languages: ["tap"], requires: ["yaml"], define(Prism) {
       alias: "language-yaml",
     },
   });
-}},
-tcl: { languages: ["tcl"], requires: [], define(Prism) {
+}};
+export const tcl: CodeBlockLanguage<"tcl"> = { names: ["tcl"], order: 270, requires: () => [], define(Prism) {
   (Prism.languages.tcl = {
     comment: { pattern: /(^|[^\\])#.*/, lookbehind: !0 },
     string: { pattern: /"(?:[^"\\\r\n]|\\(?:\r\n|[\s\S]))*"/, greedy: !0 },
@@ -14984,8 +14984,8 @@ tcl: { languages: ["tcl"], requires: [], define(Prism) {
       /!=?|\*\*?|==|&&?|\|\|?|<[=<]?|>[=>]?|[-+~\/%?^]|\b(?:eq|in|ne|ni)\b/,
     punctuation: /[{}()\[\]]/,
   });
-}},
-tt2: { languages: ["tt2"], requires: ["clike"], define(Prism) {
+}};
+export const tt2: CodeBlockLanguage<"tt2"> = { names: ["tt2"], order: 271, requires: () => [clike], define(Prism) {
   (function (t) {
     (t.languages.tt2 = t.languages.extend("clike", {
       comment: /#.*|\[%#[\s\S]*?%\]/,
@@ -15027,8 +15027,8 @@ tt2: { languages: ["tt2"], requires: ["clike"], define(Prism) {
         t.languages["markup-templating"].tokenizePlaceholders(e, "tt2");
       });
   })(Prism);
-}},
-toml: { languages: ["toml"], requires: [], define(Prism) {
+}};
+export const toml: CodeBlockLanguage<"toml"> = { names: ["toml"], order: 272, requires: () => [], define(Prism) {
   (function (e) {
     var t = /(?:[\w-]+|'[^'\n\r]*'|"(?:\\.|[^\\"\r\n])*")/.source;
     function n(e) {
@@ -15075,8 +15075,8 @@ toml: { languages: ["toml"], requires: [], define(Prism) {
       punctuation: /[.,=[\]{}]/,
     };
   })(Prism);
-}},
-tremor: { languages: ["tremor", "troy", "trickle"], requires: [], define(Prism) {
+}};
+export const tremor: CodeBlockLanguage<"tremor" | "troy" | "trickle"> = { names: ["tremor", "troy", "trickle"], order: 273, requires: () => [], define(Prism) {
   (function (e) {
     e.languages.tremor = {
       comment: {
@@ -15136,8 +15136,8 @@ tremor: { languages: ["tremor", "troy", "trickle"], requires: [], define(Prism) 
       (e.languages.troy = e.languages.tremor),
       (e.languages.trickle = e.languages.tremor);
   })(Prism);
-}},
-typoscript: { languages: ["typoscript", "tsconfig"], requires: [], define(Prism) {
+}};
+export const typoscript: CodeBlockLanguage<"typoscript" | "tsconfig"> = { names: ["typoscript", "tsconfig"], order: 274, requires: () => [], define(Prism) {
   (function (e) {
     var t =
       /\b(?:ACT|ACTIFSUB|CARRAY|CASE|CLEARGIF|COA|COA_INT|CONSTANTS|CONTENT|CUR|EDITPANEL|EFFECT|EXT|FILE|FLUIDTEMPLATE|FORM|FRAME|FRAMESET|GIFBUILDER|GMENU|GMENU_FOLDOUT|GMENU_LAYERS|GP|HMENU|HRULER|HTML|IENV|IFSUB|IMAGE|IMGMENU|IMGMENUITEM|IMGTEXT|IMG_RESOURCE|INCLUDE_TYPOSCRIPT|JSMENU|JSMENUITEM|LLL|LOAD_REGISTER|NO|PAGE|RECORDS|RESTORE_REGISTER|TEMPLATE|TEXT|TMENU|TMENUITEM|TMENU_LAYERS|USER|USER_INT|_GIFBUILDER|global|globalString|globalVar)\b/;
@@ -15186,8 +15186,8 @@ typoscript: { languages: ["typoscript", "tsconfig"], requires: [], define(Prism)
     }),
       (e.languages.tsconfig = e.languages.typoscript);
   })(Prism);
-}},
-unrealscript: { languages: ["unrealscript", "uscript", "uc"], requires: [], define(Prism) {
+}};
+export const unrealscript: CodeBlockLanguage<"unrealscript" | "uscript" | "uc"> = { names: ["unrealscript", "uscript", "uc"], order: 275, requires: () => [], define(Prism) {
   (Prism.languages.unrealscript = {
     comment: /\/\/.*|\/\*[\s\S]*?\*\//,
     string: {
@@ -15227,8 +15227,8 @@ unrealscript: { languages: ["unrealscript", "uscript", "uc"], requires: [], defi
     punctuation: /[()[\]{};,.]/,
   }),
   (Prism.languages.uc = Prism.languages.uscript = Prism.languages.unrealscript);
-}},
-uorazor: { languages: ["uorazor"], requires: [], define(Prism) {
+}};
+export const uorazor: CodeBlockLanguage<"uorazor"> = { names: ["uorazor"], order: 276, requires: () => [], define(Prism) {
   (Prism.languages.uorazor = {
     "comment-hash": { pattern: /#.*/, alias: "comment", greedy: !0 },
     "comment-slash": { pattern: /\/\/.*/, alias: "comment", greedy: !0 },
@@ -15265,8 +15265,8 @@ uorazor: { languages: ["uorazor"], requires: [], define(Prism) {
     ],
     punctuation: /[()\[\]{}:.,]/,
   });
-}},
-v: { languages: ["v"], requires: ["clike"], define(Prism) {
+}};
+export const v: CodeBlockLanguage<"v"> = { names: ["v"], order: 277, requires: () => [clike], define(Prism) {
   (function (e) {
     var t = { pattern: /[\s\S]+/, inside: null };
     (e.languages.v = e.languages.extend("clike", {
@@ -15333,8 +15333,8 @@ v: { languages: ["v"], requires: ["clike"], define(Prism) {
         },
       });
   })(Prism);
-}},
-vala: { languages: ["vala"], requires: ["clike"], define(Prism) {
+}};
+export const vala: CodeBlockLanguage<"vala"> = { names: ["vala"], order: 278, requires: () => [clike], define(Prism) {
   (Prism.languages.vala = Prism.languages.extend("clike", {
     "class-name": [
       {
@@ -15403,8 +15403,8 @@ vala: { languages: ["vala"], requires: ["clike"], define(Prism) {
       },
     },
   });
-}},
-velocity: { languages: ["velocity"], requires: ["markup"], define(Prism) {
+}};
+export const velocity: CodeBlockLanguage<"velocity"> = { names: ["velocity"], order: 279, requires: () => [markup], define(Prism) {
   (function (e) {
     e.languages.velocity = e.languages.extend("markup", {});
     var t = {
@@ -15466,8 +15466,8 @@ velocity: { languages: ["velocity"], requires: ["markup"], define(Prism) {
       (e.languages.velocity.tag.inside["attr-value"].inside.rest =
         e.languages.velocity);
   })(Prism);
-}},
-verilog: { languages: ["verilog"], requires: [], define(Prism) {
+}};
+export const verilog: CodeBlockLanguage<"verilog"> = { names: ["verilog"], order: 280, requires: () => [], define(Prism) {
   (Prism.languages.verilog = {
     comment: { pattern: /\/\/.*|\/\*[\s\S]*?\*\//, greedy: !0 },
     string: { pattern: /"(?:\\(?:\r\n|[\s\S])|[^"\\\r\n])*"/, greedy: !0 },
@@ -15482,8 +15482,8 @@ verilog: { languages: ["verilog"], requires: [], define(Prism) {
     operator: /[-+{}^~%*\/?=!<>&|]+/,
     punctuation: /[[\];(),.:]/,
   });
-}},
-vhdl: { languages: ["vhdl"], requires: [], define(Prism) {
+}};
+export const vhdl: CodeBlockLanguage<"vhdl"> = { names: ["vhdl"], order: 281, requires: () => [], define(Prism) {
   (Prism.languages.vhdl = {
     comment: /--.+/,
     "vhdl-vectors": {
@@ -15502,8 +15502,8 @@ vhdl: { languages: ["vhdl"], requires: [], define(Prism) {
       /[<>]=?|:=|[-+*/&=]|\b(?:abs|and|mod|nand|nor|not|or|rem|rol|ror|sla|sll|sra|srl|xnor|xor)\b/i,
     punctuation: /[{}[\];(),.:]/,
   });
-}},
-vim: { languages: ["vim"], requires: [], define(Prism) {
+}};
+export const vim: CodeBlockLanguage<"vim"> = { names: ["vim"], order: 282, requires: () => [], define(Prism) {
   (Prism.languages.vim = {
     string: /"(?:[^"\\\r\n]|\\.)*"|'(?:[^'\r\n]|'')*'/,
     comment: /".*/,
@@ -15517,8 +15517,8 @@ vim: { languages: ["vim"], requires: [], define(Prism) {
       /\|\||&&|[-+.]=?|[=!](?:[=~][#?]?)?|[<>]=?[#?]?|[*\/%?]|\b(?:is(?:not)?)\b/,
     punctuation: /[{}[\](),;:]/,
   });
-}},
-"visual-basic": { languages: ["visual-basic", "vb", "vba"], requires: [], define(Prism) {
+}};
+export const visualBasic: CodeBlockLanguage<"visual-basic" | "vb" | "vba"> = { names: ["visual-basic", "vb", "vba"], order: 283, requires: () => [], define(Prism) {
   (Prism.languages["visual-basic"] = {
     comment: {
       pattern: /(?:['‘’]|REM\b)(?:[^\r\n_]|_(?:\r\n?|\n)?)*/i,
@@ -15546,8 +15546,8 @@ vim: { languages: ["vim"], requires: [], define(Prism) {
   }),
   (Prism.languages.vb = Prism.languages["visual-basic"]),
   (Prism.languages.vba = Prism.languages["visual-basic"]);
-}},
-warpscript: { languages: ["warpscript"], requires: [], define(Prism) {
+}};
+export const warpscript: CodeBlockLanguage<"warpscript"> = { names: ["warpscript"], order: 284, requires: () => [], define(Prism) {
   (Prism.languages.warpscript = {
     comment: /#.*|\/\/.*|\/\*[\s\S]*?\*\//,
     string: {
@@ -15566,8 +15566,8 @@ warpscript: { languages: ["warpscript"], requires: [], define(Prism) {
     operator:
       /==|&&?|\|\|?|\*\*?|>>>?|<<|[<>!~]=?|[-/%^]|\+!?|\b(?:AND|NOT|OR)\b/,
   });
-}},
-wasm: { languages: ["wasm"], requires: [], define(Prism) {
+}};
+export const wasm: CodeBlockLanguage<"wasm"> = { names: ["wasm"], order: 285, requires: () => [], define(Prism) {
   (Prism.languages.wasm = {
     comment: [/\(;[\s\S]*?;\)/, { pattern: /;;.*/, greedy: !0 }],
     string: { pattern: /"(?:\\[\s\S]|[^"\\])*"/, greedy: !0 },
@@ -15585,8 +15585,8 @@ wasm: { languages: ["wasm"], requires: [], define(Prism) {
       /[+-]?\b(?:\d(?:_?\d)*(?:\.\d(?:_?\d)*)?(?:[eE][+-]?\d(?:_?\d)*)?|0x[\da-fA-F](?:_?[\da-fA-F])*(?:\.[\da-fA-F](?:_?[\da-fA-D])*)?(?:[pP][+-]?\d(?:_?\d)*)?)\b|\binf\b|\bnan(?::0x[\da-fA-F](?:_?[\da-fA-D])*)?\b/,
     punctuation: /[()]/,
   });
-}},
-"web-idl": { languages: ["web-idl", "webidl"], requires: [], define(Prism) {
+}};
+export const webIdl: CodeBlockLanguage<"web-idl" | "webidl"> = { names: ["web-idl", "webidl"], order: 286, requires: () => [], define(Prism) {
   (function (e) {
     var t,
       n = /(?:\B-|\b_|\b)[A-Za-z][\w-]*(?![\w-])/.source,
@@ -15680,8 +15680,8 @@ wasm: { languages: ["wasm"], requires: [], define(Prism) {
       "class-name" !== t && (r[t] = e.languages["web-idl"][t]);
     e.languages.webidl = e.languages["web-idl"];
   })(Prism);
-}},
-wgsl: { languages: ["wgsl"], requires: [], define(Prism) {
+}};
+export const wgsl: CodeBlockLanguage<"wgsl"> = { names: ["wgsl"], order: 287, requires: () => [], define(Prism) {
   (Prism.languages.wgsl = {
     comment: { pattern: /\/\/.*|\/\*[\s\S]*?(?:\*\/|$)/, greedy: !0 },
     "builtin-attribute": {
@@ -15741,8 +15741,8 @@ wgsl: { languages: ["wgsl"], requires: [], define(Prism) {
     ],
     punctuation: /[@(){}[\],;<>:.]/,
   });
-}},
-wiki: { languages: ["wiki"], requires: ["markup"], define(Prism) {
+}};
+export const wiki: CodeBlockLanguage<"wiki"> = { names: ["wiki"], order: 288, requires: () => [markup], define(Prism) {
   (Prism.languages.wiki = Prism.languages.extend("markup", {
     "block-comment": {
       pattern: /(^|[^\\])\/\*[\s\S]*?\*\//,
@@ -15794,8 +15794,8 @@ wiki: { languages: ["wiki"], requires: ["markup"], define(Prism) {
       },
     },
   });
-}},
-wolfram: { languages: ["wolfram", "mathematica", "wl", "nb"], requires: [], define(Prism) {
+}};
+export const wolfram: CodeBlockLanguage<"wolfram" | "mathematica" | "wl" | "nb"> = { names: ["wolfram", "mathematica", "wl", "nb"], order: 289, requires: () => [], define(Prism) {
   (Prism.languages.wolfram = {
     comment: /\(\*(?:\(\*(?:[^*]|\*(?!\)))*\*\)|(?!\(\*)[\s\S])*?\*\)/,
     string: { pattern: /"(?:\\.|[^"\\\r\n])*"/, greedy: !0 },
@@ -15814,8 +15814,8 @@ wolfram: { languages: ["wolfram", "mathematica", "wl", "nb"], requires: [], defi
   (Prism.languages.mathematica = Prism.languages.wolfram),
   (Prism.languages.wl = Prism.languages.wolfram),
   (Prism.languages.nb = Prism.languages.wolfram);
-}},
-wren: { languages: ["wren"], requires: [], define(Prism) {
+}};
+export const wren: CodeBlockLanguage<"wren"> = { names: ["wren"], order: 290, requires: () => [], define(Prism) {
   (Prism.languages.wren = {
     comment: [
       {
@@ -15872,8 +15872,8 @@ wren: { languages: ["wren"], requires: [], define(Prism) {
       string: /[\s\S]+/,
     },
   });
-}},
-xeora: { languages: ["xeora", "xeoracube"], requires: ["markup"], define(Prism) {
+}};
+export const xeora: CodeBlockLanguage<"xeora" | "xeoracube"> = { names: ["xeora", "xeoracube"], order: 291, requires: () => [markup], define(Prism) {
   (function (e) {
     (e.languages.xeora = e.languages.extend("markup", {
       constant: {
@@ -15953,8 +15953,8 @@ xeora: { languages: ["xeora", "xeoracube"], requires: ["markup"], define(Prism) 
       ),
       (e.languages.xeoracube = e.languages.xeora);
   })(Prism);
-}},
-"xml-doc": { languages: [], requires: ["markup", "csharp", "fsharp", "vbnet"], define(Prism) {
+}};
+export const xmlDoc: CodeBlockLanguage<never> = { names: [], order: 292, requires: () => [markup, csharp, fsharp, vbnet], define(Prism) {
   (function (n) {
     function e(e, t) {
       n.languages[e] &&
@@ -15975,8 +15975,8 @@ xeora: { languages: ["xeora", "xeoracube"], requires: ["markup"], define(Prism) 
       };
     e("csharp", a), e("fsharp", a), e("vbnet", t);
   })(Prism);
-}},
-xojo: { languages: ["xojo"], requires: [], define(Prism) {
+}};
+export const xojo: CodeBlockLanguage<"xojo"> = { names: ["xojo"], order: 293, requires: () => [], define(Prism) {
   (Prism.languages.xojo = {
     comment: { pattern: /(?:'|\/\/|Rem\b).+/i, greedy: !0 },
     string: { pattern: /"(?:""|[^"])*"/, greedy: !0 },
@@ -15991,8 +15991,8 @@ xojo: { languages: ["xojo"], requires: [], define(Prism) {
       /<[=>]?|>=?|[+\-*\/\\^=]|\b(?:AddressOf|And|Ctype|IsA?|Mod|New|Not|Or|WeakAddressOf|Xor)\b/i,
     punctuation: /[.,;:()]/,
   });
-}},
-xquery: { languages: ["xquery"], requires: ["markup"], define(Prism) {
+}};
+export const xquery: CodeBlockLanguage<"xquery"> = { names: ["xquery"], order: 294, requires: () => [markup], define(Prism) {
   (function (i) {
     (i.languages.xquery = i.languages.extend("markup", {
       "xquery-comment": {
@@ -16111,8 +16111,8 @@ xquery: { languages: ["xquery"], requires: ["markup"], define(Prism) {
       "xquery" === e.language && o(e.tokens);
     });
   })(Prism);
-}},
-yang: { languages: ["yang"], requires: [], define(Prism) {
+}};
+export const yang: CodeBlockLanguage<"yang"> = { names: ["yang"], order: 295, requires: () => [], define(Prism) {
   (Prism.languages.yang = {
     comment: /\/\*[\s\S]*?\*\/|\/\/.*/,
     string: { pattern: /"(?:[^\\"]|\\.)*"|'[^']*'/, greedy: !0 },
@@ -16122,8 +16122,8 @@ yang: { languages: ["yang"], requires: [], define(Prism) {
     operator: /\+/,
     punctuation: /[{};:]/,
   });
-}},
-zig: { languages: ["zig"], requires: [], define(Prism) {
+}};
+export const zig: CodeBlockLanguage<"zig"> = { names: ["zig"], order: 296, requires: () => [], define(Prism) {
   (function (t) {
     function e(e) {
       return function () {
@@ -16211,5 +16211,304 @@ zig: { languages: ["zig"], requires: [], define(Prism) {
         null === e.inside && (e.inside = t.languages.zig);
       });
   })(Prism);
-}},
-};
+}};
+
+export const prismComponents: CodeBlockLanguage[] = [
+  markup,
+  css,
+  clike,
+  regex,
+  javascript,
+  abap,
+  abnf,
+  actionscript,
+  ada,
+  agda,
+  al,
+  antlr4,
+  apacheconf,
+  sql,
+  apex,
+  apl,
+  applescript,
+  aql,
+  c,
+  cpp,
+  arduino,
+  arff,
+  armasm,
+  bash,
+  yaml,
+  markdown,
+  arturo,
+  asciidoc,
+  csharp,
+  aspnet,
+  asm6502,
+  asmatmel,
+  autohotkey,
+  autoit,
+  avisynth,
+  avroIdl,
+  awk,
+  basic,
+  batch,
+  bbcode,
+  bbj,
+  bicep,
+  birb,
+  bison,
+  bnf,
+  bqn,
+  brainfuck,
+  brightscript,
+  bro,
+  bsl,
+  cfscript,
+  chaiscript,
+  cil,
+  cilkc,
+  cilkcpp,
+  clojure,
+  cmake,
+  cobol,
+  coffeescript,
+  concurnas,
+  csp,
+  cooklang,
+  coq,
+  ruby,
+  crystal,
+  cssExtras,
+  csv,
+  cue,
+  cypher,
+  d,
+  dart,
+  dataweave,
+  dax,
+  dhall,
+  diff,
+  markupTemplating,
+  django,
+  dnsZoneFile,
+  docker,
+  dot,
+  ebnf,
+  editorconfig,
+  eiffel,
+  ejs,
+  elixir,
+  elm,
+  lua,
+  etlua,
+  erb,
+  erlang,
+  excelFormula,
+  fsharp,
+  factor,
+  falseLanguage,
+  firestoreSecurityRules,
+  flow,
+  fortran,
+  ftl,
+  gml,
+  gap,
+  gcode,
+  gdscript,
+  gedcom,
+  gettext,
+  gherkin,
+  git,
+  glsl,
+  gn,
+  linkerScript,
+  go,
+  goModule,
+  gradle,
+  graphql,
+  groovy,
+  less,
+  scss,
+  textile,
+  haml,
+  handlebars,
+  haskell,
+  haxe,
+  hcl,
+  hlsl,
+  hoon,
+  hpkp,
+  hsts,
+  json,
+  uri,
+  http,
+  ichigojam,
+  icon,
+  icuMessageFormat,
+  idris,
+  ignore,
+  inform7,
+  ini,
+  io,
+  j,
+  java,
+  scala,
+  javadoclike,
+  javadoc,
+  javastacktrace,
+  jexl,
+  jolie,
+  jq,
+  jsTemplates,
+  typescript,
+  jsdoc,
+  n4js,
+  jsExtras,
+  json5,
+  jsonp,
+  jsstacktrace,
+  julia,
+  keepalived,
+  keyman,
+  kotlin,
+  kumir,
+  kusto,
+  latex,
+  php,
+  latte,
+  scheme,
+  lilypond,
+  liquid,
+  lisp,
+  livescript,
+  llvm,
+  log,
+  lolcode,
+  magma,
+  makefile,
+  mata,
+  matlab,
+  maxscript,
+  mel,
+  mermaid,
+  metafont,
+  mizar,
+  mongodb,
+  monkey,
+  moonscript,
+  n1ql,
+  nand2tetrisHdl,
+  naniscript,
+  nasm,
+  neon,
+  nevod,
+  nginx,
+  nim,
+  nix,
+  nsis,
+  objectivec,
+  ocaml,
+  odin,
+  opencl,
+  openqasm,
+  oz,
+  parigp,
+  parser,
+  pascal,
+  pascaligo,
+  psl,
+  pcaxis,
+  peoplecode,
+  perl,
+  phpdoc,
+  phpExtras,
+  plantUml,
+  plsql,
+  powerquery,
+  powershell,
+  processing,
+  prolog,
+  promql,
+  properties,
+  protobuf,
+  stylus,
+  twig,
+  pug,
+  puppet,
+  pure,
+  purebasic,
+  purescript,
+  python,
+  qsharp,
+  q,
+  qml,
+  qore,
+  r,
+  racket,
+  cshtml,
+  jsx,
+  tsx,
+  reason,
+  rego,
+  renpy,
+  rescript,
+  rest,
+  rip,
+  roboconf,
+  robotframework,
+  rust,
+  sas,
+  sass,
+  shellSession,
+  smali,
+  smalltalk,
+  smarty,
+  sml,
+  solidity,
+  solutionFile,
+  soy,
+  turtle,
+  sparql,
+  splunkSpl,
+  sqf,
+  squirrel,
+  stan,
+  stata,
+  iecst,
+  supercollider,
+  swift,
+  systemd,
+  t4Templating,
+  t4Cs,
+  vbnet,
+  t4Vb,
+  tap,
+  tcl,
+  tt2,
+  toml,
+  tremor,
+  typoscript,
+  unrealscript,
+  uorazor,
+  v,
+  vala,
+  velocity,
+  verilog,
+  vhdl,
+  vim,
+  visualBasic,
+  warpscript,
+  wasm,
+  webIdl,
+  wgsl,
+  wiki,
+  wolfram,
+  wren,
+  xeora,
+  xmlDoc,
+  xojo,
+  xquery,
+  yang,
+  zig,
+];
