@@ -327,7 +327,7 @@ function ExportPanel() {
 
 The `preview` parameter is optional — when provided, it sets the inbox preview text in the exported HTML.
 
-`html` is formatted with Prettier by default. Formatting can make nested table emails 5 to 10 times larger, and Gmail clips emails over 102 KB. To send or store the HTML, skip formatting:
+`html` is formatted the way Prettier does by default. Formatting can make nested table emails 5 to 10 times larger, and Gmail clips emails over 102 KB. To send or store the HTML, skip formatting:
 
 ```tsx
 const { html, text } = await composeReactEmail({ editor, pretty: false });
