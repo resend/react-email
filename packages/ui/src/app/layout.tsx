@@ -1,12 +1,13 @@
 import './globals.css';
 
 import type { Metadata } from 'next';
+import { redirect } from 'next/navigation';
 import { Shell } from '../components/shell';
 import { EmailsProvider } from '../contexts/emails';
 import { WorkspaceProvider } from '../contexts/workspace';
 import { getEmailsDirectoryMetadata } from '../utils/get-emails-directory-metadata';
 import { getWorkspaceId } from '../utils/get-workspace-id';
-import { emailsDirectoryAbsolutePath } from './env';
+import { emailsDirectoryAbsolutePath, isBuilding } from './env';
 import { inter, sfMono } from './fonts';
 
 export const metadata: Metadata = {
@@ -25,6 +26,9 @@ export default async function RootLayout({
   );
 
   if (typeof emailsDirectoryMetadata === 'undefined') {
+    if (isBuilding) {
+      redirect('/');
+    }
     throw new Error(
       `Could not find the emails directory specified under ${emailsDirectoryAbsolutePath}!`,
     );

@@ -1,3 +1,4 @@
+import fs from 'node:fs';
 import path from 'node:path';
 import { redirect } from 'next/navigation';
 import { Suspense } from 'react';
@@ -45,6 +46,9 @@ export default async function Page({
   );
 
   if (typeof emailsDirMetadata === 'undefined') {
+    if (isBuilding) {
+      redirect('/');
+    }
     throw new Error(
       `Could not find the emails directory specified under ${emailsDirectoryAbsolutePath}!
 
@@ -53,7 +57,7 @@ This is most likely not an issue with the preview server. Maybe there was a typo
   }
 
   const emailPath = await getEmailPathFromSlug(slug);
-  if (!emailPath) {
+  if (!emailPath || (isBuilding && !fs.existsSync(emailPath))) {
     redirect('/');
   }
 
