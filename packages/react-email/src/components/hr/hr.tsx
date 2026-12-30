@@ -10,11 +10,13 @@ export const Hr = React.forwardRef<HTMLHRElement, HrProps>(
       ref={ref}
       style={{
         width: '100%',
-        border: 'none',
-        ...(style?.borderColor === undefined && {
-          borderColor: 'transparent',
+        ...(style?.border === undefined && {
+          border: 'none',
+          ...(style?.borderColor === undefined && {
+            borderColor: 'transparent',
+          }),
+          borderTop: '1px solid #eaeaea',
         }),
-        borderTop: '1px solid #eaeaea',
         ...style,
       }}
     />
