@@ -8,7 +8,6 @@
     "SPAM_ASSASSIN_HOST",
     "SPAM_ASSASSIN_PORT"
   ],
-  "globalPassThroughEnv": ["PLAYWRIGHT_BROWSERS_PATH"],
   "tasks": {
     "build": {
       "dependsOn": ["^build", "^postbuild"],
@@ -69,13 +68,15 @@
     "//#format": {},
     "//#format:check": {},
     "@react-email/render#test:e2e": {
-      "dependsOn": ["build"]
+      "dependsOn": ["build"],
+      "env": ["PLAYWRIGHT_BROWSERS_PATH"]
     },
     "react-email#test:e2e": {
       "dependsOn": ["build"]
     },
     "test": {
-      "dependsOn": ["^build"]
+      "dependsOn": ["^build"],
+      "env": ["PLAYWRIGHT_BROWSERS_PATH"]
     },
     "web#test": {
       "dependsOn": [
