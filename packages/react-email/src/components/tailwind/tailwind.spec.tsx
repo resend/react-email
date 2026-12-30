@@ -547,6 +547,56 @@ describe('Tailwind component', () => {
     expect(await render(defaults)).toBe(before);
   });
 
+  it('renders the same with many different configs at once and again later', async () => {
+    const colors = Array.from(
+      { length: 120 },
+      (_, i) => `#${(i + 1).toString(16).padStart(6, '0')}`,
+    );
+    const renderWith = (brand: string) =>
+      render(
+        <Tailwind config={{ theme: { extend: { colors: { brand } } } }}>
+          <p className="text-brand">text</p>
+        </Tailwind>,
+      );
+
+    const atOnce = await Promise.all(colors.map(renderWith));
+    const later: string[] = [];
+    vi.useFakeTimers({ toFake: ['Date'] });
+    try {
+      for (const color of colors) {
+        vi.advanceTimersByTime(10_000);
+        later.push(await renderWith(color));
+      }
+    } finally {
+      vi.useRealTimers();
+    }
+
+    expect(new Set(atOnce).size).toBe(colors.length);
+    expect(later).toEqual(atOnce);
+  });
+
+  it('renders many Tailwind components with different configs inside another', async () => {
+    const colors = Array.from(
+      { length: 120 },
+      (_, i) => `#${(i + 1).toString(16).padStart(6, '0')}`,
+    );
+
+    const html = await render(
+      <Tailwind>
+        {colors.map((brand) => (
+          <Tailwind
+            key={brand}
+            config={{ theme: { extend: { colors: { brand } } } }}
+          >
+            <p className="text-brand">text</p>
+          </Tailwind>
+        ))}
+      </Tailwind>,
+    );
+
+    expect(new Set(html.match(/style="[^"]*"/g)).size).toBe(colors.length);
+  });
+
   it('does not use hover shadow colors for the inline default', async () => {
     const html = await render(
       <Tailwind>
