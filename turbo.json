@@ -61,6 +61,9 @@
     "test": {
       "dependsOn": ["^build"]
     },
+    "@react-email/editor#test": {
+      "dependsOn": ["^build", "build"]
+    },
     "test:watch": {
       "cache": false
     },
