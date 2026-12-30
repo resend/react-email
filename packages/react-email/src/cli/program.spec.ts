@@ -38,6 +38,21 @@ vi.mock('./commands/resend/reset.js', () => {
 const run = (...args: string[]) =>
   program.parseAsync(['node', 'email', ...args]);
 
+test.each([
+  ['--help', 'commander.helpDisplayed'],
+  ['--version', 'commander.version'],
+])('%s does not load any command', async (flag, code) => {
+  const write = vi.spyOn(process.stdout, 'write').mockReturnValue(true);
+  program.exitOverride();
+  onTestFinished(() => {
+    write.mockRestore();
+  });
+
+  await expect(run(flag)).rejects.toMatchObject({ code });
+  expect(write).toHaveBeenCalled();
+  expect(loaded).toEqual([]);
+});
+
 test('each command is only loaded when it runs', async () => {
   expect(loaded).toEqual([]);
 

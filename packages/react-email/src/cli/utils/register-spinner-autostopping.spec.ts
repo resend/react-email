@@ -16,10 +16,14 @@ test('interrupting a command stops its spinners and exits', async () => {
     .spyOn(process, 'exit')
     .mockImplementation((() => undefined) as unknown as typeof process.exit);
 
+  onTestFinished(() => {
+    exit.mockRestore();
+    process.off('SIGINT', added[0]!);
+    spinner.running = false;
+  });
+
   added[0]?.('SIGINT');
 
   expect(spinner.stop).toHaveBeenCalledTimes(1);
   expect(exit).toHaveBeenCalledWith(0);
-  exit.mockRestore();
-  process.off('SIGINT', added[0]!);
 });
