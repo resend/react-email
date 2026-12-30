@@ -15,6 +15,7 @@ test('tree(__dirname, 2)', async () => {
     │   ├── index.ts
     │   ├── serve-static-file.spec.ts
     │   ├── serve-static-file.ts
+    │   ├── start-dev-server.spec.ts
     │   └── start-dev-server.ts
     ├── types
     │   ├── hot-reload-change.ts
