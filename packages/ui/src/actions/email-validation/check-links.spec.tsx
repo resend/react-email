@@ -2,6 +2,7 @@ import { vi } from 'vitest';
 import { checkLinks, type LinkCheckingResult } from './check-links';
 
 vi.mock('./quick-fetch', () => ({
+  maxConcurrentFetches: 8,
   quickFetch: vi.fn((url: URL) => {
     const mockResponses: Record<string, { statusCode: number }> = {
       'https://resend.com/': { statusCode: 200 },
@@ -16,7 +17,7 @@ vi.mock('./quick-fetch', () => ({
 
     return Promise.resolve({
       statusCode: response.statusCode,
-      resume: () => {},
+      destroy: () => {},
     });
   }),
 }));

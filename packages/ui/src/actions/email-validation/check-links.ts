@@ -2,11 +2,12 @@
 
 import type { IncomingMessage } from 'node:http';
 import { parse } from 'node-html-parser';
+import { mapInOrder } from '../../utils/map-in-order';
 import {
   type CodeLocation,
   getCodeLocationFromAstElement,
 } from './get-code-location-from-ast-element';
-import { quickFetch } from './quick-fetch';
+import { maxConcurrentFetches, quickFetch } from './quick-fetch';
 
 export type LinkCheck = { passed: boolean } & (
   | {
@@ -36,10 +37,10 @@ export const checkLinks = async (code: string) => {
   const readableStream = new ReadableStream<LinkCheckingResult>({
     async start(controller) {
       const anchors = ast.querySelectorAll('a');
-      for await (const anchor of anchors) {
+      const checkLink = async (anchor: (typeof anchors)[number]) => {
         const link = anchor.attributes.href;
-        if (!link) continue;
-        if (link.startsWith('mailto:')) continue;
+        if (!link) return;
+        if (link.startsWith('mailto:')) return;
 
         const result: LinkCheckingResult = {
           link,
@@ -73,7 +74,7 @@ export const checkLinks = async (code: string) => {
             res = await quickFetch(url);
             const hasSucceeded =
               res.statusCode?.toString().startsWith('2') ?? false;
-            res.resume();
+            res.destroy();
             result.checks.push({
               type: 'fetch_attempt',
               passed: hasSucceeded,
@@ -104,7 +105,15 @@ export const checkLinks = async (code: string) => {
           result.status = 'error';
         }
 
-        controller.enqueue(result);
+        return result;
+      };
+
+      for await (const result of mapInOrder(
+        anchors,
+        maxConcurrentFetches,
+        checkLink,
+      )) {
+        if (result) controller.enqueue(result);
       }
       controller.close();
     },

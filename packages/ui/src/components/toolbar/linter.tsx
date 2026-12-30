@@ -52,25 +52,18 @@ export const useLinter = ({
     try {
       let rows: LintingRow[] = [];
       for await (const row of loadLintingRowsFrom(sources)) {
-        setRows((current) => {
-          if (!current) {
-            return [row];
+        rows = [...rows, row].sort((a, b) => {
+          if (a.result.status === 'error' && b.result.status === 'warning') {
+            return -1;
           }
-          const newArray = [...current, row];
-          newArray.sort((a, b) => {
-            if (a.result.status === 'error' && b.result.status === 'warning') {
-              return -1;
-            }
 
-            if (a.result.status === 'warning' && b.result.status === 'error') {
-              return 1;
-            }
+          if (a.result.status === 'warning' && b.result.status === 'error') {
+            return 1;
+          }
 
-            return 0;
-          });
-          rows = newArray;
-          return newArray;
+          return 0;
         });
+        setRows(rows);
       }
       return rows;
     } finally {
