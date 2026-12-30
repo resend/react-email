@@ -68,7 +68,7 @@
     "tsconfig-paths": "4.2.0"
   },
   "devDependencies": {
-    "@babel/types": "^7.29.0",
+    "@babel/types": "7.29.7",
     "@react-email/render": "workspace:*",
     "@responsive-email/react-email": "catalog:",
     "@types/css-tree": "catalog:",

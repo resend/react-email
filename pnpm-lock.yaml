@@ -828,7 +828,7 @@ importers:
         version: 4.2.0
     devDependencies:
       '@babel/types':
-        specifier: ^7.29.0
+        specifier: 7.29.7
         version: 7.29.7
       '@responsive-email/react-email':
         specifier: 'catalog:'
