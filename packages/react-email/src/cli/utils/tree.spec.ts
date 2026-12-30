@@ -8,7 +8,9 @@ test('tree(__dirname, 2)', async () => {
     │   ├── external-css-tree.ts
     │   ├── inline-css-loader.ts
     │   ├── load-esbuild-plugins.ts
-    │   └── renderring-utilities-exporter.ts
+    │   ├── renderring-utilities-exporter.ts
+    │   ├── shared-libraries.spec.ts
+    │   └── shared-libraries.ts
     ├── preview
     │   ├── hot-reloading
     │   ├── get-env-variables-for-preview-app.ts
