@@ -1,7 +1,12 @@
 import fs from 'node:fs';
 import path from 'node:path';
 
-const leaksIntoOtherFiles = /\bvi\.(mock|doMock|stubGlobal|resetModules)\(/;
+const signsOfNeedingIsolation = [
+  /\bvi\.(mock|doMock|stubGlobal|resetModules)\(/,
+  /\bawait import\(\s*['"`](\.|@\/)/,
+  /\bprocess\.(listeners|rawListeners|listenerCount)\(/,
+  /\brequire\.cache\b/,
+];
 
 export const findSpecsNeedingIsolation = (packageRoot: string) =>
   ['src', 'components']
@@ -12,6 +17,9 @@ export const findSpecsNeedingIsolation = (packageRoot: string) =>
     )
     .filter((entry) => entry.isFile() && /\.spec\.tsx?$/.test(entry.name))
     .map((entry) => path.join(entry.parentPath, entry.name))
-    .filter((file) => leaksIntoOtherFiles.test(fs.readFileSync(file, 'utf8')))
+    .filter((file) => {
+      const contents = fs.readFileSync(file, 'utf8');
+      return signsOfNeedingIsolation.some((sign) => sign.test(contents));
+    })
     .map((file) => path.relative(packageRoot, file).split(path.sep).join('/'))
     .sort();
