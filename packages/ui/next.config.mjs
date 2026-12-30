@@ -1,8 +1,10 @@
 /**
- * @type {import('next').NextConfig}
+ * @param {string} phase
+ * @returns {import('next').NextConfig}
  */
-const nextConfig = {
-  output: 'standalone',
+const nextConfig = (phase) => ({
+  output: phase === 'phase-production-build' ? 'standalone' : undefined,
+  images: { unoptimized: true },
   serverExternalPackages: ['esbuild', 'jiti'],
   // Noticed an issue with typescript transpilation when going from Next 14.1.1 to 14.1.2
   // and I narrowed that down into this PR https://github.com/vercel/next.js/pull/62005
@@ -11,6 +13,6 @@ const nextConfig = {
   //
   // TODO: Open an issue on Nextjs about this.
   transpilePackages: ['react-email', 'prettier'],
-};
+});
 
 export default nextConfig;

@@ -132,7 +132,7 @@ describe('built preview server', () => {
     'development',
     'production',
   ])('renders a template outside of the monorepo with NODE_ENV=%s', async (nodeEnv) => {
-    for (const published of ['.next', 'jsx-runtime', 'package.json']) {
+    for (const published of ['.next', 'jsx-runtime', 'next.config.mjs', 'package.json']) {
       fs.cpSync(path.join(uiRoot, published), path.join(directory, published), {
         recursive: true,
       });
@@ -211,5 +211,6 @@ app.prepare().then(() => {
     expect(status, output).toBe(200);
     expect(body).toContain('has invited you to the');
     expect(output).not.toContain('Cannot find module');
+    expect(output).not.toContain('⚠');
   }, 60_000);
 });
