@@ -1,12 +1,8 @@
 #!/usr/bin/env node
 import { spawn } from 'node:child_process';
+import { requiredNodeFlags } from './utils/required-node-flags.js';
 
-const requiredFlags = [
-  '--experimental-vm-modules',
-  '--disable-warning=ExperimentalWarning',
-];
-
-const hasRequiredFlags = requiredFlags.every((flag) =>
+const hasRequiredFlags = requiredNodeFlags.every((flag) =>
   process.execArgv.includes(flag),
 );
 
@@ -14,7 +10,7 @@ if (!hasRequiredFlags) {
   const child = spawn(
     process.execPath,
     [
-      ...requiredFlags,
+      ...requiredNodeFlags,
       ...process.execArgv,
       process.argv[1] ?? '',
       ...process.argv.slice(2),

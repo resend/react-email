@@ -2,6 +2,7 @@ import { spawn } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import { getUiLocation } from '../utils/get-ui-location.js';
+import { requiredNodeFlags } from '../utils/required-node-flags.js';
 
 export const start = async () => {
   try {
@@ -32,7 +33,7 @@ export const start = async () => {
 
     const nextStart = spawn(
       process.execPath,
-      [nextBinPath, 'start', builtPreviewPath],
+      [...requiredNodeFlags, nextBinPath, 'start', builtPreviewPath],
       {
         cwd: previewServerLocation,
         stdio: 'inherit',
