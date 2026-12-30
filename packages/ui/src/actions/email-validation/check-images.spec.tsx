@@ -4,7 +4,10 @@ import { checkImages, type ImageCheckingResult } from './check-images';
 vi.mock('./quick-fetch', () => ({
   maxConcurrentFetches: 8,
   quickFetch: vi.fn((url: URL) => {
-    const mockResponses: Record<string, Partial<IncomingMessage>> = {
+    const mockResponses: Record<
+      string,
+      Pick<IncomingMessage, 'statusCode'> & AsyncIterable<Buffer>
+    > = {
       'https://cdn.resend.com/brand/resend-icon-black.png': {
         statusCode: 200,
         async *[Symbol.asyncIterator]() {
