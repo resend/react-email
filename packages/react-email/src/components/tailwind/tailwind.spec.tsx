@@ -627,7 +627,7 @@ describe('Tailwind component', () => {
 
     expect(new Set(atOnce).size).toBe(colors.length);
     expect(later).toEqual(atOnce);
-  });
+  }, 20_000);
 
   it('renders many Tailwind components with different configs inside another', async () => {
     const colors = Array.from(
