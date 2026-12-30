@@ -17,7 +17,7 @@ import { makeInlineStylesFor } from '../css/make-inline-styles-for.js';
 import { sanitizeNonInlinableRules } from '../css/sanitize-non-inlinable-rules.js';
 import { separateAdjacentClosingBraces } from '../css/separate-adjacent-closing-braces.js';
 
-const MAX_RESOLVED_CLASS_NAMES = 2_000;
+const MAX_CLASS_NAMES_PER_CLASS = 4;
 
 export interface ResolvedStyles {
   nonInlineCss: string;
@@ -58,6 +58,7 @@ export function resolveStyles(
     });
   }
 
+  const maxResolvedClassNames = classes.length * MAX_CLASS_NAMES_PER_CLASS;
   const resolvedClassNames = new Map<string, ResolvedTailwind>();
 
   const resolveClassName = (className: string): ResolvedTailwind => {
@@ -96,7 +97,7 @@ export function resolveStyles(
       let resolved = resolvedClassNames.get(className);
       if (!resolved) {
         resolved = resolveClassName(className);
-        if (resolvedClassNames.size >= MAX_RESOLVED_CLASS_NAMES) {
+        if (resolvedClassNames.size >= maxResolvedClassNames) {
           resolvedClassNames.clear();
         }
         resolvedClassNames.set(className, resolved);

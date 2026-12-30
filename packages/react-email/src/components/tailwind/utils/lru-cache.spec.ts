@@ -17,9 +17,9 @@ describe('createLruCache()', () => {
 
   it('replaces the weight of an entry that is set again', () => {
     const cache = createLruCache<string, number>(3);
-    cache.set('a', 1, 2);
-    cache.set('a', 2, 2);
-    cache.set('b', 3, 1);
+    cache.set('a', 1, 3);
+    cache.set('a', 2, 1);
+    cache.set('b', 3, 2);
 
     expect(cache.get('a')).toBe(2);
     expect(cache.get('b')).toBe(3);

@@ -79,6 +79,7 @@ describe('setupStyleResolver()', () => {
 
     const after = resolveStyles([...classes, 'm-1']);
     expect(describeStyles(after, className)).toEqual(before);
+    expect(after.resolveClassName('m-1').style).toEqual({ margin: '0.25rem' });
     expect(tailwindcss.compile).toHaveBeenCalledTimes(compileCount + 1);
   });
 });
