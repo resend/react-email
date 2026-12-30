@@ -64,6 +64,21 @@ export function makeInlineStylesFor(
     walk(resolved, {
       visit: 'Function',
       leave(func, item) {
+        if (
+          func.name === 'rgb' ||
+          func.name === 'rgba' ||
+          func.name === 'oklch'
+        ) {
+          const color: Declaration = {
+            type: 'Declaration',
+            property: 'color',
+            important: false,
+            value: { type: 'Raw', value: generate(func) },
+          };
+          sanitizeDeclarations(color);
+          item.data = unwrapValue(color.value);
+          return;
+        }
         if (func.name !== 'var') return;
         const children = func.children.toArray();
         const name = children[0] ? generate(children[0]).trim() : '';
