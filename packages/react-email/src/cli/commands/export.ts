@@ -9,6 +9,7 @@ import { externalCssTree } from '../utils/esbuild/external-css-tree.js';
 import { inlineCssLoader } from '../utils/esbuild/inline-css-loader.js';
 import { loadEsbuildPlugins } from '../utils/esbuild/load-esbuild-plugins.js';
 import { renderingUtilitiesExporter } from '../utils/esbuild/renderring-utilities-exporter.js';
+import { sharedLibraries } from '../utils/esbuild/shared-libraries.js';
 import {
   type EmailsDirectory,
   getEmailsDirectoryMetadata,
@@ -141,7 +142,9 @@ const BUILD_BATCH_SIZE = 10;
 
 // Render each batch in a worker so its V8 isolate is freed on exit;
 // require.cache alone doesn't release the inlined react-email bundles.
-const RENDER_BATCH_SIZE = 25;
+const RENDER_BATCH_SIZE = 15;
+
+const MAX_RENDER_WORKERS = Math.min(2, os.availableParallelism());
 
 const renderWorkerSource = `
 const { unlinkSync, writeFileSync } = require('node:fs');
@@ -280,7 +283,7 @@ export const exportTemplates = async (
           externalCssTree(),
           inlineCssLoader(),
           renderingUtilitiesExporter(batch),
-          ...userPlugins,
+          ...(userPlugins.length > 0 ? userPlugins : [sharedLibraries()]),
         ],
         write: true,
       });
@@ -326,8 +329,7 @@ export const exportTemplates = async (
     spinner.start();
   }
 
-  for (let i = 0; i < allBuiltTemplates.length; i += RENDER_BATCH_SIZE) {
-    const batch = allBuiltTemplates.slice(i, i + RENDER_BATCH_SIZE);
+  const renderBatch = async (batch: string[]) => {
     let failedTemplate: string | undefined;
     let failureMessage: string | undefined;
 
@@ -372,7 +374,21 @@ export const exportTemplates = async (
       console.error(exception);
       process.exit(1);
     }
+  };
+
+  const batches: string[][] = [];
+  for (let i = 0; i < allBuiltTemplates.length; i += RENDER_BATCH_SIZE) {
+    batches.push(allBuiltTemplates.slice(i, i + RENDER_BATCH_SIZE));
   }
+  const renderWorkers = options.esbuildPlugins ? 1 : MAX_RENDER_WORKERS;
+  await Promise.all(
+    Array.from({ length: renderWorkers }, async () => {
+      for (let batch = batches.shift(); batch; batch = batches.shift()) {
+        await renderBatch(batch);
+      }
+    }),
+  );
+
   if (spinner) {
     spinner.succeed('Rendered all files');
     spinner.setText('Copying static files');
