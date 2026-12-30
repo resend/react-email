@@ -67,7 +67,7 @@ describe('sanitizeNonInlinableRules()', () => {
     );
   });
 
-  it('leaves a Tailwind var() ref in place when its fallback holds a color it cannot convert', async () => {
+  it('uses the fallback of a Tailwind var() ref when it holds a color it cannot convert', async () => {
     const tailwind = await setupTailwind({});
     tailwind.addUtilities(['md:shadow-[0_1px_2px_rgb(var(--ring))]']);
     const stylesheet = tailwind.getStyleSheet();
@@ -76,7 +76,7 @@ describe('sanitizeNonInlinableRules()', () => {
     sanitizeNonInlinableRules(stylesheet);
 
     expect(generate(stylesheet)).toContain(
-      '0 1px 2px var(--tw-shadow-color, rgb(var(--ring)))',
+      'var(--tw-ring-shadow),0 1px 2px rgb(var(--ring))',
     );
   });
 

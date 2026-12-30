@@ -46,11 +46,7 @@ function replaceTailwindVarsWithFallbacks(
           { context: 'value' },
         ) as Value,
       };
-      try {
-        sanitizeDeclarations(fallback);
-      } catch {
-        return;
-      }
+      sanitizeDeclarations(fallback);
       item.data = unwrapValue(fallback.value);
     },
   });

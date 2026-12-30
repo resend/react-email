@@ -557,6 +557,22 @@ describe('Tailwind component', () => {
     );
   });
 
+  it('keeps rendering after an email uses a color it cannot convert', async () => {
+    const email = (className: string) =>
+      render(
+        <Tailwind>
+          <p className={className}>text</p>
+        </Tailwind>,
+      );
+    const before = await email('bg-[#0f766e]');
+
+    expect(await email('bg-[oklch(62%_19%_260)]')).toContain(
+      'background-color:oklch(',
+    );
+    expect(await email('bg-[rgb(var(--brand))]')).toContain('background-color');
+    expect(await email('bg-[#0f766e]')).toBe(before);
+  });
+
   it('uses values that another class on the element defines', async () => {
     const html = await render(
       <Tailwind>

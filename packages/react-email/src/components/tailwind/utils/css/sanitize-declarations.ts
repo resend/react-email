@@ -303,12 +303,7 @@ export function sanitizeDeclarations(nodeContainingDeclarations: CssNode) {
             }
 
             if (l === undefined || c === undefined || h === undefined) {
-              throw new Error(
-                'Could not determine the parameters of an oklch() function.',
-                {
-                  cause: declaration,
-                },
-              );
+              return;
             }
 
             const rgb = oklchToRgb({
@@ -364,12 +359,7 @@ export function sanitizeDeclarations(nodeContainingDeclarations: CssNode) {
             }
 
             if (r === undefined || g === undefined || b === undefined) {
-              throw new Error(
-                'Could not determine the parameters of an rgb() function.',
-                {
-                  cause: declaration,
-                },
-              );
+              return;
             }
 
             if (a === undefined || a === 1) {
