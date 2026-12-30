@@ -169,20 +169,27 @@ const app = next({
   port: 0,
   dir: __dirname,
 });
-app.prepare().then(() => {
+const render = async () => {
+  await app.prepare();
   const handle = app.getRequestHandler();
   const server = http.createServer((req, res) => handle(req, res));
-  server.listen(0, async () => {
-    const response = await fetch(
-      'http://localhost:' + server.address().port + '/preview/vercel-invite-user',
-    );
-    fs.writeFileSync(
-      __dirname + '/response.json',
-      JSON.stringify({ status: response.status, body: await response.text() }),
-    );
-    process.exit();
-  });
-});
+  await new Promise((resolve) => server.listen(0, resolve));
+  const response = await fetch(
+    'http://localhost:' + server.address().port + '/preview/vercel-invite-user',
+    { signal: AbortSignal.timeout(30_000) },
+  );
+  fs.writeFileSync(
+    __dirname + '/response.json',
+    JSON.stringify({ status: response.status, body: await response.text() }),
+  );
+};
+render().then(
+  () => process.exit(),
+  (error) => {
+    console.error(error);
+    process.exit(1);
+  },
+);
 `,
     );
 
@@ -191,6 +198,7 @@ app.prepare().then(() => {
       ['--experimental-vm-modules', serverPath],
       {
         cwd: directory,
+        timeout: 45_000,
         env: {
           PATH: process.env.PATH,
           NODE_ENV: nodeEnv as 'development' | 'production',
