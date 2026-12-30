@@ -1,5 +1,6 @@
 import { spawn } from 'node:child_process';
 import fs from 'node:fs';
+import { createRequire } from 'node:module';
 import path from 'node:path';
 import { getUiLocation } from '../utils/get-ui-location.js';
 
@@ -19,10 +20,18 @@ export const start = async () => {
       process.exit(1);
     }
 
-    const nextStart = spawn('npx', ['next', 'start', builtPreviewPath], {
-      cwd: previewServerLocation,
-      stdio: 'inherit',
-    });
+    const nextBinPath = createRequire(
+      path.join(previewServerLocation, 'package.json'),
+    ).resolve('next/dist/bin/next');
+
+    const nextStart = spawn(
+      process.execPath,
+      [nextBinPath, 'start', builtPreviewPath],
+      {
+        cwd: previewServerLocation,
+        stdio: 'inherit',
+      },
+    );
 
     process.on('SIGINT', () => {
       nextStart.kill('SIGINT');
