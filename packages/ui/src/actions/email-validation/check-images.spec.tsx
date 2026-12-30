@@ -2,6 +2,7 @@ import type { IncomingMessage } from 'node:http';
 import { checkImages, type ImageCheckingResult } from './check-images';
 
 vi.mock('./quick-fetch', () => ({
+  maxConcurrentFetches: 8,
   quickFetch: vi.fn((url: URL) => {
     const mockResponses: Record<string, Partial<IncomingMessage>> = {
       'https://cdn.resend.com/brand/resend-icon-black.png': {

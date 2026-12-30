@@ -2,11 +2,12 @@
 
 import type { IncomingMessage } from 'node:http';
 import { parse } from 'node-html-parser';
+import { mapInOrder } from '../../utils/map-in-order';
 import {
   type CodeLocation,
   getCodeLocationFromAstElement,
 } from './get-code-location-from-ast-element';
-import { quickFetch } from './quick-fetch';
+import { maxConcurrentFetches, quickFetch } from './quick-fetch';
 
 export type ImageCheck = { passed: boolean } & (
   | {
@@ -56,9 +57,9 @@ export const checkImages = async (code: string, base: string) => {
   const readableStream = new ReadableStream<ImageCheckingResult>({
     async start(controller) {
       const images = ast.querySelectorAll('img');
-      for await (const image of images) {
+      const checkImage = async (image: (typeof images)[number]) => {
         const rawSource = image.attributes.src;
-        if (!rawSource) continue;
+        if (!rawSource) return;
 
         const source = rawSource?.startsWith('/')
           ? `${base}${rawSource}`
@@ -84,8 +85,7 @@ export const checkImages = async (code: string, base: string) => {
         }
 
         if (rawSource.startsWith('/') && !rawSource.startsWith('//') && !base) {
-          controller.enqueue(result);
-          continue;
+          return result;
         }
 
         try {
@@ -155,7 +155,15 @@ export const checkImages = async (code: string, base: string) => {
           result.status = 'error';
         }
 
-        controller.enqueue(result);
+        return result;
+      };
+
+      for await (const result of mapInOrder(
+        images,
+        maxConcurrentFetches,
+        checkImage,
+      )) {
+        if (result) controller.enqueue(result);
       }
       controller.close();
     },
