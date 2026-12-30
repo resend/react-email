@@ -401,6 +401,7 @@ const ToolbarInner = ({
               </Popover.Root>
               {isBuilding || activeTab === 'resend' ? null : (
                 <ToolbarButton
+                  aria-label="Reload"
                   tooltip="Reload"
                   disabled={lintLoading || spamLoading || compatibilityLoading}
                   onClick={async () => {
@@ -429,6 +430,8 @@ const ToolbarInner = ({
                 </ToolbarButton>
               )}
               <ToolbarButton
+                aria-label="Toggle toolbar"
+                aria-expanded={toggled}
                 tooltip="Toggle toolbar"
                 onClick={() => {
                   if (activeTab === undefined) {
