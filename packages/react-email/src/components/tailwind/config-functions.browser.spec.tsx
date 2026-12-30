@@ -40,9 +40,11 @@ describe('Tailwind configs with functions in the browser', () => {
     await vi.waitFor(() => {
       expect(errors.length > 0 || container.querySelector('p')).toBeTruthy();
     });
+    const color = container.querySelector('p')?.style.color;
     root.unmount();
 
     expect(errors).toEqual([]);
+    expect(color).toBe('red');
     expect(calls).toBeLessThanOrEqual(MAX_TEMPLATE_CALLS);
   });
 });
