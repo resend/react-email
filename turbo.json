@@ -6,9 +6,9 @@
     "SUPABASE_ANON_KEY",
     "SUPABASE_TABLE_NAME",
     "SPAM_ASSASSIN_HOST",
-    "SPAM_ASSASSIN_PORT",
-    "PLAYWRIGHT_BROWSERS_PATH"
+    "SPAM_ASSASSIN_PORT"
   ],
+  "globalPassThroughEnv": ["PLAYWRIGHT_BROWSERS_PATH"],
   "tasks": {
     "build": {
       "dependsOn": ["^build", "^postbuild"],
@@ -57,6 +57,12 @@
     "//#format:check": {},
     "test:e2e": {
       "dependsOn": ["^build"]
+    },
+    "@react-email/render#test:e2e": {
+      "dependsOn": ["build"]
+    },
+    "react-email#test:e2e": {
+      "dependsOn": ["build"]
     },
     "test": {
       "dependsOn": ["^build"]
