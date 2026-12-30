@@ -8,6 +8,7 @@
     "clean": "rimraf dist",
     "dev": "cross-env NODE_OPTIONS=\"--experimental-vm-modules --disable-warning=ExperimentalWarning\" tsx ./scripts/dev.mts",
     "dev:seed": "tsx ./scripts/seed.mts",
+    "typecheck": "next typegen && tsc --noEmit",
     "test": "cross-env NODE_OPTIONS=\"--experimental-vm-modules --disable-warning=ExperimentalWarning\" vitest run",
     "test:watch": "cross-env NODE_OPTIONS=\"--experimental-vm-modules --disable-warning=ExperimentalWarning\" vitest"
   },

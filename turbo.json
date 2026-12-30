@@ -53,11 +53,21 @@
     "typecheck": {
       "dependsOn": ["^build"]
     },
+    "web#typecheck": {
+      "dependsOn": [
+        "@react-email/render#build",
+        "react-email#build",
+        "@react-email/editor#build"
+      ]
+    },
+    "demo#typecheck": {
+      "dependsOn": []
+    },
+    "playground#typecheck": {
+      "dependsOn": []
+    },
     "//#format": {},
     "//#format:check": {},
-    "test:e2e": {
-      "dependsOn": ["^build"]
-    },
     "@react-email/render#test:e2e": {
       "dependsOn": ["build"]
     },
@@ -66,6 +76,19 @@
     },
     "test": {
       "dependsOn": ["^build"]
+    },
+    "web#test": {
+      "dependsOn": [
+        "@react-email/render#build",
+        "react-email#build",
+        "@react-email/editor#build"
+      ]
+    },
+    "demo#test": {
+      "dependsOn": []
+    },
+    "playground#test": {
+      "dependsOn": []
     },
     "test:watch": {
       "cache": false
