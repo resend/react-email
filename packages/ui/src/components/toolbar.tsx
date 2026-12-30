@@ -133,20 +133,13 @@ const ToolbarInner = ({
 
   if (!isBuilding) {
     React.useEffect(() => {
-      (async () => {
-        const lintingRows = await loadLinting();
-        setCachedLintingRows(lintingRows);
-
-        const spamCheckingResult = await loadSpamChecking();
-        setCachedSpamCheckingResult(spamCheckingResult);
-
-        // Compatibility checks rely on parsing JSX/TS, so they don't apply to
-        // raw .html templates and would only produce noise.
-        if (!isRawHtmlEmail) {
-          const compatibilityCheckingResults = await loadCompatibility();
-          setCachedCompatibilityResults(compatibilityCheckingResults);
-        }
-      })();
+      void loadLinting().then(setCachedLintingRows);
+      void loadSpamChecking().then(setCachedSpamCheckingResult);
+      // Compatibility checks rely on parsing JSX/TS, so they don't apply to
+      // raw .html templates and would only produce noise.
+      if (!isRawHtmlEmail) {
+        void loadCompatibility().then(setCachedCompatibilityResults);
+      }
     }, []);
   }
 
