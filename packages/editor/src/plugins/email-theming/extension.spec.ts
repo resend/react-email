@@ -19,15 +19,6 @@ vi.mock('tippy.js', () => ({
   default: vi.fn(),
 }));
 
-vi.mock('@/env', () => ({
-  env: new Proxy(
-    {},
-    {
-      get: () => '',
-    },
-  ),
-}));
-
 const BUTTON_DOC = {
   type: 'doc',
   content: [

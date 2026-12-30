@@ -3,10 +3,6 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { StarterKit } from './index';
 import { TrailingNode } from './trailing-node';
 
-vi.mock('@/actions/ai', () => ({
-  uploadImageViaAI: vi.fn(),
-}));
-
 function createEditor(extensions: AnyExtension[], content: JSONContent) {
   const editor = new Editor({
     extensions,
