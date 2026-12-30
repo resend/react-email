@@ -38,7 +38,8 @@ const splitPackagePath = (filePath: string) => {
   if (packageStart === 0) {
     return undefined;
   }
-  const fileStart = packageStart + (segments[packageStart]?.[0] === '@' ? 2 : 1);
+  const fileStart =
+    packageStart + (segments[packageStart]?.[0] === '@' ? 2 : 1);
   return {
     name: segments.slice(packageStart, fileStart).join('/'),
     root: segments.slice(0, fileStart).join(path.sep),
