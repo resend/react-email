@@ -1,5 +1,24 @@
 # @react-email/editor
 
+## 1.9.3
+
+### Patch Changes
+
+- 7ec802f: Fix `require('@react-email/editor/core')` crashing when it is the first editor entry point loaded.
+- d998f75: Strip control characters before checking pasted URL schemes and reject `data:image/svg+xml` images.
+- 5943f7d: Fix typing, undo and paste becoming slow in long documents.
+- e1aaad8: Build with TypeScript 7. The published types are equivalent and still work with TypeScript 5.
+- Updated dependencies [0eddf08]
+- Updated dependencies [69c87e4]
+- Updated dependencies [ccff4c8]
+- Updated dependencies [4596dfb]
+- Updated dependencies [e7d8d72]
+- Updated dependencies [08bbb2f]
+- Updated dependencies [7be7f53]
+- Updated dependencies [7d473db]
+- Updated dependencies [e1aaad8]
+  - react-email@6.11.24
+
 ## 1.9.2
 
 ### Patch Changes
