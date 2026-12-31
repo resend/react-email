@@ -28,4 +28,29 @@ describe('Section Node', () => {
       ),
     ).toMatchSnapshot();
   });
+
+  it('does not float a max-width section through the table align attribute', async () => {
+    const Component = Section.config.renderToReactEmail;
+    const html = await render(
+      <Component
+        node={{
+          type: 'section',
+          attrs: {
+            alignment: 'left',
+            style:
+              'width:100%;max-width:480px;margin-left:auto;margin-right:auto',
+          },
+        }}
+        style={sectionStyle}
+        extension={Section}
+      >
+        Section content
+      </Component>,
+    );
+    const sectionTable = html.match(/<table[^>]*max-width:480px[^>]*>/)?.[0];
+
+    expect(sectionTable).toBeDefined();
+    expect(sectionTable).not.toContain('align=');
+    expect(sectionTable).toContain('text-align:left');
+  });
 });
