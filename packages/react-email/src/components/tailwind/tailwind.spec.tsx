@@ -1953,6 +1953,47 @@ describe('Tailwind component', () => {
   });
 
   describe('with custom plugins config', () => {
+    it('uses separate plugin configs when plugin functions have the same source', async () => {
+      const brandConfig = (color: string): TailwindConfig => ({
+        plugins: [
+          plugin(({ addUtilities }) => {
+            addUtilities({ '.text-brand': { color } });
+          }),
+        ],
+      });
+      const Email = ({ color }: { color: string }) => (
+        <Tailwind config={brandConfig(color)}>
+          <p className="text-brand">Hello</p>
+        </Tailwind>
+      );
+
+      const red = await render(<Email color="red" />);
+      const blue = await render(<Email color="blue" />);
+
+      expect(red).toContain('color:red');
+      expect(blue).toContain('color:blue');
+    });
+
+    it('renders a config created inline inside another Tailwind', async () => {
+      const brandConfig = (color: string): TailwindConfig => ({
+        plugins: [
+          plugin(({ addUtilities }) => {
+            addUtilities({ '.text-brand': { color } });
+          }),
+        ],
+      });
+
+      const html = await render(
+        <Tailwind>
+          <Tailwind config={brandConfig('red')}>
+            <p className="text-brand">Hello</p>
+          </Tailwind>
+        </Tailwind>,
+      );
+
+      expect(html).toContain('color:red');
+    });
+
     const config = {
       plugins: [
         {
