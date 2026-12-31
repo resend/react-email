@@ -315,4 +315,11 @@ console.log(\`Hello, $\{name}!\`);
       </div><!--/$-->"
     `);
   });
+
+  it('writes image alt text without markdown syntax', async () => {
+    const html = await render(
+      <Markdown>{'![**New** plan, `v2` and "Pro"](plan.png)'}</Markdown>,
+    );
+    expect(html).toContain('alt="New plan, v2 and &quot;Pro&quot;"');
+  });
 });

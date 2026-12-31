@@ -97,8 +97,12 @@ export const Markdown = React.forwardRef<HTMLDivElement, MarkdownProps>(
       } />\n`;
     };
 
-    renderer.image = ({ href, text, title }) => {
-      return `<img src="${href.replaceAll('"', '&quot;')}" alt="${text.replaceAll('"', '&quot;')}"${
+    renderer.image = ({ href, text, title, tokens }) => {
+      const alt = tokens
+        ? renderer.parser.parseInline(tokens, renderer.parser.textRenderer)
+        : text;
+
+      return `<img src="${href.replaceAll('"', '&quot;')}" alt="${alt.replaceAll('"', '&quot;')}"${
         title ? ` title="${title.replaceAll('"', '&quot;')}"` : ''
       }${
         parseCssInJsToInlineCss(finalStyles.image) !== ''
