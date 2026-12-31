@@ -6,6 +6,9 @@ interface MarginProperties {
   marginRight?: MarginType;
   marginBottom?: MarginType;
   marginLeft?: MarginType;
+  marginBlock?: MarginType;
+  marginBlockStart?: MarginType;
+  marginBlockEnd?: MarginType;
 }
 
 interface MarginResult {
@@ -114,13 +117,19 @@ export function computeMargins(properties: MarginProperties): MarginResult {
   };
 
   for (const [key, value] of Object.entries(properties)) {
+    if (value === undefined) continue;
+
     if (key === 'margin') {
       result = parseMarginValue(value);
-    } else if (key === 'marginTop') {
+    } else if (key === 'marginBlock') {
+      const { marginTop, marginRight } = parseMarginValue(value);
+      result.marginTop = marginTop;
+      result.marginBottom = marginRight;
+    } else if (key === 'marginTop' || key === 'marginBlockStart') {
       result.marginTop = value;
     } else if (key === 'marginRight') {
       result.marginRight = value;
-    } else if (key === 'marginBottom') {
+    } else if (key === 'marginBottom' || key === 'marginBlockEnd') {
       result.marginBottom = value;
     } else if (key === 'marginLeft') {
       result.marginLeft = value;

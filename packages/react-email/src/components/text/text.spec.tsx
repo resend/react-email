@@ -41,4 +41,18 @@ describe('<Text> component', () => {
       `"<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd"><!--$--><p style="font-size:14px;line-height:24px;margin-top:16px;margin-bottom:16px">Lorem ipsum</p><!--/$-->"`,
     );
   });
+
+  it.each([
+    [{ marginBlock: 0 }, '0', '0'],
+    [{ marginBlock: '8px 12px' }, '8px', '12px'],
+    [{ marginBlockStart: '4px' }, '4px', '16px'],
+    [{ marginBlockEnd: '4px' }, '16px', '4px'],
+    [{ margin: '10px', marginBlock: 0 }, '0', '0'],
+    [{ marginBlock: 0, margin: '10px' }, '10px', '10px'],
+    [{ marginBlock: undefined }, '16px', '16px'],
+  ])('writes the right vertical margins for %o', async (style, top, bottom) => {
+    const html = await render(<Text style={style}>Test</Text>);
+    expect(html).toMatch(new RegExp(`margin-top:${top}[;"]`));
+    expect(html).toMatch(new RegExp(`margin-bottom:${bottom}[;"]`));
+  });
 });
