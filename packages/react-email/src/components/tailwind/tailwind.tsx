@@ -106,6 +106,22 @@ export interface TailwindProps {
   utility?: string;
 }
 
+const functionIds = new WeakMap<object, number>();
+let nextFunctionId = 0;
+
+function getConfigCacheKey(configData: unknown): string {
+  return JSON.stringify(configData, (_key, value) => {
+    if (typeof value !== 'function') return value;
+
+    const existingId = functionIds.get(value);
+    if (existingId !== undefined) return `@react-email/function:${existingId}`;
+
+    const id = nextFunctionId++;
+    functionIds.set(value, id);
+    return `@react-email/function:${id}`;
+  });
+}
+
 export function Tailwind({ children, config, theme, utility }: TailwindProps) {
   const twConfigData = {
     config,
@@ -116,9 +132,7 @@ export function Tailwind({ children, config, theme, utility }: TailwindProps) {
   };
   const resolveStyles = useSuspensedPromise(
     () => setupStyleResolver(twConfigData),
-    JSON.stringify(twConfigData, (_key, value) =>
-      typeof value === 'function' ? value.toString() : value,
-    ),
+    getConfigCacheKey(twConfigData),
   );
 
   const classesUsed = new Set<string>();
