@@ -58,7 +58,7 @@ test('email export', { retry: 3 }, async () => {
                   cellpadding="0"
                   cellspacing="0"
                   role="presentation"
-                  style="max-width:465px;margin-right:auto;margin-left:auto;margin-bottom:40px;margin-top:40px;border-radius:4px;border-style:solid;border-width:1px;border-color:rgb(234,234,234)">
+                  style="max-width:465px;margin-right:auto;margin-left:auto;margin-bottom:40px;margin-top:40px;border-radius:4px;border-width:1px;border-style:solid;border-color:rgb(234,234,234)">
                   <tbody>
                     <tr style="width:100%">
                       <td style="padding:20px">
@@ -190,7 +190,7 @@ test('email export', { retry: 3 }, async () => {
                             target="_blank"></a>
                         </p>
                         <hr
-                          style="width:100%;border:none;border-top:1px solid #eaeaea;margin-right:0;margin-left:0;margin-bottom:26px;margin-top:26px;border-style:solid;border-width:1px;border-color:rgb(234,234,234)" />
+                          style="width:100%;border:none;border-top:1px solid #eaeaea;margin-right:0;margin-left:0;margin-bottom:26px;margin-top:26px;border-width:1px;border-style:solid;border-color:rgb(234,234,234)" />
                         <p
                           style="font-size:12px;line-height:24px;color:rgb(102,102,102);margin-top:16px;margin-bottom:16px">
                           This invitation was intended for<!-- -->

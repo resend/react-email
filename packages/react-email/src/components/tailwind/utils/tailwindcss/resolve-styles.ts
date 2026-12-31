@@ -1,6 +1,7 @@
 import {
   type CssNode,
   type Declaration,
+  find,
   generate,
   List,
   type Rule,
@@ -83,7 +84,11 @@ export function resolveStyles(
       }
     }
 
-    rules.sort((a, b) => ruleOrder.get(a)! - ruleOrder.get(b)!);
+    rules.sort(
+      (a, b) =>
+        Number(isImportant(a)) - Number(isImportant(b)) ||
+        ruleOrder.get(a)! - ruleOrder.get(b)!,
+    );
 
     return {
       style: makeInlineStylesFor(rules, customProperties),
@@ -110,6 +115,10 @@ export function resolveStyles(
       return resolved;
     },
   };
+}
+
+function isImportant(rule: Rule): boolean {
+  return !find(rule, (node) => node.type === 'Declaration' && !node.important);
 }
 
 function getDeclaredProperties(rules: Rule[]): string[] {

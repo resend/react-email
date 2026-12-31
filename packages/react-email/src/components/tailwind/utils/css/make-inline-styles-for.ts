@@ -140,7 +140,9 @@ export function makeInlineStylesFor(
           resolveDerivedColors(value);
         }
 
-        styles[getReactProperty(declaration.property)] =
+        const property = getReactProperty(declaration.property);
+        delete styles[property];
+        styles[property] =
           generate(value).trim() + (declaration.important ? '!important' : '');
       },
     });

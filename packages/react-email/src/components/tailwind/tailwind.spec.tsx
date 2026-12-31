@@ -668,7 +668,22 @@ describe('Tailwind component', () => {
     );
   });
 
-  it('applies the style prop over every class', async () => {
+  it.each([
+    '!p-2 p-4',
+    'p-4 !p-2',
+  ])('applies the important class in "%s"', async (className) => {
+    const actualOutput = await render(
+      <Tailwind>
+        <p className={className}>Hello</p>
+      </Tailwind>,
+    );
+
+    expect(actualOutput).toContain(
+      '<p style="padding:0.5rem!important">Hello</p>',
+    );
+  });
+
+  it('applies the style prop over normal classes', async () => {
     const actualOutput = await render(
       <Tailwind>
         <p className="m-2 mt-4" style={{ margin: 0 }}>
@@ -679,6 +694,20 @@ describe('Tailwind component', () => {
 
     expect(actualOutput).toContain(
       '<p style="margin-top:1rem;margin:0">Hello</p>',
+    );
+  });
+
+  it('applies an important class over the style prop', async () => {
+    const actualOutput = await render(
+      <Tailwind>
+        <p className="!mt-4" style={{ margin: 0, marginTop: 8 }}>
+          Hello
+        </p>
+      </Tailwind>,
+    );
+
+    expect(actualOutput).toContain(
+      '<p style="margin:0;margin-top:1rem!important">Hello</p>',
     );
   });
 
@@ -1451,7 +1480,7 @@ describe('Tailwind component', () => {
       expect(actualOutput).toMatchInlineSnapshot(`
         "<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
         <!--$-->
-        <div style="border-radius:0.5rem;background-color:rgb(251,44,54);padding:1rem">
+        <div style="border-radius:0.5rem;padding:1rem;background-color:rgb(251,44,54)">
           hi
         </div>
         <!--/$-->
