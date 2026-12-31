@@ -50,7 +50,10 @@ export function makeInlineStylesFor(
       visit: 'Declaration',
       enter(declaration) {
         if (declaration.property.startsWith('--')) {
-          localVariableDeclarations.set(declaration.property, declaration);
+          const previous = localVariableDeclarations.get(declaration.property);
+          if (!previous?.important || declaration.important) {
+            localVariableDeclarations.set(declaration.property, declaration);
+          }
         }
       },
     });
@@ -132,6 +135,13 @@ export function makeInlineStylesFor(
         if (declaration.property.startsWith('--')) {
           return;
         }
+        const property = getReactProperty(declaration.property);
+        if (
+          !declaration.important &&
+          styles[property]?.endsWith('!important')
+        ) {
+          return;
+        }
         let value: CssNode = declaration.value;
         if (hasVarFunction(value)) {
           value = resolveValue(value);
@@ -140,7 +150,7 @@ export function makeInlineStylesFor(
           resolveDerivedColors(value);
         }
 
-        styles[getReactProperty(declaration.property)] =
+        styles[property] =
           generate(value).trim() + (declaration.important ? '!important' : '');
       },
     });
