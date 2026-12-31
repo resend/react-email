@@ -10,6 +10,7 @@ import { getReactProperty } from '../compatibility/get-react-property.js';
 import type { CustomProperties } from './get-custom-properties.js';
 import { resolveCalcExpressions } from './resolve-calc-expressions.js';
 import {
+  removeGradientColorSpaces,
   resolveDerivedColors,
   sanitizeDeclarations,
 } from './sanitize-declarations.js';
@@ -138,6 +139,8 @@ export function makeInlineStylesFor(
           resolveCalcExpressions(value);
           stripEmptyTailwindVars(value);
           resolveDerivedColors(value);
+          value = parse(generate(value), { context: 'value' });
+          removeGradientColorSpaces(value);
         }
 
         styles[getReactProperty(declaration.property)] =

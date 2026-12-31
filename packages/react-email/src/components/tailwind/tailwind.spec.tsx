@@ -596,6 +596,33 @@ describe('Tailwind component', () => {
     );
   });
 
+  it('writes gradients without a color space', async () => {
+    const html = await render(
+      <Tailwind>
+        <Head />
+        <div className="bg-gradient-to-r from-red-500 to-blue-500">v3</div>
+        <div className="bg-linear-to-r from-red-500 to-blue-500">v4</div>
+        <div className="bg-radial from-red-500 to-blue-500">radial</div>
+        <div className="bg-conic from-red-500 to-blue-500">conic</div>
+      </Tailwind>,
+    );
+    const document = new DOMParser().parseFromString(html, 'text/html');
+    const [v3, v4, radial, conic] = document.querySelectorAll('div');
+    const stops = 'rgb(251,44,54) 0%,rgb(43,127,255) 100%';
+
+    expect(html).not.toContain('oklab');
+    expect(v3?.getAttribute('style')).toBe(
+      `background-image:linear-gradient(to right,${stops})`,
+    );
+    expect(v3?.getAttribute('style')).toBe(v4?.getAttribute('style'));
+    expect(radial?.getAttribute('style')).toBe(
+      `background-image:radial-gradient(${stops})`,
+    );
+    expect(conic?.getAttribute('style')).toBe(
+      `background-image:conic-gradient(${stops})`,
+    );
+  });
+
   it('uses values that another class on the element defines', async () => {
     const html = await render(
       <Tailwind>

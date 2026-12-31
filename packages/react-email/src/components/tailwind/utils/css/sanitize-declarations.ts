@@ -229,6 +229,39 @@ export function resolveDerivedColors(node: CssNode) {
   });
 }
 
+const HUE_METHODS = new Set(['shorter', 'longer', 'increasing', 'decreasing']);
+
+export function removeGradientColorSpaces(node: CssNode) {
+  walk(node, {
+    visit: 'Function',
+    enter(func) {
+      if (!func.name.endsWith('-gradient')) return;
+
+      const children = func.children.toArray();
+      const comma = children.findIndex(
+        (child) => child.type === 'Operator' && child.value === ',',
+      );
+      if (comma === -1) return;
+
+      const position = children.slice(0, comma);
+      const start = position.findIndex(
+        (child) => child.type === 'Identifier' && child.name === 'in',
+      );
+      if (start === -1) return;
+
+      const hueMethod = position[start + 2];
+      const hasHueMethod =
+        hueMethod?.type === 'Identifier' && HUE_METHODS.has(hueMethod.name);
+      position.splice(start, hasHueMethod ? 4 : 2);
+
+      func.children = new List<CssNode>().fromArray([
+        ...position,
+        ...children.slice(position.length > 0 ? comma : comma + 1),
+      ]);
+    },
+  });
+}
+
 /**
  * Meant to do all the things necessary, in a per-declaration basis, to have the best email client
  * support possible.
@@ -237,6 +270,7 @@ export function resolveDerivedColors(node: CssNode) {
  * - convert all `rgb` with space-based syntax into a comma based one;
  * - convert all `oklch` values into `rgb`;
  * - convert all hex values into `rgb`;
+ * - remove the color space from gradients;
  * - convert `padding-inline` into `padding-left` and `padding-right`;
  * - convert `padding-block` into `padding-top` and `padding-bottom`;
  * - convert `margin-inline` into `margin-left` and `margin-right`;
@@ -442,6 +476,7 @@ export function sanitizeDeclarations(nodeContainingDeclarations: CssNode) {
       });
 
       resolveDerivedColors(declaration);
+      removeGradientColorSpaces(declaration);
 
       if (declaration.property === 'padding-inline') {
         const paddingRight = separteShorthandDeclaration(declaration, [
