@@ -17,7 +17,7 @@ export function cloneElementWithInlinedStyles(
   const { style, className, classProperties } = resolveClassName(
     element.props.className,
   );
-  const resolvedStyle = { ...style, ...element.props.style };
+  const resolvedStyle = mergeStyles(style, element.props.style);
 
   const resolveTailwind = getElementOptions(element.type)?.resolveTailwind;
   const newProps = resolveTailwind
@@ -29,6 +29,22 @@ export function cloneElementWithInlinedStyles(
     : { ...element.props, style: resolvedStyle, className };
 
   return React.cloneElement(element, newProps, newProps.children);
+}
+
+function mergeStyles(
+  classStyle: React.CSSProperties,
+  styleProp: React.CSSProperties = {},
+): React.CSSProperties {
+  const entries = Object.entries(classStyle);
+  const isImportant = (value: unknown) => String(value).endsWith('!important');
+
+  return Object.fromEntries([
+    ...entries.filter(
+      ([property, value]) => !isImportant(value) && !(property in styleProp),
+    ),
+    ...Object.entries(styleProp),
+    ...entries.filter(([, value]) => isImportant(value)),
+  ]);
 }
 
 function cloneClassProperties(

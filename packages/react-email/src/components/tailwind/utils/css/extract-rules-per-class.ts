@@ -54,12 +54,14 @@ export function extractRulesPerClass(root: CssNode, classes: string[]) {
   // override), so keep them all to merge instead of the last one clobbering.
   const inlinableRules = new Map<string, Rule[]>();
   const nonInlinableRules = new Map<string, Rule[]>();
+  const ruleOrder = new Map<Rule, number>();
 
   const appendRule = (
     map: Map<string, Rule[]>,
     className: string,
     rule: Rule,
   ) => {
+    ruleOrder.set(rule, ruleOrder.size);
     const existing = map.get(className);
     if (existing) {
       existing.push(rule);
@@ -148,5 +150,6 @@ export function extractRulesPerClass(root: CssNode, classes: string[]) {
   return {
     inlinable: inlinableRules,
     nonInlinable: nonInlinableRules,
+    ruleOrder,
   };
 }

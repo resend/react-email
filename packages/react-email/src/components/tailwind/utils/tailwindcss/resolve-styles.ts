@@ -1,6 +1,7 @@
 import {
   type CssNode,
   type Declaration,
+  find,
   generate,
   List,
   type Rule,
@@ -36,8 +37,11 @@ export function resolveStyles(
 ): ResolvedStyles {
   sanitizeStyleSheet(styleSheet);
 
-  const { inlinable: inlinableRules, nonInlinable: nonInlinableRules } =
-    extractRulesPerClass(styleSheet, classes);
+  const {
+    inlinable: inlinableRules,
+    nonInlinable: nonInlinableRules,
+    ruleOrder,
+  } = extractRulesPerClass(styleSheet, classes);
 
   const customProperties = getCustomProperties(styleSheet);
 
@@ -80,6 +84,12 @@ export function resolveStyles(
       }
     }
 
+    rules.sort(
+      (a, b) =>
+        Number(isImportant(a)) - Number(isImportant(b)) ||
+        ruleOrder.get(a)! - ruleOrder.get(b)!,
+    );
+
     return {
       style: makeInlineStylesFor(rules, customProperties),
       className:
@@ -105,6 +115,10 @@ export function resolveStyles(
       return resolved;
     },
   };
+}
+
+function isImportant(rule: Rule): boolean {
+  return !find(rule, (node) => node.type === 'Declaration' && !node.important);
 }
 
 function getDeclaredProperties(rules: Rule[]): string[] {

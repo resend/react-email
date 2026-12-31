@@ -58,7 +58,7 @@ test('email export', { retry: 3 }, async () => {
                   cellpadding="0"
                   cellspacing="0"
                   role="presentation"
-                  style="max-width:465px;margin-right:auto;margin-left:auto;margin-bottom:40px;margin-top:40px;border-radius:4px;border-style:solid;border-width:1px;border-color:rgb(234,234,234)">
+                  style="max-width:465px;margin-right:auto;margin-left:auto;margin-bottom:40px;margin-top:40px;border-radius:4px;border-width:1px;border-style:solid;border-color:rgb(234,234,234)">
                   <tbody>
                     <tr style="width:100%">
                       <td style="padding:20px">
@@ -84,7 +84,7 @@ test('email export', { retry: 3 }, async () => {
                           </tbody>
                         </table>
                         <h1
-                          style="margin-right:0;margin-left:0;margin-bottom:30px;margin-top:30px;padding:0;text-align:center;font-weight:400;font-size:24px;color:rgb(0,0,0)">
+                          style="margin-right:0;margin-left:0;margin-bottom:30px;margin-top:30px;padding:0;text-align:center;font-size:24px;font-weight:400;color:rgb(0,0,0)">
                           Join <strong></strong> on <strong>Vercel</strong>
                         </h1>
                         <p
@@ -167,7 +167,7 @@ test('email export', { retry: 3 }, async () => {
                             <tr>
                               <td>
                                 <a
-                                  style="line-height:100%;text-decoration:none;display:inline-block;max-width:100%;mso-padding-alt:0px;border-radius:4px;background-color:rgb(0,0,0);padding-right:20px;padding-left:20px;padding-bottom:12px;padding-top:12px;text-align:center;font-weight:600;font-size:12px;color:rgb(255,255,255);text-decoration-line:none"
+                                  style="line-height:100%;text-decoration:none;display:inline-block;max-width:100%;mso-padding-alt:0px;border-radius:4px;background-color:rgb(0,0,0);padding-right:20px;padding-left:20px;padding-bottom:12px;padding-top:12px;text-align:center;font-size:12px;font-weight:600;color:rgb(255,255,255);text-decoration-line:none"
                                   target="_blank"
                                   ><span
                                     ><!--[if mso]><i style="mso-font-width:500%;mso-text-raise:18px" hidden>&#8202;&#8202;</i><![endif]--></span
@@ -190,7 +190,7 @@ test('email export', { retry: 3 }, async () => {
                             target="_blank"></a>
                         </p>
                         <hr
-                          style="width:100%;border:none;border-top:1px solid #eaeaea;margin-right:0;margin-left:0;margin-bottom:26px;margin-top:26px;border-style:solid;border-width:1px;border-color:rgb(234,234,234)" />
+                          style="width:100%;border:none;border-top:1px solid #eaeaea;margin-right:0;margin-left:0;margin-bottom:26px;margin-top:26px;border-width:1px;border-style:solid;border-color:rgb(234,234,234)" />
                         <p
                           style="font-size:12px;line-height:24px;color:rgb(102,102,102);margin-top:16px;margin-bottom:16px">
                           This invitation was intended for<!-- -->
