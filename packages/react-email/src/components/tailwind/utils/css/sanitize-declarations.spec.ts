@@ -2,6 +2,32 @@ import { generate, parse } from 'css-tree';
 import { sanitizeDeclarations } from './sanitize-declarations.js';
 
 describe('sanitizeDeclarations', () => {
+  it.each([
+    [
+      'linear-gradient(to right in oklab, red, blue)',
+      'linear-gradient(to right,red,blue)',
+    ],
+    [
+      'linear-gradient(in oklab to right, red, blue)',
+      'linear-gradient(to right,red,blue)',
+    ],
+    ['radial-gradient(in oklab, red, blue)', 'radial-gradient(red,blue)'],
+    [
+      'radial-gradient(circle at 25% 25% in oklch longer hue, red, blue)',
+      'radial-gradient(circle at 25% 25%,red,blue)',
+    ],
+    [
+      'conic-gradient(from 45deg in oklab, red, blue)',
+      'conic-gradient(from 45deg,red,blue)',
+    ],
+    ['linear-gradient(45deg, red, blue)', 'linear-gradient(45deg,red,blue)'],
+    ['linear-gradient(red, blue)', 'linear-gradient(red,blue)'],
+  ])('removes the color space from %s', (value, expected) => {
+    const root = parse(`div { background-image: ${value}; }`);
+    sanitizeDeclarations(root);
+    expect(generate(root)).toBe(`div{background-image:${expected}}`);
+  });
+
   it('converts border-radius:calc(Infinity * 1px) to border-radius:9999px', () => {
     let root = parse(`.rounded-full {
   border-radius: calc(Infinity * 1px);
