@@ -126,7 +126,8 @@ export function unstableToPlainText(html: string): string {
   function writeWord(value: string) {
     const block = top();
     if (block.stash > 0) block.text.push('\n'.repeat(block.stash));
-    else if (block.space && block.text.length > 0) block.text.push(' ');
+    else if (block.space && block.text.length > 0 && block.text.at(-1) !== '\n')
+      block.text.push(' ');
     block.stash = 0;
     block.space = false;
     block.text.push(value);
@@ -278,7 +279,12 @@ export function unstableToPlainText(html: string): string {
       }
     }
 
-    if (frame.opened) {
+    const isEmptyList =
+      (element.name === 'ul' || element.name === 'ol') &&
+      top().text.length === 0;
+    if (isEmptyList) {
+      blocks.pop();
+    } else if (frame.opened) {
       closeBlock();
     }
   }

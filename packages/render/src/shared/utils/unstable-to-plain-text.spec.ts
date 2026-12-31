@@ -228,6 +228,36 @@ describe('toPlainTextUnstable', () => {
     }
   });
 
+  it('drops whitespace after a <br>', () => {
+    for (const html of [
+      'a<br> b',
+      'a<br>\n  b',
+      'a<br> <br> b',
+      '<br> a',
+      'a<br> <b>b</b>',
+      'a<a href="https://example.com">b<br></a>',
+      'a<br> &nbsp;b',
+      '<pre>a<br> b</pre>',
+    ]) {
+      expect(unstableToPlainText(html)).toBe(toPlainText(html));
+    }
+  });
+
+  it('ignores lists without content', () => {
+    for (const html of [
+      '<p>a</p><ul></ul><p>b</p>',
+      '<p>a</p><ol></ol><p>b</p>',
+      '<p>a</p><ul> </ul><p>b</p>',
+      '<p>a</p><ul></ul>',
+      '<ul><li>a<ol></ol>b</li></ul>',
+    ]) {
+      expect(unstableToPlainText(html)).toBe(toPlainText(html));
+    }
+    expect(
+      unstableToPlainText('<p>a</p><ul><!--$--><!--/$--></ul><p>b</p>'),
+    ).toBe('a\n\nb');
+  });
+
   it('suppresses the href of fragment-only links', () => {
     const html = '<a href="#section">jump</a>';
     const result = unstableToPlainText(html);
