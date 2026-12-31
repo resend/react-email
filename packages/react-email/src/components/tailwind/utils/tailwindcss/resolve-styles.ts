@@ -36,8 +36,11 @@ export function resolveStyles(
 ): ResolvedStyles {
   sanitizeStyleSheet(styleSheet);
 
-  const { inlinable: inlinableRules, nonInlinable: nonInlinableRules } =
-    extractRulesPerClass(styleSheet, classes);
+  const {
+    inlinable: inlinableRules,
+    nonInlinable: nonInlinableRules,
+    ruleOrder,
+  } = extractRulesPerClass(styleSheet, classes);
 
   const customProperties = getCustomProperties(styleSheet);
 
@@ -79,6 +82,8 @@ export function resolveStyles(
         residualClasses.push(singleClass);
       }
     }
+
+    rules.sort((a, b) => ruleOrder.get(a)! - ruleOrder.get(b)!);
 
     return {
       style: makeInlineStylesFor(rules, customProperties),

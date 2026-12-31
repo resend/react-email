@@ -17,7 +17,11 @@ export function cloneElementWithInlinedStyles(
   const { style, className, classProperties } = resolveClassName(
     element.props.className,
   );
-  const resolvedStyle = { ...style, ...element.props.style };
+  const resolvedStyle: React.CSSProperties = { ...style };
+  for (const property of Object.keys(element.props.style ?? {})) {
+    delete resolvedStyle[property as keyof React.CSSProperties];
+  }
+  Object.assign(resolvedStyle, element.props.style);
 
   const resolveTailwind = getElementOptions(element.type)?.resolveTailwind;
   const newProps = resolveTailwind
