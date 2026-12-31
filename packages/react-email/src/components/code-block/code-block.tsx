@@ -21,6 +21,36 @@ export interface CodeBlockProps extends React.ComponentPropsWithoutRef<'pre'> {
   code: string;
 }
 
+const splitTokenIntoLines = (
+  token: string | PrismToken,
+): (string | PrismToken)[][] => {
+  if (typeof token === 'string') {
+    return token.split('\n').map((text) => (text === '' ? [] : [text]));
+  }
+
+  const { type, content, alias } = token;
+  const contentLines = splitTokensIntoLines([content].flat());
+  if (contentLines.length === 1) return [[token]];
+
+  return contentLines.map((line, i) => {
+    if (line.length === 0) return [];
+    const isStartOfText = i === 0 && typeof content === 'string';
+    return [new Prism.Token(type, isStartOfText ? line[0]! : line, alias)];
+  });
+};
+
+const splitTokensIntoLines = (tokens: (string | PrismToken)[]) => {
+  const lines: (string | PrismToken)[][] = [[]];
+
+  for (const token of tokens) {
+    const [rest, ...newLines] = splitTokenIntoLines(token);
+    lines.at(-1)!.push(...rest!);
+    lines.push(...newLines);
+  }
+
+  return lines;
+};
+
 const stylesForToken = (token: PrismToken, theme: Theme) => {
   let styles = { ...theme[token.type] };
 
@@ -88,9 +118,8 @@ export const CodeBlock = React.forwardRef<HTMLPreElement, CodeBlockProps>(
       );
     }
 
-    const lines = code.split(/\r\n|\r|\n/gm);
-    const tokensPerLine = lines.map((line) =>
-      Prism.tokenize(line, languageGrammar),
+    const tokensPerLine = splitTokensIntoLines(
+      Prism.tokenize(code.replace(/\r\n|\r/g, '\n'), languageGrammar),
     );
 
     return (
