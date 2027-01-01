@@ -190,7 +190,7 @@ export const createDependencyGraph = async (directory: string) => {
         if (isDirectory) {
           const pathToSubDirectory = pathToDependencyFromDirectory;
           const pathWithExtension = checkFileExtensionsUntilItExists(
-            `${pathToSubDirectory}/index`,
+            path.join(pathToSubDirectory, 'index'),
           );
           if (pathWithExtension) {
             pathToDependencyFromDirectory = pathWithExtension;

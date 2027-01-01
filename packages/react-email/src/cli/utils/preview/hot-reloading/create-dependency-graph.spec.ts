@@ -1,4 +1,5 @@
 import { existsSync, promises as fs } from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import {
   createDependencyGraph,
@@ -304,6 +305,39 @@ describe('createDependencyGraph() with dynamic imports', () => {
     expect(
       resolveDependentsOf(path.join(localesDirectory, 'tr', 'common.json')),
     ).toEqual([templatePath]);
+  });
+});
+
+describe('createDependencyGraph() with an import of a folder', () => {
+  let emailsDirectory: string;
+
+  beforeEach(async () => {
+    emailsDirectory = await fs.mkdtemp(
+      path.join(os.tmpdir(), 'react-email-folder-import-'),
+    );
+  });
+
+  afterEach(async () => {
+    await fs.rm(emailsDirectory, { recursive: true, force: true });
+  });
+
+  it('resolves the email as a dependent of the index file', async () => {
+    const emailPath = path.join(emailsDirectory, 'welcome.tsx');
+    const indexPath = path.join(emailsDirectory, 'components', 'index.tsx');
+    await fs.mkdir(path.dirname(indexPath));
+    await fs.writeFile(indexPath, 'export const Header = () => null;\n');
+    await fs.writeFile(
+      emailPath,
+      `import { Header } from './components';\nexport default Header;\n`,
+    );
+
+    const [dependencyGraph, , { resolveDependentsOf }] =
+      await createDependencyGraph(emailsDirectory);
+
+    expect(Object.keys(dependencyGraph).sort()).toEqual(
+      [emailPath, indexPath].sort(),
+    );
+    expect(resolveDependentsOf(indexPath)).toEqual([emailPath]);
   });
 });
 
