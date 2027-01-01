@@ -35,7 +35,7 @@ const setNextEnvironmentVariablesForBuild = async (
     : undefined;
   const nextConfigContents = `
 import path from 'path';
-const emailsDirRelativePath = path.normalize('${emailsDirRelativePath}');
+const emailsDirRelativePath = path.normalize(${JSON.stringify(emailsDirRelativePath)});
 const userProjectLocation = '${process.cwd().replaceAll('\\', '/')}';
 const previewServerLocation = '${builtPreviewAppPath.replaceAll('\\', '/')}';
 const rootDir = '${rootDir}';
