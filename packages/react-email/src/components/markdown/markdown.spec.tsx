@@ -300,7 +300,7 @@ console.log(\`Hello, $\{name}!\`);
       </Markdown>,
     );
     expect(actualOutput).toMatchInlineSnapshot(`
-      "<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd"><!--$--><div data-id="react-email-markdown"><table role="presentation">
+      "<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd"><!--$--><div data-id="react-email-markdown"><table>
       <thead>
       <tr>
       <th style="font-weight:bold">Name</th>
@@ -314,5 +314,13 @@ console.log(\`Hello, $\{name}!\`);
       </tbody></table>
       </div><!--/$-->"
     `);
+  });
+
+  it('keeps table semantics so screen readers announce headers and cells', async () => {
+    const actualOutput = await render(
+      <Markdown>{'| Name | Qty |\n| ---- | --: |\n| Apples | 3 |'}</Markdown>,
+    );
+    expect(actualOutput).toContain('<th>Name</th>');
+    expect(actualOutput).not.toContain('role="presentation"');
   });
 });
