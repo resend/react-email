@@ -517,6 +517,22 @@ describe('Tailwind component', () => {
     expect(defaultColor?.getAttribute('style')).toContain('rgb(0,0,0,0.2)');
   });
 
+  it('renders a config color written with a percentage chroma', async () => {
+    const html = await render(
+      <Tailwind
+        config={{
+          theme: { extend: { colors: { brand: 'oklch(62% 47.5% 260)' } } },
+        }}
+      >
+        <p className="bg-brand text-brand/50">Hello</p>
+      </Tailwind>,
+    );
+
+    expect(html).toContain(
+      'style="background-color:rgb(58,129,246);color:rgb(58,129,246,0.5)"',
+    );
+  });
+
   it('resolves variables nested inside the definitions of other variables', async () => {
     const html = await render(
       <Tailwind>

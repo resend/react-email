@@ -189,6 +189,25 @@ describe('sanitizeDeclarations', () => {
     );
   });
 
+  it.each([
+    ['a percentage chroma', '62% 47.5% 260', 'rgb(58,129,246)'],
+    [
+      'a percentage chroma and alpha',
+      '62% 47.5% 260 / 50%',
+      'rgb(58,129,246,0.5)',
+    ],
+    ['a hue in turn', '62% 0.19 0.7222turn', 'rgb(58,129,246)'],
+    ['a hue in rad', '62% 0.19 4.5379rad', 'rgb(58,129,246)'],
+    ['a hue in grad', '62% 0.19 288.889grad', 'rgb(58,129,246)'],
+    ['none as the hue', '100% 0 none', 'rgb(255,255,255)'],
+    ['none as the chroma', '62% none 260', 'rgb(134,134,134)'],
+    ['none as the alpha', '62% 0.19 260 / none', 'rgb(58,129,246,0)'],
+  ])('converts oklch with %s to rgb', (_, values, expected) => {
+    const stylesheet = parse(`div { color: oklch(${values}); }`);
+    sanitizeDeclarations(stylesheet);
+    expect(generate(stylesheet)).toBe(`div{color:${expected}}`);
+  });
+
   test('rgba space syntax to comma syntax conversion', () => {
     let stylesheet = parse('div { color: rgb(255 0 128); }');
     sanitizeDeclarations(stylesheet);
