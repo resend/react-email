@@ -80,7 +80,7 @@ describe('toPlainTextUnstable', () => {
     expect(result).toBe(toPlainText(html));
   });
 
-  it('drops a <title> that React 18 leaves inside <body>', () => {
+  it('drops a <title> inside <body>', () => {
     const html =
       '<html><head></head><body><table><tbody><tr><td><title>Your login code is 482913</title><p>Hi Ana,</p></td></tr></tbody></table></body></html>';
 

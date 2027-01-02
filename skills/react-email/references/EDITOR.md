@@ -24,7 +24,7 @@ Install the editor and its peer dependencies:
 npm install @react-email/editor
 ```
 
-Requires **React 18+** and a bundler that supports [package exports](https://nodejs.org/api/packages.html#exports) (Vite, Next.js, Webpack 5, etc.).
+Requires **React 19+** and a bundler that supports [package exports](https://nodejs.org/api/packages.html#exports) (Vite, Next.js, Webpack 5, etc.).
 
 ## CSS Setup
 

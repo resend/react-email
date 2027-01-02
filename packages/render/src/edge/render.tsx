@@ -6,13 +6,12 @@ import { readStream } from '../shared/read-stream.browser';
 import { stripImagePreloadLinks } from '../shared/utils/strip-image-preload-links';
 import { toPlainText } from '../shared/utils/to-plain-text';
 import { unstableToPlainText } from '../shared/utils/unstable-to-plain-text';
-import { importReactDom } from './import-react-dom';
 
 export const render = async (
   element: React.ReactElement,
   options?: Options,
 ) => {
-  const reactDOMServer = await importReactDom().then((m) => {
+  const reactDOMServer = await import('react-dom/server.edge').then((m) => {
     if ('default' in m) {
       return m.default;
     }

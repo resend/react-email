@@ -8,6 +8,31 @@ icon: 'arrow-up-wide-short'
 
 import NextSteps from '/snippets/next-steps.mdx';
 
+## Update from React Email 6.0 to 7.0
+
+React Email now needs React 19. This applies to `react-email`, `@react-email/render` and `@react-email/editor`.
+
+1. **Update React** -- follow the [React 19 upgrade guide](https://react.dev/blog/2024/04/25/react-19-upgrade-guide) if your app still uses React 18:
+
+   ```sh
+   npm install react@19 react-dom@19
+   npm install --save-dev @types/react@19 @types/react-dom@19
+   ```
+
+2. **Update React Email**:
+
+   ```sh
+   npm install react-email@latest @react-email/ui@latest
+   ```
+
+   If you install `@react-email/render` or `@react-email/editor` directly, update them too:
+
+   ```sh
+   npm install @react-email/render@latest @react-email/editor@latest
+   ```
+
+If you can't move to React 19 yet, stay on `react-email@6`, `@react-email/render@2` and `@react-email/editor@1`.
+
 ## Update from React Email 5.0 to 6.0
 
 All components (previously in `@react-email/components` or individual packages like `@react-email/button`) and rendering utilities (previously in `@react-email/render`) are now exported directly from `react-email`. This unifies the install and import experience into a single package.
