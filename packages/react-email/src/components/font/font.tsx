@@ -39,6 +39,12 @@ export interface FontProps {
   fontWeight?: FontWeight;
 }
 
+const cssString = (value: string) =>
+  `'${value.replace(/\\/g, '\\\\').replace(/'/g, "\\'").replace(/\n/g, '\\a ')}'`;
+
+const cssUrl = (value: string) =>
+  `url("${value.replace(/\\/g, '\\\\').replace(/"/g, '\\"').replace(/\n/g, '%0a')}")`;
+
 /** The component MUST be place inside the <head> tag */
 export const Font: React.FC<Readonly<FontProps>> = ({
   fontFamily,
@@ -48,24 +54,24 @@ export const Font: React.FC<Readonly<FontProps>> = ({
   fontWeight = 400,
 }) => {
   const src = webFont
-    ? `src: url(${webFont.url}) format('${webFont.format}');`
+    ? `src: ${cssUrl(webFont.url)} format('${webFont.format}');`
     : '';
 
   const style = `
     @font-face {
-      font-family: '${fontFamily}';
+      font-family: ${cssString(fontFamily)};
       font-style: ${fontStyle};
       font-weight: ${fontWeight};
-      mso-font-alt: '${
+      mso-font-alt: ${cssString(
         Array.isArray(fallbackFontFamily)
-          ? fallbackFontFamily[0]
-          : fallbackFontFamily
-      }';
+          ? (fallbackFontFamily[0] ?? '')
+          : fallbackFontFamily,
+      )};
       ${src}
     }
 
     * {
-      font-family: '${fontFamily}', ${
+      font-family: ${cssString(fontFamily)}, ${
         Array.isArray(fallbackFontFamily)
           ? fallbackFontFamily.join(', ')
           : fallbackFontFamily

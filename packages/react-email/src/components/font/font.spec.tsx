@@ -28,7 +28,7 @@ describe('<Font> component', () => {
 
     expect(html).toContain("font-family: 'Example';");
     expect(html).toContain(
-      `src: url(${webFont.url}) format('${webFont.format}');`,
+      `src: url("${webFont.url}") format('${webFont.format}');`,
     );
   });
 
@@ -38,6 +38,24 @@ describe('<Font> component', () => {
     );
 
     expect(html).toContain("font-family: 'Arial', Helvetica, Verdana;");
+  });
+
+  it('quotes web font urls and escapes font family names', async () => {
+    const html = await render(
+      <Font
+        fallbackFontFamily="Helvetica"
+        fontFamily="O'Brien Sans"
+        webFont={{
+          url: 'https://cdn.example.com/fonts/inter (v2).woff2',
+          format: 'woff2',
+        }}
+      />,
+    );
+
+    expect(html).toContain("font-family: 'O\\'Brien Sans';");
+    expect(html).toContain(
+      'src: url("https://cdn.example.com/fonts/inter (v2).woff2") format(\'woff2\');',
+    );
   });
 
   it('renders correctly', async () => {
