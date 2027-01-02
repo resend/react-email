@@ -9,8 +9,8 @@
     "dist/**"
   ],
   "scripts": {
-    "build": "tsdown src/index.tsx --format esm --target node20",
-    "dev": "tsdown src/index.tsx --format esm --target node20 --watch"
+    "build": "tsdown src/index.tsx --format esm --target node24",
+    "dev": "tsdown src/index.tsx --format esm --target node24 --watch"
   },
   "dependencies": {
     "@scaleway/sdk": "1.42.0",
