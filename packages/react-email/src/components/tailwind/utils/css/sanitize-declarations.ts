@@ -123,6 +123,39 @@ function oklchToRgb(oklch: { l: number; c: number; h: number }) {
   };
 }
 
+function isNone(node: CssNode | undefined) {
+  return node?.type === 'Identifier' && node.name.toLowerCase() === 'none';
+}
+
+function resolveNumberOrPercentage(
+  node: CssNode | undefined,
+  fullPercentage: number,
+): number | undefined {
+  if (isNone(node)) return 0;
+  if (node?.type === 'Number') return Number.parseFloat(node.value);
+  if (node?.type === 'Percentage') {
+    return (Number.parseFloat(node.value) / 100) * fullPercentage;
+  }
+  return undefined;
+}
+
+const DEGREES_PER_HUE_UNIT: Record<string, number> = {
+  deg: 1,
+  grad: 0.9,
+  rad: 180 / Math.PI,
+  turn: 360,
+};
+
+function resolveHue(node: CssNode | undefined): number | undefined {
+  if (isNone(node)) return 0;
+  if (node?.type === 'Number') return Number.parseFloat(node.value);
+  if (node?.type === 'Dimension') {
+    const degrees = DEGREES_PER_HUE_UNIT[node.unit.toLowerCase()];
+    return degrees && Number.parseFloat(node.value) * degrees;
+  }
+  return undefined;
+}
+
 function separteShorthandDeclaration(
   shorthandToReplace: Declaration,
   [start, end]: [string, string],
@@ -273,45 +306,14 @@ export function sanitizeDeclarations(nodeContainingDeclarations: CssNode) {
             return;
           }
           if (func.name === 'oklch') {
-            let l: number | undefined;
-            let c: number | undefined;
-            let h: number | undefined;
-            let a: number | undefined;
-            for (const child of children) {
-              if (child.type === 'Number') {
-                if (l === undefined) {
-                  l = Number.parseFloat(child.value);
-                  continue;
-                }
-                if (c === undefined) {
-                  c = Number.parseFloat(child.value);
-                  continue;
-                }
-                if (h === undefined) {
-                  h = Number.parseFloat(child.value);
-                  continue;
-                }
-                if (a === undefined) {
-                  a = Number.parseFloat(child.value);
-                  continue;
-                }
-              }
-              if (child.type === 'Dimension' && child.unit === 'deg') {
-                if (h === undefined) {
-                  h = Number.parseFloat(child.value);
-                  continue;
-                }
-              }
-              if (child.type === 'Percentage') {
-                if (l === undefined) {
-                  l = Number.parseFloat(child.value) / 100;
-                  continue;
-                }
-                if (a === undefined) {
-                  a = Number.parseFloat(child.value) / 100;
-                }
-              }
-            }
+            const [lightness, chroma, hue, alpha] = children.filter(
+              (child) =>
+                child.type !== 'Operator' && child.type !== 'WhiteSpace',
+            );
+            const l = resolveNumberOrPercentage(lightness, 1);
+            const c = resolveNumberOrPercentage(chroma, 0.4);
+            const h = resolveHue(hue);
+            const a = resolveNumberOrPercentage(alpha, 1);
 
             if (l === undefined || c === undefined || h === undefined) {
               throw new Error(
