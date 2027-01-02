@@ -116,7 +116,7 @@
     "email"
   ],
   "engines": {
-    "node": ">=20.19.0"
+    "node": ">=24.0.0"
   },
   "dependencies": {
     "entities": "^4.5.0",

@@ -36,10 +36,9 @@ export const startDevServer = async (
   compatibilityClients?: string,
   esbuildPluginsPath?: string,
 ): Promise<http.Server> => {
-  const [major = 0, minor = 0] = process.versions.node.split('.').map(Number);
-  if (major < 20 || (major === 20 && minor < 19)) {
+  if (Number.parseInt(process.versions.node, 10) < 24) {
     console.error(
-      ` ${logSymbols.error}  Node ${process.versions.node} is not supported. Please upgrade to Node 20.19 or higher.`,
+      ` ${logSymbols.error}  Node ${process.versions.node} is not supported. Please upgrade to Node 24 or higher.`,
     );
     process.exit(1);
   }
